@@ -1230,7 +1230,7 @@ const BAD_WORDS = ['fuck','shit','bitch','asshole','nigger','faggot','cunt','dic
 function sanitizeName(raw) { return (raw || '').trim().replace(/\s+/g, '_').replace(/[^A-Za-z0-9_-]/g, ''); }
 function validateCitizenHandle(rawHandle) {
   const txt = (rawHandle || '').trim();
-  if (!txt) return { ok:false, error:'Enter Name#Number (for example JarvisByGemini#2).' };
+  if (!txt) return { ok:false, error:'Enter Name#Number (for example Stark#7).' };
   const parts = txt.split('#');
   if (parts.length !== 2) return { ok:false, error:'Use Name#Number format (for example Alex#1 or TonyStark#2).' };
   const base = sanitizeName(parts[0]);
@@ -1316,7 +1316,157 @@ const Registry = (() => {
       rewardLedger: {}, daily: {}
     };
   }
-  function save(s = state) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {} }
+  const AUTH_TOKEN_KEY = 'bw_auth_token_v1';
+  let liveCitizens = [];
+  let syncStatus = 'local'; // 'local' | 'syncing' | 'synced' | 'offline'
+  let syncTimer = null;
+  let pendingPin = '';
+  const apiEnabled = () => typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && typeof fetch === 'function';
+  const getToken = () => { try { return localStorage.getItem(AUTH_TOKEN_KEY) || ''; } catch (e) { return ''; } };
+  const setToken = (t) => { try { if (t) localStorage.setItem(AUTH_TOKEN_KEY, t); else localStorage.removeItem(AUTH_TOKEN_KEY); } catch (e) {} };
+  const getSyncStatus = () => syncStatus;
+  const setPendingPin = (p) => { pendingPin = String(p || ''); };
+  const getPendingPin = () => pendingPin;
+
+  async function apiFetch(path, opts = {}) {
+    if (!apiEnabled()) return { ok: false, offline: true, error: 'Cloud sync unavailable offline.' };
+    const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+    const tok = getToken();
+    if (tok) headers['Authorization'] = `Bearer ${tok}`;
+    try {
+      const res = await fetch(path, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, status: res.status, ...data, error: data.error || `HTTP ${res.status}` };
+      return { ok: true, status: res.status, ...data };
+    } catch (e) {
+      return { ok: false, offline: true, error: 'Network unavailable — saved locally.' };
+    }
+  }
+
+  function scheduleCloudPush() {
+    if (!apiEnabled() || !getToken() || !state.onboarded) return;
+    syncStatus = 'syncing';
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { pushStateNow().catch(() => {}); }, 1100);
+  }
+
+  async function pushStateNow() {
+    if (!apiEnabled() || !getToken() || !state.onboarded) return { ok: false };
+    syncStatus = 'syncing';
+    const r = await apiFetch('/api/state', {
+      method: 'PUT',
+      body: JSON.stringify({ displayName: state.displayName, state })
+    });
+    if (r.ok) { syncStatus = 'synced'; }
+    else if (r.status === 401) { setToken(''); syncStatus = 'local'; }
+    else { syncStatus = 'offline'; }
+    return r;
+  }
+
+  async function refreshCensus() {
+    if (!apiEnabled()) return { ok: false, liveCitizens };
+    const r = await apiFetch('/api/census', { method: 'GET' });
+    if (r.ok && Array.isArray(r.citizens)) {
+      liveCitizens = r.citizens;
+      return { ok: true, liveCitizens };
+    }
+    return { ok: false, liveCitizens };
+  }
+
+  async function hydrateFromCloud() {
+    if (!apiEnabled()) return { ok: false };
+    await refreshCensus();
+    const tok = getToken();
+    if (!tok) { syncStatus = 'local'; return { ok: false }; }
+    syncStatus = 'syncing';
+    const r = await apiFetch('/api/me', { method: 'GET' });
+    if (r.status === 401) { setToken(''); syncStatus = 'local'; return { ok: false, expired: true }; }
+    if (!r.ok || !r.state) { syncStatus = 'offline'; return { ok: false }; }
+    const cloudSt = { ...defaultState(), ...r.state, version: 5, onboarded: true };
+    // Keep richer progress if local device earned XP while offline
+    if (state.onboarded && state.citizenKey === cloudSt.citizenKey && (state.xp > cloudSt.xp || state.passportStamps.length > cloudSt.passportStamps.length || state.relics.length > cloudSt.relics.length)) {
+      await pushStateNow();
+    } else {
+      state = cloudSt;
+      localSaveOnly(state);
+      syncStatus = 'synced';
+    }
+    return { ok: true, citizen: r.citizen };
+  }
+
+  async function checkAvailabilityRemote(rawHandle) {
+    const local = checkAvailability(rawHandle);
+    if (!local.ok || local.status === 'reserved') return local;
+    if (!apiEnabled()) return local;
+    const r = await apiFetch(`/api/check?id=${encodeURIComponent(local.display)}`, { method: 'GET' });
+    if (r.offline) return local;
+    if (!r.ok) return { ok: false, status: 'invalid', error: r.error || local.error };
+    if (r.status === 'reserved' || r.status === 'taken') return { ...local, status: r.status, error: r.error, suggestion: r.suggestion };
+    return { ...local, status: 'available' };
+  }
+
+  async function registerRemote(pin) {
+    const r = await apiFetch('/api/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        citizenId: state.citizenId, displayName: state.displayName, pin,
+        factionId: state.confirmedFaction, homeDomain: state.homeDomain, state
+      })
+    });
+    if (r.ok && r.token) {
+      setToken(r.token); pendingPin = '';
+      if (r.state) { state = { ...defaultState(), ...r.state, version: 5, onboarded: true }; localSaveOnly(state); }
+      syncStatus = 'synced';
+      refreshCensus().catch(() => {});
+    }
+    return r;
+  }
+
+  async function loginRemote(rawHandle, pin) {
+    const v = validateCitizenHandle(rawHandle);
+    if (!v.ok) return { ok: false, error: v.error };
+    const r = await apiFetch('/api/login', {
+      method: 'POST',
+      body: JSON.stringify({ citizenId: v.display, pin })
+    });
+    if (r.ok && r.token && r.state) {
+      setToken(r.token);
+      state = { ...defaultState(), ...r.state, version: 5, onboarded: true };
+      localSaveOnly(state);
+      syncStatus = 'synced';
+      refreshCensus().catch(() => {});
+    }
+    return r;
+  }
+
+  async function logoutRemote() {
+    if (apiEnabled() && getToken()) await apiFetch('/api/logout', { method: 'POST' }).catch(() => {});
+    setToken(''); pendingPin = ''; syncStatus = 'local';
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    state = defaultState();
+    localSaveOnly(state);
+    refreshCensus().catch(() => {});
+    return { ok: true };
+  }
+
+  async function changePinRemote(currentPin, newPin) {
+    return apiFetch('/api/pin', { method: 'POST', body: JSON.stringify({ currentPin, newPin }) });
+  }
+
+  async function renameRemote(newRawHandle) {
+    if (!getToken()) return renameOnce(newRawHandle);
+    const r = await apiFetch('/api/rename', { method: 'POST', body: JSON.stringify({ newCitizenId: newRawHandle }) });
+    if (r.ok && r.state) {
+      state = { ...defaultState(), ...r.state, version: 5, onboarded: true };
+      localSaveOnly(state);
+      refreshCensus().catch(() => {});
+      return { ok: true, display: state.citizenId };
+    }
+    return r;
+  }
+
+  function localSaveOnly(s = state) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {} }
+  function save(s = state) { localSaveOnly(s); if (s === state) scheduleCloudPush(); }
   function load() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -1651,14 +1801,23 @@ const Registry = (() => {
   }
 
   function getAllCitizens() {
-    const list = [...canonMap.values()];
+    const seen = new Set();
+    const list = [];
+    // Add live global citizens first (including current signed-in user once)
     if (state.onboarded && state.citizenId && !canonMap.has(state.citizenKey)) {
-      list.unshift({
+      seen.add(state.citizenKey);
+      list.push({
         key: state.citizenKey, base: state.citizenId.split('#')[0], num: Number(state.citizenId.split('#')[1]) || 1,
         display: state.citizenId, domainId: state.homeDomain || 'doomstadt',
-        factionId: state.confirmedFaction || 'house-of-doom', isCanon: false, ts: Date.now()
+        factionId: state.confirmedFaction || 'house-of-doom', isCanon: false, ts: Date.now(), isMe: true
       });
     }
+    liveCitizens.forEach(c => {
+      if (!c || !c.key || seen.has(c.key) || canonMap.has(c.key)) return;
+      seen.add(c.key);
+      list.push(c);
+    });
+    canonMap.forEach(c => { list.push(c); });
     return list;
   }
   function getCitizen(q) {
@@ -1708,6 +1867,8 @@ const Registry = (() => {
 
   return {
     get state() { return state; }, utcDayKey, ensureDay, resetAllData, getLevel, getRarityTier, checkAvailability,
+    checkAvailabilityRemote, registerRemote, loginRemote, logoutRemote, changePinRemote, renameRemote,
+    hydrateFromCloud, pushStateNow, refreshCensus, getToken, getSyncStatus, setPendingPin, getPendingPin,
     createHandle, renameOnce, finalizeOnboarding,
     recordRealmVisit, recordLoreRead, claimArtifact,
     recordChronicleChoice, answerDilemma, getAlignmentLabel, addFactionSupport,
@@ -3527,7 +3688,7 @@ function updateNavStatus() {
 }
 
 /* --- Unified Passport Hub (Name#Number Onboarding -> Live Dossier) --- */
-let pTab='card', pCardFmt='id', pOnbStep=1, pQuizAns=[], pRecResult=null, pShowEdit=false;
+let pTab='card', pCardFmt='id', pOnbStep=1, pOnbMode='create', pQuizAns=[], pRecResult=null, pShowEdit=false;
 function openPassportHub(tab='card') { closeAllDrawers(); pTab=tab; document.getElementById('passport-hub').classList.replace('closed','open'); renderPassportHub(); }
 function renderPassportHub() {
   const st=Registry.state, body=document.getElementById('phub-body'), tabsBar=document.getElementById('phub-tabs');
@@ -3544,36 +3705,117 @@ function renderPassportHub() {
     ].map((s,i)=>`<div class="flex-1 flex items-center gap-1.5 px-2 py-1.5 rounded-xl border ${pOnbStep===s.n?'bg-emerald-500/20 border-emerald-400/60 text-emerald-200 font-bold':(pOnbStep>s.n?'bg-emerald-500/10 border-emerald-400/30 text-emerald-300':'bg-black/35 border-white/10 text-slate-500')}"><span class="w-4 h-4 rounded-full bg-black/45 flex items-center justify-center text-[9px]">${pOnbStep>s.n?'✓':s.n}</span><span>${s.t}</span></div>`).join('')}</div>`;
 
     if (pOnbStep === 1) {
-      body.innerHTML = `${stepper}
+      const modeTabs = `<div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/50 border border-white/10 text-[11px] font-semibold">
+        <button id="onb-mode-create" class="py-1.5 rounded-lg ${pOnbMode==='create'?'bg-emerald-500/25 text-emerald-100 border border-emerald-400/50':'text-slate-400 hover:text-white'}">Create New ID</button>
+        <button id="onb-mode-login" class="py-1.5 rounded-lg ${pOnbMode==='login'?'bg-sky-500/25 text-sky-100 border border-sky-400/50':'text-slate-400 hover:text-white'}">Sign In (PIN)</button>
+      </div>`;
+
+      if (pOnbMode === 'login') {
+        body.innerHTML = `${modeTabs}
+          <div class="ge-card rounded-2xl p-4 space-y-3 border border-sky-400/30">
+            <div class="text-sm font-display font-bold text-white">Sign In to Your Passport</div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">Already created your <strong class="text-sky-300">Name#Number</strong> on another phone or laptop? Enter your ID &amp; PIN to sync everything here.</p>
+            <div class="space-y-1">
+              <label class="text-[9.5px] font-mono-tech uppercase text-slate-400">Citizen ID (Name#Number)</label>
+              <input id="login-handle" class="w-full bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono-tech outline-none focus:border-sky-400" placeholder="e.g. Blank#1" autocomplete="username" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-[9.5px] font-mono-tech uppercase text-slate-400">Your PIN (4–8 digits)</label>
+              <input id="login-pin" type="password" inputmode="numeric" maxlength="8" pattern="\\d*" class="w-full bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono-tech tracking-[0.3em] outline-none focus:border-sky-400" placeholder="••••" autocomplete="current-password" />
+            </div>
+            <div id="login-status" class="text-[10.5px] min-h-[16px]"></div>
+            <button id="btn-login-submit" class="w-full py-2.5 rounded-xl bg-sky-500/85 hover:bg-sky-500 text-slate-950 font-bold text-xs shadow-lg">Sign In &amp; Sync Passport →</button>
+            <div class="text-[9.5px] text-slate-400">Protected by PBKDF2 hash &amp; 5-attempt brute-force lockout. No email or Google login required.</div>
+          </div>`;
+        document.getElementById('onb-mode-create').onclick = () => { pOnbMode='create'; renderPassportHub(); };
+        document.getElementById('onb-mode-login').onclick = () => { pOnbMode='login'; renderPassportHub(); };
+        const doLogin = async () => {
+          const btn = document.getElementById('btn-login-submit'), stEl = document.getElementById('login-status');
+          const idVal = document.getElementById('login-handle').value.trim();
+          const pinVal = document.getElementById('login-pin').value.trim();
+          if (!idVal || !pinVal) { stEl.innerHTML = '<span class="text-rose-300">Enter both your Name#Number ID and PIN.</span>'; return; }
+          btn.disabled = true; btn.textContent = 'Verifying...'; stEl.textContent = '';
+          const r = await Registry.loginRemote(idVal, pinVal);
+          if (!r.ok) {
+            btn.disabled = false; btn.textContent = 'Sign In & Sync Passport →';
+            stEl.innerHTML = `<span class="text-rose-300">${escapeHTML(r.error || 'Sign in failed.')}</span>`;
+            return;
+          }
+          document.getElementById('quick-chips')?.classList.add('hidden');
+          pOnbStep=1; pTab='card'; SFX.playChord();
+          showToast(`☁ Welcome back, ${Registry.state.citizenId}!`, true);
+          updateNavStatus(); paintFactionHeatmap(textures); updatePinVisuals(); buildEasterEggRelics(); renderMysteryRingsOnGlobe(); renderPassportHub();
+        };
+        document.getElementById('btn-login-submit').onclick = doLogin;
+        document.getElementById('login-pin').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+        return;
+      }
+
+      body.innerHTML = `${modeTabs}${stepper}
         <div class="ge-card rounded-2xl p-4 space-y-3">
           <div class="text-sm font-display font-bold text-white">Step 1 — Claim Your Citizen ID</div>
-          <p class="text-[11px] text-slate-300 leading-relaxed">Just like all 136 Canon citizens (<span class="font-mono-tech text-amber-200">GodEmperorDoom#1</span>, <span class="font-mono-tech text-amber-200">MilesMorales#1</span>), claim your unique <strong class="text-emerald-300">Name#Number</strong> handle.</p>
+          <p class="text-[11px] text-slate-300 leading-relaxed">Just like all 136 Canon citizens (<span class="font-mono-tech text-amber-200">GodEmperorDoom#1</span>, <span class="font-mono-tech text-amber-200">MilesMorales#1</span>), claim a globally unique <strong class="text-emerald-300">Name#Number</strong> protected by your PIN.</p>
           <div class="space-y-1">
             <label class="text-[9.5px] font-mono-tech uppercase text-slate-400">Citizen ID (Name#Number)</label>
-            <input id="onb-handle" value="${escapeHTML(st.citizenId||'')}" class="w-full bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono-tech outline-none focus:border-emerald-400" placeholder="e.g. Stark#7 or Nova#42" />
+            <input id="onb-handle" value="${escapeHTML(st.citizenId||'')}" class="w-full bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono-tech outline-none focus:border-emerald-400" placeholder="e.g. Stark#7 or Nova#42" autocomplete="username" />
             <div id="onb-handle-status" class="text-[10.5px] min-h-[16px]"></div>
+          </div>
+          <div class="space-y-1">
+            <label class="text-[9.5px] font-mono-tech uppercase text-slate-400">Secret PIN (4–8 digits, to log in on any device)</label>
+            <input id="onb-pin" type="password" inputmode="numeric" maxlength="8" pattern="\\d*" value="${escapeHTML(Registry.getPendingPin())}" class="w-full bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono-tech tracking-[0.3em] outline-none focus:border-emerald-400" placeholder="••••" autocomplete="new-password" />
+            <div id="onb-pin-status" class="text-[9.5px] text-slate-400">Keep this PIN — you'll use it on your phone &amp; laptop. No email needed.</div>
           </div>
           <div class="space-y-1">
             <label class="text-[9.5px] font-mono-tech uppercase text-slate-400">Display Name (optional)</label>
             <input id="onb-dname" value="${escapeHTML(st.displayName==='Explorer'?'':st.displayName)}" class="w-full bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-emerald-400" placeholder="Shown on your card" />
           </div>
           <button id="onb-next-1" class="btn-primary w-full py-2.5 rounded-xl text-white font-bold text-xs">Check &amp; Continue to Faction Quiz →</button>
-          <div class="text-[9.5px] text-slate-400">Saved locally in this browser. Canon #1 handles stay permanently reserved.</div>
+          <div class="text-[9.5px] text-slate-400">Globally reserved on Cloudflare D1. Nobody else can claim or open your ID.</div>
         </div>`;
+      document.getElementById('onb-mode-create').onclick = () => { pOnbMode='create'; renderPassportHub(); };
+      document.getElementById('onb-mode-login').onclick = () => { pOnbMode='login'; renderPassportHub(); };
       const hIn = document.getElementById('onb-handle'), hSt = document.getElementById('onb-handle-status');
-      const liveCheck = () => {
-        const raw = hIn.value.trim(); if (!raw) { hSt.textContent=''; return; }
-        const c = Registry.checkAvailability(raw);
-        if (c.status==='available') hSt.innerHTML = `<span class="text-emerald-300 font-semibold">✓ ${escapeHTML(c.display)} is available!</span>`;
+      const pIn = document.getElementById('onb-pin'), pSt = document.getElementById('onb-pin-status');
+      let chkSeq = 0, chkTimer = null;
+      const showCheck = (c) => {
+        if (!hSt.isConnected) return;
+        if (c.status==='available') hSt.innerHTML = `<span class="text-emerald-300 font-semibold">✓ ${escapeHTML(c.display)} is available globally!</span>`;
+        else if (c.status==='taken') hSt.innerHTML = `<span class="text-amber-300">${escapeHTML(c.error)}</span> <button id="btn-go-signin" class="underline text-sky-300 font-bold ml-1">Sign In</button> <button id="btn-use-sug" class="underline text-emerald-300 font-bold ml-1">Use ${escapeHTML(c.suggestion)}</button>`;
         else if (c.status==='reserved') hSt.innerHTML = `<span class="text-amber-300">${escapeHTML(c.error)}</span> <button id="btn-use-sug" class="underline text-emerald-300 font-bold ml-1">Use ${escapeHTML(c.suggestion)}</button>`;
         else hSt.innerHTML = `<span class="text-rose-300">${escapeHTML(c.error)}</span>`;
         const sugBtn = document.getElementById('btn-use-sug');
-        if (sugBtn) sugBtn.onclick = () => { hIn.value = c.suggestion; liveCheck(); };
+        if (sugBtn) sugBtn.onclick = () => { hIn.value = c.suggestion; liveCheck(true); };
+        const siBtn = document.getElementById('btn-go-signin');
+        if (siBtn) siBtn.onclick = () => { pOnbMode='login'; renderPassportHub(); setTimeout(()=>{ const li=document.getElementById('login-handle'); if(li) li.value=c.display; },0); };
       };
-      hIn.oninput = liveCheck; liveCheck();
-      document.getElementById('onb-next-1').onclick = () => {
+      const liveCheck = (immediate = false) => {
+        const raw = hIn.value.trim(); if (!raw) { hSt.textContent=''; return; }
+        const local = Registry.checkAvailability(raw);
+        if (!local.ok || local.status==='reserved') { showCheck(local); return; }
+        clearTimeout(chkTimer);
+        const run = async () => {
+          const seq = ++chkSeq;
+          hSt.innerHTML = `<span class="text-slate-400">Checking global registry...</span>`;
+          const c = await Registry.checkAvailabilityRemote(raw);
+          if (seq === chkSeq) showCheck(c);
+        };
+        if (immediate) run(); else chkTimer = setTimeout(run, 260);
+      };
+      hIn.oninput = () => liveCheck(false); if (hIn.value.trim()) liveCheck(true);
+      document.getElementById('onb-next-1').onclick = async () => {
+        const btn = document.getElementById('onb-next-1');
+        const pinVal = (pIn.value || '').trim();
+        if (!/^\d{4,8}$/.test(pinVal)) {
+          pSt.innerHTML = '<span class="text-rose-300 font-semibold">PIN must be 4 to 8 digits (0–9).</span>';
+          pIn.focus(); return;
+        }
+        btn.disabled = true; btn.textContent = 'Checking global availability...';
+        const chk = await Registry.checkAvailabilityRemote(hIn.value);
+        btn.disabled = false; btn.textContent = 'Check & Continue to Faction Quiz →';
+        if (!chk.ok || chk.status !== 'available') { showCheck(chk); showToast(chk.error || 'ID unavailable'); return; }
         const r = Registry.createHandle(hIn.value, document.getElementById('onb-dname').value);
-        if (!r.ok) { liveCheck(); showToast(r.error); return; }
+        if (!r.ok) { showCheck(r); showToast(r.error); return; }
+        Registry.setPendingPin(pinVal);
         pOnbStep = 2; pQuizAns = []; pRecResult = null; renderPassportHub();
       };
       return;
@@ -3610,11 +3852,23 @@ function renderPassportHub() {
           <button id="onb-retake" class="px-3 py-2.5 rounded-xl bg-white/10 text-slate-200 text-xs">Retake</button>
         </div>
       </div>`;
-    document.getElementById('onb-confirm').onclick = () => {
+    document.getElementById('onb-confirm').onclick = async () => {
+      const btn = document.getElementById('onb-confirm');
+      btn.disabled = true; btn.textContent = 'Reserving Globally & Minting...';
       Registry.finalizeOnboarding(rf.id, pRecResult.domain.id);
+      const pin = Registry.getPendingPin();
+      if (pin) {
+        const rr = await Registry.registerRemote(pin);
+        if (!rr.ok && !rr.offline) {
+          btn.disabled = false; btn.textContent = 'Confirm & Mint Passport (+50 XP)';
+          showToast(rr.error || 'Could not reserve ID globally.');
+          if (rr.code === 'TAKEN') { pOnbStep = 1; pOnbMode = 'login'; renderPassportHub(); }
+          return;
+        }
+      }
       document.getElementById('quick-chips')?.classList.add('hidden');
       pOnbStep=1; pQuizAns=[]; pRecResult=null; pTab='card';
-      SFX.playChord(); showToast(`★ Passport Minted: ${st.citizenId} (+50 XP)`, true);
+      SFX.playChord(); showToast(`★ Passport Minted & Protected: ${Registry.state.citizenId} (+50 XP)`, true);
       updateNavStatus(); paintFactionHeatmap(textures); updatePinVisuals(); renderPassportHub();
     };
     document.getElementById('onb-retake').onclick = () => { pOnbStep=2; pQuizAns=[]; pRecResult=null; renderPassportHub(); };
@@ -3671,7 +3925,17 @@ function renderPassportHub() {
             <div class="pt-2.5 border-t border-white/10 space-y-2">
               <div class="flex gap-1.5"><input id="edit-dname" value="${escapeHTML(st.displayName)}" class="flex-1 min-w-0 bg-black/55 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white" /><button id="btn-save-dname" class="px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10.5px] font-semibold">Save</button></div>
               ${!st.renameUsed ? `<div class="flex gap-1.5"><input id="edit-rename" class="flex-1 min-w-0 bg-black/55 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white font-mono-tech" placeholder="1-time rename Name#Num" /><button id="btn-save-rename" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[10px] font-semibold">Rename</button></div>` : '<div class="text-[9.5px] text-slate-400">Citizen ID is permanently locked.</div>'}
-              <button id="btn-reset-local-data" class="w-full py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[10px] font-semibold">Reset Test Data (Keep 136 Canon Only)</button>
+              ${Registry.getToken() ? `
+                <div class="grid grid-cols-2 gap-1.5">
+                  <input id="edit-pin-cur" type="password" inputmode="numeric" maxlength="8" placeholder="Current PIN" class="bg-black/55 border border-white/15 rounded-xl px-2.5 py-1.5 text-[11px] text-white font-mono-tech" />
+                  <input id="edit-pin-new" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN" class="bg-black/55 border border-white/15 rounded-xl px-2.5 py-1.5 text-[11px] text-white font-mono-tech" />
+                </div>
+                <button id="btn-change-pin" class="w-full py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 text-[10px] font-semibold">Update PIN &amp; Sign Out Other Devices</button>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button id="btn-sync-now" class="py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-[10px] font-semibold">☁ Sync Now</button>
+                  <button id="btn-signout" class="py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-slate-200 text-[10px] font-semibold">Sign Out</button>
+                </div>` : ''}
+              <button id="btn-reset-local-data" class="w-full py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[10px] font-semibold">${Registry.getToken()?'Clear Local Cache (Keep Cloud ID)':'Reset Test Data (Keep 136 Canon Only)'}</button>
             </div>` : ''}
         </div>
       </div>
@@ -3697,13 +3961,16 @@ function renderPassportHub() {
           ${seals.map(a => { const ok = st.achievements.includes(a.name); return `<div class="rounded-xl p-2 border flex items-center gap-2 ${ok?'bg-amber-500/12 border-amber-400/45':'bg-black/35 border-white/8 opacity-65'}"><span class="text-sm shrink-0">${ok?a.icon:'○'}</span><div class="min-w-0 leading-tight"><div class="text-[10px] font-semibold ${ok?'text-amber-100':'text-slate-300'} truncate">${a.name}</div><div class="text-[8.5px] text-slate-400 truncate">${a.desc}</div></div></div>`; }).join('')}
         </div>
       </div>
-      <div class="text-[9px] text-slate-500 text-center">Saved locally in this browser · Unofficial fan project, not affiliated with Marvel or Disney</div>`;
+      <div class="text-[9px] text-slate-400 text-center">${Registry.getSyncStatus()==='synced'?'☁ Synced globally with Cloudflare D1 · Protected by PIN':(Registry.getSyncStatus()==='syncing'?'☁ Syncing to cloud...':(Registry.getToken()?'☁ Offline cache — will sync when online':'Saved locally in this browser'))} · Unofficial fan project</div>`;
     renderSupremacyCard(document.getElementById('phub-card-canvas'), pCardFmt);
     document.getElementById('btn-toggle-edit-id').onclick = () => { pShowEdit=!pShowEdit; renderPassportHub(); };
     if (pShowEdit) {
       document.getElementById('btn-save-dname').onclick = () => { st.displayName=(document.getElementById('edit-dname').value||'').trim().slice(0,24)||'Explorer'; Registry.save(); showToast('Saved.'); renderPassportHub(); };
-      const rn=document.getElementById('btn-save-rename'); if(rn) rn.onclick=()=>{ const r=Registry.renameOnce(document.getElementById('edit-rename').value); showToast(r.ok?`Renamed to ${r.display}`:r.error); renderPassportHub(); };
-      const rst=document.getElementById('btn-reset-local-data'); if(rst) rst.onclick=()=>{ if(!confirm('Reset your citizen ID, XP, stamps, notes, and quiz progress back to the 136 Canon citizens?')) return; Registry.resetAllData(); pOnbStep=1; pQuizAns=[]; pRecResult=null; pShowEdit=false; pTab='card'; updateNavStatus(); paintFactionHeatmap(textures); updatePinVisuals(); buildEasterEggRelics(); renderMysteryRingsOnGlobe(); renderPassportHub(); showToast('Reset complete — 136 Canon citizens only.'); };
+      const rn=document.getElementById('edit-rename'); if(rn) document.getElementById('btn-save-rename').onclick=async()=>{ const r=await Registry.renameRemote(rn.value); showToast(r.ok?`Renamed to ${r.display}`:r.error); renderPassportHub(); };
+      const cp=document.getElementById('btn-change-pin'); if(cp) cp.onclick=async()=>{ const r=await Registry.changePinRemote(document.getElementById('edit-pin-cur').value,document.getElementById('edit-pin-new').value); showToast(r.ok?'PIN updated & other devices signed out.':(r.error||'Failed')); if(r.ok){document.getElementById('edit-pin-cur').value='';document.getElementById('edit-pin-new').value='';} };
+      const sy=document.getElementById('btn-sync-now'); if(sy) sy.onclick=async()=>{ showToast('Syncing...'); await Registry.pushStateNow(); await Registry.hydrateFromCloud(); updateNavStatus(); renderPassportHub(); showToast('☁ Synced!'); };
+      const so=document.getElementById('btn-signout'); if(so) so.onclick=async()=>{ await Registry.logoutRemote(); pOnbStep=1; pOnbMode='login'; pShowEdit=false; updateNavStatus(); paintFactionHeatmap(textures); updatePinVisuals(); renderPassportHub(); showToast('Signed out of this device.'); };
+      const rst=document.getElementById('btn-reset-local-data'); if(rst) rst.onclick=async()=>{ if(!confirm(Registry.getToken()?'Clear local session on this device? Your cloud ID stays safe and you can sign back in with your PIN.':'Reset your citizen ID, XP, stamps, notes, and quiz progress back to the 136 Canon citizens?')) return; if(Registry.getToken()){ await Registry.logoutRemote(); } else { Registry.resetAllData(); } pOnbStep=1; pOnbMode='create'; pQuizAns=[]; pRecResult=null; pShowEdit=false; pTab='card'; updateNavStatus(); paintFactionHeatmap(textures); updatePinVisuals(); buildEasterEggRelics(); renderMysteryRingsOnGlobe(); renderPassportHub(); showToast('Local state cleared.'); };
     }
     body.querySelectorAll('[data-pfmt]').forEach(b=>b.onclick=()=>{pCardFmt=b.dataset.pfmt;renderPassportHub();});
     document.getElementById('btn-phub-dl').onclick=()=>{ const a=document.createElement('a'); a.download=`battleworld-${st.citizenId.replace('#','_')}-${pCardFmt}.png`; a.href=document.getElementById('phub-card-canvas').toDataURL('image/png'); a.click(); showToast('PNG downloaded!'); };
@@ -4311,7 +4578,12 @@ function makeDonutSVG(slices) {
   const arcs=slices.filter(s=>s.value>0).map(s=>{const len=(s.value/total)*C; const svg=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}"/>`; off+=len; return svg;}).join('');
   return `<svg width="136" height="136" viewBox="0 0 136 136" class="shrink-0 -rotate-90">${arcs}<text x="${cx}" y="${cy+4}" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700" transform="rotate(90 ${cx} ${cy})">${total}</text></svg>`;
 }
-function openCensusModal(tab='overview') { censusTab=tab; document.getElementById('census-modal').classList.remove('hidden'); document.querySelectorAll('[data-ctab]').forEach(b=>b.classList.toggle('active',b.dataset.ctab===tab)); renderCensusBody(); }
+function openCensusModal(tab='overview') {
+  censusTab=tab; document.getElementById('census-modal').classList.remove('hidden');
+  document.querySelectorAll('[data-ctab]').forEach(b=>b.classList.toggle('active',b.dataset.ctab===tab));
+  renderCensusBody();
+  Registry.refreshCensus().then(r => { if (r.ok && !document.getElementById('census-modal').classList.contains('hidden')) renderCensusBody(); }).catch(()=>{});
+}
 function renderCensusBody() {
   const body=document.getElementById('census-body'), census=Registry.getCensus(), isLive=censusScope==='live';
   if(censusTab==='overview'){
@@ -4552,6 +4824,7 @@ window.addEventListener('load', async () => {
   try {
     const tex=await buildBattleworldMaps(currentQuality, (pct,msg)=>{const b=document.getElementById('loading-bar'),s=document.getElementById('loading-status');if(b)b.style.width=`${pct}%`;if(s)s.textContent=msg;});
     initScene(tex); bindUI(); clearTimeout(watchdog); dismissLoading(true); startLoop();
+    Registry.hydrateFromCloud().then(r => { if (r.ok) { updateNavStatus(); if (isPassportOpen()) renderPassportHub(); paintFactionHeatmap(textures); updatePinVisuals(); buildEasterEggRelics(); renderMysteryRingsOnGlobe(); } }).catch(() => {});
   } catch(err){ clearTimeout(watchdog); console.error('Init error:',err); try{bindUI();}catch(e2){} dismissLoading(false); showToast('Fallback active — Passport & Quizzes ready.'); }
 });
   </script>
