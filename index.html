@@ -127,6 +127,37 @@ html, body {
   .mob-tap { min-width: 44px; min-height: 44px; }
   #top-dock { width: calc(100vw - 14px); justify-content: center; gap: 2px; }
   #top-dock .nav-pill { padding: 7px 7px; font-size: 10px; min-height: 38px; }
+  #bottom-left-hud .mob-tap { min-width: 34px; min-height: 38px; }
+  #bottom-right-hud .mob-tap { min-width: 0; min-height: 38px; padding: 7px 9px; font-size: 10.5px; }
+  #telemetry-strip { display: none !important; }
+  #quick-chips {
+    left: 0; right: 0; transform: none; width: 100vw; max-width: none;
+    flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start;
+    padding: 0 10px; bottom: calc(var(--safe-bottom) + 58px) !important;
+    -ms-overflow-style: none; scrollbar-width: none;
+  }
+  #quick-chips::-webkit-scrollbar { display: none; }
+  #quick-chips > button { flex-shrink: 0; white-space: nowrap; }
+}
+@media (max-width: 385px) {
+  #btn-radar-toggle .btn-lbl { display: none; }
+  #bottom-right-hud .mob-tap { padding: 7px 8px; font-size: 10px; }
+}
+/* Auto-hide floating quick-chips whenever any drawer, card, or modal is open */
+body:has(#passport-hub.open) #quick-chips,
+body:has(#voyager-card.open) #quick-chips,
+body:has(#controls-drawer:not(.hidden)) #quick-chips,
+body:has(#explore-drawer:not(.hidden)) #quick-chips,
+body:has(#expedition-card:not(.hidden)) #quick-chips,
+body:has(#tour-card:not(.hidden)) #quick-chips,
+body:has(#chronicle-bar:not(.hidden)) #quick-chips,
+body:has(#radar-bar:not(.hidden)) #quick-chips,
+body:has(#quiz-modal:not(.hidden)) #quick-chips,
+body:has(#census-modal:not(.hidden)) #quick-chips,
+body:has(#hometown-modal:not(.hidden)) #quick-chips,
+body:has(#dilemma-modal:not(.hidden)) #quick-chips,
+body:has(#decode-modal:not(.hidden)) #quick-chips {
+  opacity: 0 !important; pointer-events: none !important;
 }
 @media (min-width: 768px) {
   .side-drawer {
@@ -155,6 +186,11 @@ html, body {
     width: min(400px, 54vw); max-height: calc(100dvh - var(--safe-top) - 62px); border-radius: 18px;
   }
   #telemetry-strip { display: none; }
+  #quiz-modal > div { max-height: 94dvh; }
+  #quiz-modal > div > div:first-child { padding-top: 10px; padding-bottom: 10px; }
+  #quiz-modal > div > div:nth-child(2) { padding-top: 6px; padding-bottom: 6px; }
+  #quiz-body { padding: 12px 16px; }
+  #quick-chips { flex-wrap: nowrap; overflow-x: auto; max-width: 96vw; }
 }
 
 .filter-chip.active, .dock-btn.active, .era-btn.active, .dual-tab.active, .mode-btn.active, .qual-btn.active, .light-btn.active, .ctab.active, .donut-tab.active, .phub-tab.active, .qtrack-btn.active {
@@ -431,7 +467,7 @@ body.photo-mode #photo-hint { display: flex; }
   </div>
 
   <!-- BOTTOM-LEFT ZOOM + COMPASS + TELEMETRY -->
-  <div class="hud-chrome fixed z-20 flex flex-col gap-2 pointer-events-none" style="bottom: calc(var(--safe-bottom) + 12px); left: calc(var(--safe-left) + 12px);">
+  <div id="bottom-left-hud" class="hud-chrome fixed z-20 flex flex-col gap-2 pointer-events-none" style="bottom: calc(var(--safe-bottom) + 12px); left: calc(var(--safe-left) + 10px);">
     <div id="mini-globe" class="hidden ge-glass rounded-xl p-1.5 w-[132px] pointer-events-auto">
       <div class="relative w-full h-[60px] rounded-md overflow-hidden bg-gradient-to-b from-[#06203a] via-[#1c4b2c] to-[#2e1e26] border border-white/10">
         <div class="absolute left-0 right-0 border-t border-dashed border-amber-400/70" style="top:67.7%"></div>
@@ -468,8 +504,8 @@ body.photo-mode #photo-hint { display: flex; }
   </div>
 
   <!-- BOTTOM-RIGHT RADAR + CENSUS + CONTROLS -->
-  <div class="hud-chrome fixed z-20 flex flex-col items-end gap-2 pointer-events-none" style="bottom: calc(var(--safe-bottom) + 12px); right: calc(var(--safe-right) + 12px);">
-    <div id="controls-drawer" class="hidden ge-glass rounded-2xl p-3.5 pointer-events-auto w-[308px] sm:w-[330px] space-y-3 max-h-[72dvh] overflow-y-auto">
+  <div id="bottom-right-hud" class="hud-chrome fixed z-20 flex flex-col items-end gap-2 pointer-events-none" style="bottom: calc(var(--safe-bottom) + 12px); right: calc(var(--safe-right) + 10px);">
+    <div id="controls-drawer" class="hidden ge-glass rounded-2xl p-3 pointer-events-auto w-[308px] sm:w-[330px] space-y-2 max-h-[calc(100dvh-136px)] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-white/10 pb-2">
         <span class="font-display text-xs font-bold uppercase tracking-wider text-white">Atlas Controls</span>
         <button id="btn-close-controls" class="text-slate-400 hover:text-white p-1">✕</button>
@@ -540,15 +576,15 @@ body.photo-mode #photo-hint { display: flex; }
       </div>
       <div class="text-[8.5px] text-slate-500 text-center pt-1 border-t border-white/10 leading-snug">Unofficial fan-made atlas. Not affiliated with Marvel Entertainment or Disney.</div>
     </div>
-    <div class="flex items-center gap-1.5 pointer-events-auto">
-      <button id="btn-radar-toggle" class="mob-tap ge-glass px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-purple-200 hover:border-purple-400/60 transition flex items-center gap-1" title="Anomaly & Relic Radar">
-        <span>◎</span><span>Radar</span>
+    <div class="flex items-center gap-1 sm:gap-1.5 pointer-events-auto">
+      <button id="btn-radar-toggle" class="mob-tap ge-glass px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-purple-200 hover:border-purple-400/60 transition flex items-center gap-1" title="Anomaly & Relic Radar">
+        <span>◎</span><span class="btn-lbl">Radar</span>
       </button>
-      <button id="btn-census-toggle" class="mob-tap ge-glass px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-amber-200 hover:border-amber-400/60 transition flex items-center gap-1" title="Live Citizen Census">
+      <button id="btn-census-toggle" class="mob-tap ge-glass px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-amber-200 hover:border-amber-400/60 transition flex items-center gap-1" title="Live Citizen Census">
         <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
         <span>Census</span>
       </button>
-      <button id="btn-controls-toggle" class="mob-tap ge-glass px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-white hover:border-emerald-400/60 transition flex items-center gap-1" title="Atlas Controls">
+      <button id="btn-controls-toggle" class="mob-tap ge-glass px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-white hover:border-emerald-400/60 transition flex items-center gap-1" title="Atlas Controls">
         <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
         <span>Controls</span>
       </button>
@@ -1580,8 +1616,10 @@ const Registry = (() => {
     state.confirmedFaction = factionId;
     state.homeDomain = homeDomainId || (FACTION_BY_ID.get(factionId)?.homes?.[0] || 'doomstadt');
     state.onboarded = true;
+    state.tipsDismissed = true;
     grantIdempotent('onboard:passport', 50, null);
-    save(); return { ok:true };
+    save();
+    return { ok:true };
   }
   function stampDomain(id) { if (!state.passportStamps.includes(id)) { state.passportStamps.push(id); save(); } return state.passportStamps.length; }
   function toggleRead(id) {
@@ -3385,32 +3423,38 @@ function renderSupremacyCard(cv, format = 'id') {
     ctx.textAlign='left';
   };
   if (!isStory) {
+    const fitText = (text, maxW) => {
+      if (ctx.measureText(text).width <= maxW) return text;
+      let t = text;
+      while (t.length > 3 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+      return t + '…';
+    };
     ctx.drawImage(tmpLand, 676, 134, 464, 212); ctx.strokeStyle=tier.border; ctx.lineWidth=2.5; ctx.strokeRect(676,134,464,212);
-    ctx.fillStyle=tier.border; ctx.font='bold 20px monospace'; ctx.fillText(`★ ${tier.label.toUpperCase()} · LVL ${lvl} · ${st.xp} XP`, 62, 78);
+    ctx.fillStyle=tier.accent; ctx.font='bold 20px monospace'; ctx.fillText(`★ ${tier.label.toUpperCase()} · LVL ${lvl} · ${st.xp} XP`, 62, 78);
     ctx.fillStyle=fac.accent; ctx.textAlign='right'; ctx.font='bold 18px monospace'; ctx.fillText(`${st.streak}D STREAK · ${st.passportStamps.length}/44 STAMPS`, 1140, 78); ctx.textAlign='left';
-    ctx.fillStyle='#fff'; ctx.font='bold 52px sans-serif'; ctx.fillText((st.citizenId||'UNREGISTERED').toUpperCase().slice(0,19), 62, 152);
-    ctx.fillStyle='#94a3b8'; ctx.font='bold 22px monospace'; ctx.fillText(st.displayName.toUpperCase(), 62, 190);
-    ctx.fillStyle=fac.color; ctx.font='bold 26px sans-serif'; ctx.fillText(fac.name.toUpperCase(), 62, 248);
-    ctx.fillStyle='#cbd5e1'; ctx.font='italic 19px sans-serif'; ctx.fillText(`"${fac.motto}"`, 62, 282);
+    ctx.fillStyle='#fff'; ctx.font='bold 52px sans-serif'; ctx.fillText(fitText((st.citizenId||'UNREGISTERED').toUpperCase(), 580), 62, 152, 580);
+    ctx.fillStyle='#94a3b8'; ctx.font='bold 22px monospace'; ctx.fillText(fitText(st.displayName.toUpperCase(), 580), 62, 190, 580);
+    ctx.fillStyle=fac.color; ctx.font='bold 25px sans-serif'; ctx.fillText(fitText(fac.name.toUpperCase(), 580), 62, 248, 580);
+    ctx.fillStyle='#cbd5e1'; ctx.font='italic 19px sans-serif'; ctx.fillText(fitText(`"${fac.motto}"`, 580), 62, 282, 580);
     ctx.fillStyle='#94a3b8'; ctx.font='bold 16px monospace'; ctx.fillText('HOME REALM', 62, 338);
-    ctx.fillStyle='#fff'; ctx.font='bold 34px sans-serif'; ctx.fillText(`#${dom.num} ${dom.name.toUpperCase()}`, 62, 378);
-    ctx.fillStyle='#1e293b'; ctx.fillRect(62,406,540,14); ctx.fillStyle=fg; ctx.fillRect(62,406,540*Math.max(0.06,(st.xp%200)/200),14);
+    ctx.fillStyle='#fff'; ctx.font='bold 31px sans-serif'; ctx.fillText(fitText(`#${dom.num} ${dom.name.toUpperCase()}`, 580), 62, 378, 580);
+    ctx.fillStyle='#1e293b'; ctx.fillRect(62,406,580,14); ctx.fillStyle=fg; ctx.fillRect(62,406,580*Math.max(0.06,(st.xp%200)/200),14);
     ctx.fillStyle='#94a3b8'; ctx.font='bold 16px monospace'; ctx.fillText(`RELICS (${st.relics.length}/5)`, 62, 474);
     drawRelicSlots(92, 524, 68, 25);
     if (perfect) { ctx.beginPath(); ctx.arc(470,524,40,0,Math.PI*2); ctx.fillStyle='#b45309'; ctx.fill(); ctx.strokeStyle='#fde047'; ctx.lineWidth=3.5; ctx.stroke(); ctx.fillStyle='#fef08a'; ctx.font='bold 12px monospace'; ctx.textAlign='center'; ctx.fillText('PERFECT',470,519); ctx.fillText('QUIZ',470,534); ctx.textAlign='left'; }
     if (expSeal) { ctx.beginPath(); ctx.arc(562,524,40,0,Math.PI*2); ctx.fillStyle='#881337'; ctx.fill(); ctx.strokeStyle='#fb7185'; ctx.lineWidth=3.5; ctx.stroke(); ctx.fillStyle='#ffe4e6'; ctx.font='bold 11px monospace'; ctx.textAlign='center'; ctx.fillText('EXPED.',562,519); ctx.fillText('SEAL',562,534); ctx.textAlign='left'; }
-    ctx.fillStyle='#94a3b8'; ctx.font='bold 16px monospace'; ctx.fillText(`BATTLEWORLD · EARTH-15513${st.hometownCity?' · CITY: '+st.hometownCity.toUpperCase().slice(0,14):''}`, 62, 636);
-    ctx.fillStyle='#cbd5e1'; ctx.font='bold 17px monospace'; ctx.fillText(`THREAT ${dom.threat}/5 · MYSTERY: ${st.mysteryWins||0}W (${st.mysteryStreak||0}S)`, 676, 386);
+    ctx.fillStyle='#94a3b8'; ctx.font='bold 16px monospace'; ctx.fillText(`BATTLEWORLD · EARTH-15513${st.hometownCity?' · CITY: '+st.hometownCity.toUpperCase().slice(0,14):''}`, 62, 636, 900);
+    ctx.fillStyle='#cbd5e1'; ctx.font='bold 17px monospace'; ctx.fillText(`THREAT ${dom.threat}/5 · MYSTERY: ${st.mysteryWins||0}W (${st.mysteryStreak||0}S)`, 676, 386, 464);
     drawQRMatrix(ctx, `${st.citizenId}|${fac.id}|${st.xp}|${st.relics.length}`, 1012, 508, 128);
   } else {
     ctx.textAlign='center';
-    ctx.fillStyle=tier.border; ctx.font='bold 28px monospace'; ctx.fillText(`★ ${tier.label.toUpperCase()} ★`, W/2, 290);
-    ctx.fillStyle='#fff'; ctx.font='bold 60px sans-serif'; ctx.fillText((st.citizenId||'UNREGISTERED').toUpperCase().slice(0,18), W/2, 388);
-    ctx.fillStyle='#94a3b8'; ctx.font='bold 28px monospace'; ctx.fillText(st.displayName.toUpperCase(), W/2, 438);
+    ctx.fillStyle=tier.accent; ctx.font='bold 28px monospace'; ctx.fillText(`★ ${tier.label.toUpperCase()} ★`, W/2, 290);
+    ctx.fillStyle='#fff'; ctx.font='bold 60px sans-serif'; ctx.fillText((st.citizenId||'UNREGISTERED').toUpperCase().slice(0,18), W/2, 388, 920);
+    ctx.fillStyle='#94a3b8'; ctx.font='bold 28px monospace'; ctx.fillText(st.displayName.toUpperCase(), W/2, 438, 920);
     ctx.drawImage(tmpLand, 120, 494, 840, 390); ctx.strokeStyle=tier.border; ctx.lineWidth=4; ctx.strokeRect(120,494,840,390);
-    ctx.fillStyle=fac.color; ctx.font='bold 40px sans-serif'; ctx.fillText(fac.name.toUpperCase(), W/2, 972);
-    ctx.fillStyle='#fff'; ctx.font='bold 34px monospace'; ctx.fillText(`LVL ${lvl} · ${st.xp} XP · ${st.streak}D STREAK`, W/2, 1070);
-    ctx.fillStyle='#94a3b8'; ctx.font='bold 26px monospace'; ctx.fillText(`HOME: #${dom.num} ${dom.name.toUpperCase()} · ${st.passportStamps.length}/44 STAMPS`, W/2, 1126);
+    ctx.fillStyle=fac.color; ctx.font='bold 40px sans-serif'; ctx.fillText(fac.name.toUpperCase(), W/2, 972, 920);
+    ctx.fillStyle='#fff'; ctx.font='bold 34px monospace'; ctx.fillText(`LVL ${lvl} · ${st.xp} XP · ${st.streak}D STREAK`, W/2, 1070, 920);
+    ctx.fillStyle='#94a3b8'; ctx.font='bold 26px monospace'; ctx.fillText(`HOME: #${dom.num} ${dom.name.toUpperCase()} · ${st.passportStamps.length}/44 STAMPS`, W/2, 1126, 920);
     drawRelicSlots(W/2-200, 1265, 100, 34);
     if (perfect) { ctx.fillStyle='#fde047'; ctx.font='bold 26px monospace'; ctx.fillText('★ PERFECT QUIZ SEAL ★', W/2, 1370); }
     if (expSeal) { ctx.fillStyle='#fb7185'; ctx.font='bold 26px monospace'; ctx.fillText('◈ EXPEDITION SEAL ◈', W/2, 1412); }
@@ -3485,7 +3529,7 @@ function renderPassportHub() {
           <p class="text-[11px] text-slate-300 leading-relaxed">Just like all 136 Canon citizens (<span class="font-mono-tech text-amber-200">GodEmperorDoom#1</span>, <span class="font-mono-tech text-amber-200">MilesMorales#1</span>), claim your unique <strong class="text-emerald-300">Name#Number</strong> handle.</p>
           <div class="space-y-1">
             <label class="text-[9.5px] font-mono-tech uppercase text-slate-400">Citizen ID (Name#Number)</label>
-            <input id="onb-handle" value="${escapeHTML(st.citizenId||'')}" class="w-full bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono-tech outline-none focus:border-emerald-400" placeholder="e.g. JarvisByGemini#2 or Alex#7" />
+            <input id="onb-handle" value="${escapeHTML(st.citizenId||'')}" class="w-full bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono-tech outline-none focus:border-emerald-400" placeholder="e.g. Stark#7 or Nova#42" />
             <div id="onb-handle-status" class="text-[10.5px] min-h-[16px]"></div>
           </div>
           <div class="space-y-1">
@@ -3547,6 +3591,7 @@ function renderPassportHub() {
       </div>`;
     document.getElementById('onb-confirm').onclick = () => {
       Registry.finalizeOnboarding(rf.id, pRecResult.domain.id);
+      document.getElementById('quick-chips')?.classList.add('hidden');
       pOnbStep=1; pQuizAns=[]; pRecResult=null; pTab='card';
       SFX.playChord(); showToast(`★ Passport Minted: ${st.citizenId} (+50 XP)`, true);
       updateNavStatus(); paintFactionHeatmap(textures); updatePinVisuals(); renderPassportHub();
@@ -3582,7 +3627,7 @@ function renderPassportHub() {
               ${generateFactionEmblemSVG(fac, 40)}
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
-                  <span class="text-[9px] font-mono-tech font-bold uppercase px-1.5 py-0.5 rounded-full bg-white/10" style="color:${tier.border}">${tier.label}</span>
+                  <span class="text-[9px] font-mono-tech font-bold uppercase px-1.5 py-0.5 rounded-full bg-black/55" style="color:${tier.accent};border:1px solid ${tier.border}99">${tier.label}</span>
                   <span class="text-[9.5px] font-mono-tech text-slate-300">LVL ${lvl}</span>
                 </div>
                 <div class="font-display font-bold text-white text-sm truncate mt-0.5">${escapeHTML(st.displayName)}</div>
@@ -3754,6 +3799,7 @@ function openQuizModal(track='marvel') {
 }
 function renderQuizBody() {
   stopQTimer();
+  document.querySelectorAll('[data-qtrack]').forEach(x=>x.classList.toggle('active',x.dataset.qtrack===qTrack));
   const body=document.getElementById('quiz-body'), day=Registry.utcDayKey(), d=Registry.ensureDay(day);
   if (qTrack === 'mystery') {
     const m = d.mystery, target = DOMAIN_BY_ID.get(m.targetId) || DOMAINS[0];
