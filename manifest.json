@@ -1,0 +1,17 @@
+{
+  "name": "BATTLEWORLD — Earth-15513 Living Planet Atlas",
+  "short_name": "BATTLEWORLD",
+  "description": "Interactive 3D Battleworld atlas with 44 realms, Find My City, Daily Mystery Realm, quizzes & playable Secret Wars timeline.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#010308",
+  "theme_color": "#050911",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
