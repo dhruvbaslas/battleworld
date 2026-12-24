@@ -132,6 +132,9 @@ function sanitizeStateForCloud(raw, citizenRow) {
     passportStamps: Array.isArray(src.passportStamps) ? [...new Set(src.passportStamps.filter(x => typeof x === 'string' && VALID_DOMAINS.has(x)))].slice(0, 44) : [],
     readRealms: Array.isArray(src.readRealms) ? [...new Set(src.readRealms.filter(x => typeof x === 'string' && VALID_DOMAINS.has(x)))].slice(0, 44) : [],
     realmNotes: src.realmNotes && typeof src.realmNotes === 'object' && !Array.isArray(src.realmNotes) ? src.realmNotes : {},
+    guideWatched: Array.isArray(src.guideWatched) ? [...new Set(src.guideWatched.filter(x => typeof x === 'string').map(x => x.slice(0, 48)))].slice(0, 120) : [],
+    cardFrame: typeof src.cardFrame === 'string' && ['standard','doom-gold','void-violet','prism'].includes(src.cardFrame) ? src.cardFrame : 'standard',
+    duelWins: clampInt(src.duelWins, 0, 9999, 0),
     tipsDismissed: true,
     rewardLedger: src.rewardLedger && typeof src.rewardLedger === 'object' && !Array.isArray(src.rewardLedger) ? src.rewardLedger : {},
     daily: src.daily && typeof src.daily === 'object' && !Array.isArray(src.daily) ? src.daily : {},
@@ -504,6 +507,148 @@ async function handleApi(request, env, ctx, url) {
     }));
     const totalRes = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM citizens').first();
     return json({ ok: true, liveCount: totalRes?.cnt || list.length, citizens: list });
+  }
+
+  if (m === 'GET' && p === '/api/war') {
+    const d = new Date();
+    const dayNum = (d.getUTCDay() + 6) % 7;
+    const thu = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dayNum + 3));
+    const firstThu = new Date(Date.UTC(thu.getUTCFullYear(), 0, 4));
+    const week = 1 + Math.round(((thu - firstThu) / 86400000 - 3 + ((firstThu.getUTCDay() + 6) % 7)) / 7);
+    const seasonKey = `${thu.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+    const weekEnd = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dayNum + 7, 0, 0, 0);
+
+    const [warRows, citRows, domRows] = await Promise.all([
+      env.DB.prepare('SELECT faction_id, SUM(points) AS pts FROM faction_war_events WHERE season_key = ? GROUP BY faction_id').bind(seasonKey).all(),
+      env.DB.prepare('SELECT faction_id, COUNT(*) AS members, SUM(xp) AS xp_sum FROM citizens GROUP BY faction_id').all(),
+      env.DB.prepare('SELECT domain_id, faction_id, SUM(points) AS pts FROM faction_war_events WHERE season_key = ? GROUP BY domain_id, faction_id').bind(seasonKey).all(),
+    ]);
+    const standings = {};
+    VALID_FACTIONS.forEach(fid => { standings[fid] = { factionId: fid, warPoints: 0, members: 0, totalScore: 0 }; });
+    (citRows.results || []).forEach(r => {
+      if (standings[r.faction_id]) { standings[r.faction_id].members = r.members || 0; standings[r.faction_id].totalScore += Math.round((r.xp_sum || 0) * 0.25); }
+    });
+    (warRows.results || []).forEach(r => {
+      if (standings[r.faction_id]) { standings[r.faction_id].warPoints = r.pts || 0; standings[r.faction_id].totalScore += r.pts || 0; }
+    });
+    const domainLeaders = {};
+    (domRows.results || []).forEach(r => {
+      const cur = domainLeaders[r.domain_id];
+      if (!cur || (r.pts || 0) > cur.points) domainLeaders[r.domain_id] = { factionId: r.faction_id, points: r.pts || 0 };
+    });
+    return json({
+      ok: true, seasonKey, endsAt: weekEnd,
+      standings: Object.values(standings).sort((a, b) => b.totalScore - a.totalScore),
+      domainLeaders,
+    });
+  }
+
+  if (m === 'POST' && p === '/api/war/contribute') {
+    const sess = await getSessionCitizen(request, env);
+    if (!sess) return json({ ok: false, error: 'Sign in with your PIN to contribute to the Faction War.' }, 401);
+    const body = await readJsonBody(request);
+    if (!body.ok) return json({ ok: false, error: body.error }, body.status);
+    const domainId = VALID_DOMAINS.has(body.data.domainId) ? body.data.domainId : sess.row.home_domain;
+    const points = clampInt(body.data.points, 5, 150, 25);
+    const d = new Date();
+    const dayNum = (d.getUTCDay() + 6) % 7;
+    const thu = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dayNum + 3));
+    const firstThu = new Date(Date.UTC(thu.getUTCFullYear(), 0, 4));
+    const week = 1 + Math.round(((thu - firstThu) / 86400000 - 3 + ((firstThu.getUTCDay() + 6) % 7)) / 7);
+    const seasonKey = `${thu.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+    await env.DB.prepare(
+      'INSERT INTO faction_war_events (season_key, faction_id, domain_id, citizen_key, points, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).bind(seasonKey, sess.row.faction_id, domainId, sess.row.citizen_key, points, Date.now()).run();
+    return json({ ok: true, seasonKey, factionId: sess.row.faction_id, domainId, points });
+  }
+
+  if (m === 'GET' && p === '/api/incursion') {
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const seed = dayKey.split('-').reduce((a, b) => (a * 41 + parseInt(b, 10)) >>> 0, 19);
+    const domArr = [...VALID_DOMAINS];
+    const domainId = domArr[seed % domArr.length];
+    const cntRow = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM incursion_solves WHERE day_key = ?').bind(dayKey).first();
+    const solves = cntRow?.cnt || 0;
+    const target = 25;
+    let solvedByMe = false;
+    const sess = await getSessionCitizen(request, env);
+    if (sess) {
+      const me = await env.DB.prepare('SELECT 1 FROM incursion_solves WHERE day_key = ? AND citizen_key = ?').bind(dayKey, sess.row.citizen_key).first();
+      solvedByMe = !!me;
+    }
+    return json({ ok: true, dayKey, domainId, solves, target, pct: Math.min(100, Math.round((solves / target) * 100)), solvedByMe });
+  }
+
+  if (m === 'POST' && p === '/api/incursion/solve') {
+    const sess = await getSessionCitizen(request, env);
+    if (!sess) return json({ ok: false, error: 'Sign in with your PIN to stabilize today’s Incursion.' }, 401);
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const seed = dayKey.split('-').reduce((a, b) => (a * 41 + parseInt(b, 10)) >>> 0, 19);
+    const domArr = [...VALID_DOMAINS];
+    const domainId = domArr[seed % domArr.length];
+    const already = await env.DB.prepare('SELECT 1 FROM incursion_solves WHERE day_key = ? AND citizen_key = ?').bind(dayKey, sess.row.citizen_key).first();
+    if (!already) {
+      const d = new Date();
+      const dayNum = (d.getUTCDay() + 6) % 7;
+      const thu = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dayNum + 3));
+      const firstThu = new Date(Date.UTC(thu.getUTCFullYear(), 0, 4));
+      const week = 1 + Math.round(((thu - firstThu) / 86400000 - 3 + ((firstThu.getUTCDay() + 6) % 7)) / 7);
+      const seasonKey = `${thu.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+      await env.DB.batch([
+        env.DB.prepare('INSERT OR IGNORE INTO incursion_solves (day_key, citizen_key, domain_id, created_at) VALUES (?, ?, ?, ?)').bind(dayKey, sess.row.citizen_key, domainId, Date.now()),
+        env.DB.prepare('INSERT INTO faction_war_events (season_key, faction_id, domain_id, citizen_key, points, created_at) VALUES (?, ?, ?, ?, 100, ?)').bind(seasonKey, sess.row.faction_id, domainId, sess.row.citizen_key, Date.now()),
+      ]);
+    }
+    const cntRow = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM incursion_solves WHERE day_key = ?').bind(dayKey).first();
+    return json({ ok: true, alreadySolved: !!already, dayKey, domainId, solves: cntRow?.cnt || 0, target: 25, pct: Math.min(100, Math.round(((cntRow?.cnt || 0) / 25) * 100)) });
+  }
+
+  if (m === 'POST' && p === '/api/duel') {
+    const sess = await getSessionCitizen(request, env);
+    if (!sess) return json({ ok: false, error: 'Sign in with your PIN to create a friend duel link.' }, 401);
+    const body = await readJsonBody(request);
+    if (!body.ok) return json({ ok: false, error: body.error }, body.status);
+    const track = body.data.track === 'world' ? 'world' : 'marvel';
+    const score = clampInt(body.data.score, 0, 2000, 0);
+    const qids = Array.isArray(body.data.qids) ? body.data.qids.filter(x => typeof x === 'string').slice(0, 5) : [];
+    if (qids.length < 3) return json({ ok: false, error: 'Play a quiz round first to challenge friends.' }, 400);
+    const duelId = randomTokenHex(4).toUpperCase();
+    await env.DB.prepare(
+      'INSERT INTO duels (duel_id, creator_key, creator_id, creator_score, qids_json, track, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).bind(duelId, sess.row.citizen_key, sess.row.citizen_id, score, JSON.stringify(qids), track, Date.now()).run();
+    return json({ ok: true, duelId, track, score }, 201);
+  }
+
+  if (m === 'GET' && p === '/api/duel') {
+    const duelId = String(url.searchParams.get('id') || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{6,12}$/.test(duelId)) return json({ ok: false, error: 'Invalid duel code.' }, 400);
+    const row = await env.DB.prepare('SELECT duel_id, creator_id, creator_score, qids_json, track, created_at FROM duels WHERE duel_id = ?').bind(duelId).first();
+    if (!row) return json({ ok: false, error: 'Duel challenge not found.' }, 404);
+    const att = await env.DB.prepare('SELECT challenger_id, score, created_at FROM duel_attempts WHERE duel_id = ? ORDER BY score DESC, created_at ASC LIMIT 20').bind(duelId).all();
+    return json({
+      ok: true,
+      duel: {
+        duelId: row.duel_id, creatorId: row.creator_id, creatorScore: row.creator_score,
+        track: row.track, qids: JSON.parse(row.qids_json || '[]'), createdAt: row.created_at,
+        attempts: (att.results || []).map(a => ({ challengerId: a.challenger_id, score: a.score, ts: a.created_at })),
+      },
+    });
+  }
+
+  if (m === 'POST' && p === '/api/duel/submit') {
+    const body = await readJsonBody(request);
+    if (!body.ok) return json({ ok: false, error: body.error }, body.status);
+    const duelId = String(body.data.duelId || '').trim().toUpperCase();
+    const row = await env.DB.prepare('SELECT duel_id, creator_id, creator_score FROM duels WHERE duel_id = ?').bind(duelId).first();
+    if (!row) return json({ ok: false, error: 'Duel not found.' }, 404);
+    const sess = await getSessionCitizen(request, env);
+    const challengerId = sess ? sess.row.citizen_id : cleanDisplayName(body.data.challengerId, 'Challenger');
+    const score = clampInt(body.data.score, 0, 2000, 0);
+    await env.DB.prepare(
+      'INSERT INTO duel_attempts (duel_id, challenger_id, score, created_at) VALUES (?, ?, ?, ?)'
+    ).bind(duelId, challengerId, score, Date.now()).run();
+    const won = score > row.creator_score;
+    return json({ ok: true, duelId, challengerId, score, creatorId: row.creator_id, creatorScore: row.creator_score, won });
   }
 
   return json({ ok: false, error: 'API route not found.' }, 404);
