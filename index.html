@@ -667,12 +667,14 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
 
 #interceptor-hud {
   position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--safe-top) + 64px);
-  z-index: 46; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 9999px;
+  z-index: 46; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 9999px;
+  white-space: nowrap;
   background: rgba(20, 7, 14, 0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(244,63,94,0.68); box-shadow: 0 10px 32px rgba(225,29,72,0.35);
-  max-width: calc(100vw - 20px);
+  max-width: calc(100vw - 16px);
 }
 #interceptor-hud.hidden { display: none; }
+body:has(#interceptor-hud:not(.hidden)) #toast { top: calc(var(--safe-top) + 122px) !important; }
 
   </style>
 </head>
@@ -1530,7 +1532,7 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
     </div>
     <div id="int-combo" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 font-mono-tech text-[10px] font-bold">×2</div>
     <span class="w-px h-6 bg-white/15"></span>
-    <div id="int-hearts" class="text-rose-400 text-xs tracking-wider">❤❤❤</div>
+    <div id="int-hearts" class="text-rose-400 text-xs tracking-wider shrink-0">❤❤❤</div>
     <button id="btn-int-stop" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-100 text-[10px] font-bold">Stop</button>
   </div>
   <div id="interceptor-modal" class="hidden fixed inset-0 z-[59] flex items-center justify-center p-4 bg-black/82 backdrop-blur-md">
@@ -4315,9 +4317,17 @@ function renderSupremacyCard(cv, format = 'id') {
   const glow = ctx.createRadialGradient(W*0.32,isStory?420:200,30,W*0.32,isStory?420:200,isStory?620:540);
   glow.addColorStop(0,fac.color+'55'); glow.addColorStop(1,'transparent'); ctx.fillStyle=glow; ctx.fillRect(0,0,W,H);
   const fg = ctx.createLinearGradient(0,0,W,H);
-  if (tier.tier>=4) { fg.addColorStop(0,'#fde047'); fg.addColorStop(0.35,'#34d399'); fg.addColorStop(0.68,'#38bdf8'); fg.addColorStop(1,'#fde047'); }
-  else { fg.addColorStop(0,tier.border); fg.addColorStop(0.5,fac.accent); fg.addColorStop(1,tier.border); }
-  ctx.strokeStyle=fg; ctx.lineWidth=isStory?12:8; ctx.strokeRect(isStory?40:20,isStory?180:20,W-(isStory?80:40),H-(isStory?360:40));
+  const selFrame = st.cardFrame || 'standard';
+  if (selFrame === 'prism' || (selFrame === 'standard' && tier.tier >= 4)) {
+    fg.addColorStop(0,'#fde047'); fg.addColorStop(0.32,'#34d399'); fg.addColorStop(0.66,'#38bdf8'); fg.addColorStop(1,'#f472b6');
+  } else if (selFrame === 'doom-gold') {
+    fg.addColorStop(0,'#fef08a'); fg.addColorStop(0.45,'#f59e0b'); fg.addColorStop(0.75,'#fde047'); fg.addColorStop(1,'#b45309');
+  } else if (selFrame === 'void-violet') {
+    fg.addColorStop(0,'#e879f9'); fg.addColorStop(0.5,'#7c3aed'); fg.addColorStop(1,'#38bdf8');
+  } else {
+    fg.addColorStop(0,tier.border); fg.addColorStop(0.5,fac.accent); fg.addColorStop(1,tier.border);
+  }
+  ctx.strokeStyle=fg; ctx.lineWidth=isStory?12:10; ctx.strokeRect(isStory?40:20,isStory?180:20,W-(isStory?80:40),H-(isStory?360:40));
   ctx.strokeStyle='rgba(255,255,255,0.16)'; ctx.lineWidth=2; ctx.strokeRect(isStory?56:34,isStory?196:34,W-(isStory?112:68),H-(isStory?392:68));
   const tmpLand = document.createElement('canvas'); tmpLand.width=640; tmpLand.height=300; renderHeroLandscape(tmpLand, dom);
 
@@ -4664,69 +4674,27 @@ function renderPassportHub() {
       { name:'Cartographer', icon:'🎯', desc:'Spot on Globe' },
       { name:'Mystery Solver', icon:'🧩', desc:'Daily Mystery' }
     ];
-    const homeDom = DOMAIN_BY_ID.get(st.homeDomain || fac.homes?.[0]) || DOMAINS[0];
-    const cleanMrz = s => String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-    const [mNm, mNum] = String(st.citizenId||'CITIZEN#0').split('#');
-    const ppMrz1 = `P<BTW${cleanMrz(mNm)}<<${cleanMrz(mNum||'0')}`.padEnd(36,'<').slice(0,36);
-    const ppMrz2 = `15513${cleanMrz(fac.short).slice(0,5).padEnd(5,'X')}${String(st.xp||0).padStart(5,'0')}M${String(st.passportStamps.length).padStart(2,'0')}<<261224<<<<`.padEnd(36,'<').slice(0,36);
     const frameCls = (CARD_FRAMES.find(f=>f.id===(st.cardFrame||'standard')&&f.unlocked())?.cls)||tier.css;
     body.innerHTML = `
       <div class="bw-passport-shell ${frameCls}" style="${frameCls?'':'background:linear-gradient(135deg,'+tier.border+','+fac.color+'99,#fbbf24)'}">
-        <div class="bw-passport-page" style="--pp-accent:${fac.color}38">
-          <div class="bw-pp-header">
-            <div class="flex items-center gap-2 min-w-0">
-              <div class="bw-pp-chip" aria-hidden="true"></div>
-              <div class="min-w-0">
-                <div class="text-[8px] font-mono-tech uppercase tracking-[0.18em] text-amber-300 font-bold truncate">Multiverse Passport</div>
-                <div class="text-[7px] font-mono-tech text-slate-400 tracking-wider">EARTH-15513 · TYPE P · CODE BTW</div>
-              </div>
+        <div class="rounded-[15.5px] bg-[#060d1c] p-2.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <div class="flex p-0.5 rounded-xl bg-black/55 border border-white/10 text-[9.5px]">
+              <button data-pfmt="id" class="px-2.5 py-1 rounded-lg font-semibold transition ${pCardFmt==='id'?'bg-emerald-500/30 text-emerald-100':'text-slate-400'}">ID Card</button>
+              <button data-pfmt="story" class="px-2.5 py-1 rounded-lg font-semibold transition ${pCardFmt==='story'?'bg-emerald-500/30 text-emerald-100':'text-slate-400'}">Story 9:16</button>
             </div>
-            <button id="btn-toggle-edit-id" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[9.5px] font-semibold shrink-0 text-slate-100">⚙ Edit</button>
+            <button id="btn-toggle-edit-id" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-semibold shrink-0 text-slate-100">⚙ Edit</button>
           </div>
-          <div class="p-3 grid grid-cols-[96px_1fr] gap-3 items-start relative z-[1]">
-            <div class="space-y-2">
-              <div class="bw-pp-photo">
-                ${generateFactionEmblemSVG(fac, 46)}
-                <div class="text-[7.5px] font-mono-tech font-bold uppercase px-1.5 py-0.5 rounded bg-black/65 border text-center leading-tight" style="color:${tier.accent};border-color:${tier.border}99">${tier.label}</div>
-                <div class="text-[7px] font-mono-tech text-emerald-300 tracking-widest">VERIFIED</div>
-              </div>
-              <div class="text-center">
-                <div class="text-[7px] font-mono-tech text-slate-400 uppercase">Authority</div>
-                <div class="text-[8px] font-mono-tech font-bold text-amber-200 leading-tight">DOOMSTADT<br/>REGISTRY</div>
-              </div>
-            </div>
-            <div class="space-y-1.5 min-w-0">
-              <div>
-                <div class="bw-pp-label">Passport / Citizen No.</div>
-                <div class="font-mono-tech font-bold text-amber-300 text-[13.5px] tracking-wide truncate">${escapeHTML((st.citizenId||'UNREGISTERED').toUpperCase())}</div>
-              </div>
-              <div class="grid grid-cols-2 gap-1.5">
-                <div class="min-w-0"><div class="bw-pp-label">Holder Name</div><div class="bw-pp-val truncate">${escapeHTML(st.displayName)}</div></div>
-                <div><div class="bw-pp-label">Level / Rank</div><div class="bw-pp-val text-emerald-300">LVL ${lvl}</div></div>
-              </div>
-              <div>
-                <div class="bw-pp-label">Faction / Allegiance</div>
-                <div class="bw-pp-val truncate" style="color:${fac.accent}">${escapeHTML(fac.name)}</div>
-              </div>
-              <div>
-                <div class="bw-pp-label">Home Realm</div>
-                <div class="bw-pp-val truncate">#${homeDom.num} ${escapeHTML(homeDom.name)}</div>
-              </div>
-              <div class="grid grid-cols-4 gap-1 pt-0.5 text-center tabular-nums">
-                <div class="bg-black/45 border border-white/10 rounded-lg py-1"><div class="text-[7px] font-mono-tech text-slate-400">XP</div><div class="font-mono-tech font-bold text-emerald-300 text-[10px]">${st.xp}</div></div>
-                <div class="bg-black/45 border border-white/10 rounded-lg py-1"><div class="text-[7px] font-mono-tech text-slate-400">REL</div><div class="font-mono-tech font-bold text-purple-300 text-[10px]">${st.relics.length}/5</div></div>
-                <div class="bg-black/45 border border-white/10 rounded-lg py-1"><div class="text-[7px] font-mono-tech text-slate-400">VIS</div><div class="font-mono-tech font-bold text-sky-300 text-[10px]">${st.passportStamps.length}/44</div></div>
-                <div class="bg-black/45 border border-white/10 rounded-lg py-1"><div class="text-[7px] font-mono-tech text-slate-400">STR</div><div class="font-mono-tech font-bold text-amber-300 text-[10px]">${st.streak}d</div></div>
-              </div>
-              <div class="space-y-0.5 pt-0.5">
-                <div class="flex justify-between text-[8px] font-mono-tech text-slate-400"><span>Next Level</span><span class="text-emerald-300">${xpInLvl}/200 XP</span></div>
-                <div class="w-full h-1.5 bg-black/60 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all" style="width:${xpPct}%;background:linear-gradient(90deg,${fac.color},#fde047)"></div></div>
-              </div>
-            </div>
+          <div class="rounded-xl overflow-hidden border border-white/12 bg-black/65 shadow-inner flex justify-center">
+            <canvas id="phub-card-canvas" class="${pCardFmt==='story'?'max-h-[380px] w-auto':'w-full h-auto'}"></canvas>
           </div>
-          <div class="px-3 pb-2 flex items-center gap-1 overflow-x-auto no-scrollbar relative z-[1]">${CARD_FRAMES.map(fr=>{ const ok=fr.unlocked(), sel=(st.cardFrame||"standard")===fr.id; return `<button data-setframe="${fr.id}" ${ok?"":"disabled"} class="px-2 py-0.5 rounded-md text-[8.5px] font-mono-tech whitespace-nowrap border ${sel?"bg-emerald-500/25 border-emerald-400 text-emerald-100 font-bold":(ok?"bg-black/45 border-white/15 text-slate-300":"bg-black/25 border-white/5 text-slate-600")}" title="${fr.req}">${ok?"":"🔒 "}${fr.label}</button>`; }).join("")}</div>
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">${CARD_FRAMES.map(fr=>{ const ok=fr.unlocked(), sel=(st.cardFrame||"standard")===fr.id; return `<button data-setframe="${fr.id}" ${ok?"":"disabled"} class="px-2 py-1 rounded-lg text-[9px] font-mono-tech whitespace-nowrap border ${sel?"bg-emerald-500/25 border-emerald-400 text-emerald-100 font-bold":(ok?"bg-black/45 border-white/15 text-slate-300":"bg-black/25 border-white/5 text-slate-600")}" title="${fr.req}">${ok?"":"🔒 "}${fr.label}</button>`; }).join("")}</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-phub-dl" class="btn-primary py-2.5 rounded-xl text-white font-bold text-[11.5px]">Download PNG</button>
+            <button id="btn-phub-share" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 font-semibold text-[11.5px]">Share Passport</button>
+          </div>
           ${pShowEdit ? `
-            <div class="mx-3 mb-2.5 pt-2.5 border-t border-white/10 space-y-2 relative z-[1]">
+            <div class="pt-2.5 border-t border-white/10 space-y-2">
               <div class="flex gap-1.5"><input id="edit-dname" value="${escapeHTML(st.displayName)}" class="flex-1 min-w-0 bg-black/55 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white" /><button id="btn-save-dname" class="px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10.5px] font-semibold">Save</button></div>
               ${!st.renameUsed ? `<div class="flex gap-1.5"><input id="edit-rename" class="flex-1 min-w-0 bg-black/55 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white font-mono-tech" placeholder="1-time rename Name#Num" /><button id="btn-save-rename" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[10px] font-semibold">Rename</button></div>` : '<div class="text-[9.5px] text-slate-400">Citizen ID is permanently locked.</div>'}
               ${Registry.getToken() ? `
@@ -4741,25 +4709,6 @@ function renderPassportHub() {
                 </div>` : ''}
               <button id="btn-reset-local-data" class="w-full py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[10px] font-semibold">${Registry.getToken()?'Clear Local Cache (Keep Cloud ID)':'Reset Test Data (Keep 136 Canon Only)'}</button>
             </div>` : ''}
-          <div class="bw-pp-mrz relative z-[1]" aria-label="Machine readable passport zone">
-            <div>${ppMrz1}</div>
-            <div>${ppMrz2}</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="ge-card rounded-2xl p-3 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[9.5px] font-mono-tech uppercase text-sky-300 font-bold tracking-wider">Shareable Card</span>
-          <div class="flex p-0.5 rounded-xl bg-black/55 border border-white/10 text-[9.5px]">
-            <button data-pfmt="id" class="px-2.5 py-1 rounded-lg font-semibold transition ${pCardFmt==='id'?'bg-emerald-500/30 text-emerald-100':'text-slate-400'}">ID Card</button>
-            <button data-pfmt="story" class="px-2.5 py-1 rounded-lg font-semibold transition ${pCardFmt==='story'?'bg-emerald-500/30 text-emerald-100':'text-slate-400'}">Story 9:16</button>
-          </div>
-        </div>
-        <div class="rounded-xl overflow-hidden border border-white/15 bg-black/65 shadow-inner flex justify-center"><canvas id="phub-card-canvas" class="${pCardFmt==='story'?'max-h-64 w-auto':'w-full h-auto'}"></canvas></div>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btn-phub-dl" class="btn-primary py-2 rounded-xl text-white font-bold text-[11px]">Download PNG</button>
-          <button id="btn-phub-share" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 font-semibold text-[11px]">Share Card</button>
         </div>
       </div>
 
