@@ -327,17 +327,17 @@ body.photo-mode #photo-hint { display: flex; }
 .map-fab:hover, .map-fab.active { border-color: rgba(52,211,153,0.65); color: #6ee7b7; background: rgba(16,185,129,0.2); }
 .map-fab:active { transform: scale(0.93); }
 
-/* Mobile-Only 4-Tab Native Bottom Navigation */
+/* Mobile-Only 5-Tab Native Bottom Navigation */
 #app-bottom-nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 42;
-  display: grid; grid-template-columns: repeat(4, 1fr);
-  padding: 6px 8px calc(var(--safe-bottom) + 6px);
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  padding: 6px 4px calc(var(--safe-bottom) + 6px);
   background: rgba(5, 9, 17, 0.92); backdrop-filter: blur(26px) saturate(160%); -webkit-backdrop-filter: blur(26px) saturate(160%);
   border-top: 1px solid rgba(255,255,255,0.1);
 }
 .bnav-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  min-height: 48px; border-radius: 14px; color: #94a3b8; font-size: 10.5px; font-weight: 600;
+  min-height: 48px; border-radius: 14px; color: #94a3b8; font-size: 10px; font-weight: 600;
   transition: color 0.16s, background 0.16s;
 }
 .bnav-btn svg { width: 20px; height: 20px; }
@@ -593,6 +593,10 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         <span>Play</span>
       </button>
+      <button data-appview="census" class="dnav-btn">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Census</span>
+      </button>
       <button data-appview="passport" class="dnav-btn">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <span>Passport</span>
@@ -633,7 +637,7 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
     </div>
   </div>
 
-  <!-- Mobile 4-Tab Bottom Navigation -->
+  <!-- Mobile 5-Tab Bottom Navigation -->
   <nav id="app-bottom-nav" class="hud-chrome" aria-label="Mobile navigation">
     <button data-appview="globe" class="bnav-btn active">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>
@@ -646,6 +650,10 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
     <button data-appview="play" class="bnav-btn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
       <span>Play</span>
+    </button>
+    <button data-appview="census" class="bnav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Census</span>
     </button>
     <button data-appview="passport" class="bnav-btn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -4992,10 +5000,10 @@ function renderCensusBody() {
         <div class="ge-card rounded-2xl p-4 space-y-2"><div class="flex justify-between"><span class="text-xs font-bold text-white uppercase">Population</span><div class="flex gap-1 text-[10px]"><button data-sort="top10" class="bsort px-2 py-0.5 rounded border border-white/10 ${barSort==='top10'?'bg-emerald-500/25 text-emerald-200':'text-slate-300'}">Top 10</button><button data-sort="all" class="bsort px-2 py-0.5 rounded border border-white/10 ${barSort==='all'?'bg-emerald-500/25 text-emerald-200':'text-slate-300'}">All 44</button></div></div><div class="space-y-1.5 max-h-[260px] overflow-y-auto pr-1">${rows.map(r=>`<button data-fly="${r.id}" class="w-full text-left"><div class="flex justify-between text-[10.5px]"><span class="text-slate-200 truncate">#${r.num} ${escapeHTML(r.name)}</span><span class="font-mono-tech text-slate-300">${isLive?r.live:r.total}</span></div><div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:${((isLive?r.live:r.total)/maxV)*100}%"></div></div></button>`).join('')}</div></div>
         <div class="ge-card rounded-2xl p-4 space-y-2 flex flex-col items-center"><div class="flex gap-1 text-[9.5px] self-end"><button data-dmode="faction" class="donut-tab ${donutMode==='faction'?'active':''} px-2 py-0.5 rounded border border-white/10">Faction</button><button data-dmode="zone" class="donut-tab ${donutMode==='zone'?'active':''} px-2 py-0.5 rounded border border-white/10">Zone</button><button data-dmode="source" class="donut-tab ${donutMode==='source'?'active':''} px-2 py-0.5 rounded border border-white/10">Source</button></div>${makeDonutSVG(slices)}<div class="w-full space-y-1 max-h-36 overflow-y-auto text-[10px]">${slices.map(s=>`<div class="flex justify-between"><span class="flex items-center gap-1.5 text-slate-200"><i class="w-2 h-2 rounded-sm" style="background:${s.color}"></i>${escapeHTML(s.label)}</span><span class="font-mono-tech text-slate-300">${s.value}</span></div>`).join('')}</div></div>
       </div>`;
-    document.getElementById('btn-dispatch-fly').onclick=()=>{document.getElementById('census-modal').classList.add('hidden');selectDomain(dispatch.domain,true);};
+    document.getElementById('btn-dispatch-fly').onclick=()=>{document.getElementById('census-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('globe');selectDomain(dispatch.domain,true);};
     body.querySelectorAll('.bsort').forEach(b=>b.onclick=()=>{barSort=b.dataset.sort;renderCensusBody();});
     body.querySelectorAll('.donut-tab').forEach(b=>b.onclick=()=>{donutMode=b.dataset.dmode;renderCensusBody();});
-    body.querySelectorAll('[data-fly]').forEach(b=>b.onclick=()=>{const d=DOMAIN_BY_ID.get(b.dataset.fly);if(d){document.getElementById('census-modal').classList.add('hidden');selectDomain(d,true);}});
+    body.querySelectorAll('[data-fly]').forEach(b=>b.onclick=()=>{const d=DOMAIN_BY_ID.get(b.dataset.fly);if(d){document.getElementById('census-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('globe');selectDomain(d,true);}});
     return;
   }
   if(censusTab==='war'){
@@ -5006,7 +5014,7 @@ function renderCensusBody() {
   }
   if(censusTab==='directory'){
     body.innerHTML=`<input id="dir-search" class="w-full bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs text-white" placeholder="Search Name#Number citizens..." /><div id="dir-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[380px] overflow-y-auto"></div>`;
-    const draw=q=>{const qu=(q||'').trim().toLowerCase(); const list=census.citizens.filter(c=>!qu||c.display.toLowerCase().includes(qu)).slice(0,60); document.getElementById('dir-list').innerHTML=list.map(c=>`<button data-dc="${c.domainId}" class="text-left ge-card rounded-lg px-3 py-2 hover:border-emerald-400/50 flex justify-between items-center text-[11px]"><span class="font-mono-tech ${c.isCanon?'text-amber-200':'text-emerald-300 font-bold'}">${escapeHTML(c.display)}</span><span class="text-slate-400 truncate ml-2">${escapeHTML(DOMAIN_BY_ID.get(c.domainId)?.name||'')}</span></button>`).join(''); body.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>{const d=DOMAIN_BY_ID.get(b.dataset.dc);if(d){document.getElementById('census-modal').classList.add('hidden');selectDomain(d,true);}});};
+    const draw=q=>{const qu=(q||'').trim().toLowerCase(); const list=census.citizens.filter(c=>!qu||c.display.toLowerCase().includes(qu)).slice(0,60); document.getElementById('dir-list').innerHTML=list.map(c=>`<button data-dc="${c.domainId}" class="text-left ge-card rounded-lg px-3 py-2 hover:border-emerald-400/50 flex justify-between items-center text-[11px]"><span class="font-mono-tech ${c.isCanon?'text-amber-200':'text-emerald-300 font-bold'}">${escapeHTML(c.display)}</span><span class="text-slate-400 truncate ml-2">${escapeHTML(DOMAIN_BY_ID.get(c.domainId)?.name||'')}</span></button>`).join(''); body.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>{const d=DOMAIN_BY_ID.get(b.dataset.dc);if(d){document.getElementById('census-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('globe');selectDomain(d,true);}});};
     draw(''); document.getElementById('dir-search').oninput=e=>draw(e.target.value); return;
   }
   body.innerHTML=`<div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2"><input id="cmp-a" value="GodEmperorDoom#1" class="bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono-tech" /><input id="cmp-b" value="${escapeHTML(Registry.state.citizenId||'MilesMorales#1')}" class="bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono-tech" /><button id="btn-run-cmp" class="btn-primary px-4 py-2 rounded-xl text-white text-xs font-bold">Compare</button></div><div id="cmp-out"></div>`;
@@ -5087,7 +5095,7 @@ function bindUI() {
   document.getElementById('nav-passport').onclick=()=>openPassportHub('card');
   document.getElementById('btn-phub-close').onclick=()=>{document.getElementById('passport-hub').classList.replace('open','closed');if(typeof setAppView==='function')setAppView('globe');};
   document.querySelectorAll('[data-ptab]').forEach(b=>b.onclick=()=>{pTab=b.dataset.ptab;renderPassportHub();});
-  document.getElementById('btn-census-to-passport').onclick=()=>{document.getElementById('census-modal').classList.add('hidden');openPassportHub('card');};
+  document.getElementById('btn-census-to-passport').onclick=()=>{document.getElementById('census-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('passport');else openPassportHub('card');};
   document.getElementById('btn-radar-toggle').onclick=()=>{radarActive=!radarActive;document.getElementById('radar-bar').classList.toggle('hidden',!radarActive);if(radarActive){const list=getAllActiveArtifacts(), i=list.findIndex(e=>e.isDaily?!Registry.state.dailyAnomalies.includes(e.id):!Registry.state.relics.includes(e.id));radarTargetIdx=i>=0?i:0;updateRadarUI();}};
   document.getElementById('btn-radar-fly').onclick=()=>{const eg=getAllActiveArtifacts()[radarTargetIdx%getAllActiveArtifacts().length]; if(eg.sub)setSubterranean(true); const dm=DOMAIN_BY_ID.get(eg.domain); if(dm)flyToDomain(dm,1.85);};
   document.getElementById('btn-radar-next').onclick=()=>{radarTargetIdx=(radarTargetIdx+1)%getAllActiveArtifacts().length;updateRadarUI();};
@@ -5165,7 +5173,7 @@ function bindUI() {
   sIn.onfocus=()=>runSearch(sIn.value); sIn.oninput=()=>runSearch(sIn.value);
 
   document.getElementById('btn-census-toggle').onclick=()=>openCensusModal('overview');
-  document.getElementById('btn-close-census').onclick=()=>document.getElementById('census-modal').classList.add('hidden');
+  document.getElementById('btn-close-census').onclick=()=>{document.getElementById('census-modal').classList.add('hidden');if(currentAppView==='census'&&typeof setAppView==='function')setAppView('globe');};
   document.getElementById('census-scope-all').onclick=()=>{censusScope='all';document.getElementById('census-scope-all').classList.add('active');document.getElementById('census-scope-live').classList.remove('active');renderCensusBody();};
   document.getElementById('census-scope-live').onclick=()=>{censusScope='live';document.getElementById('census-scope-live').classList.add('active');document.getElementById('census-scope-all').classList.remove('active');renderCensusBody();};
   document.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{censusTab=b.dataset.ctab;document.querySelectorAll('[data-ctab]').forEach(x=>x.classList.toggle('active',x===b));renderCensusBody();});
@@ -5174,7 +5182,7 @@ function bindUI() {
   document.addEventListener('keydown', e => {
     const typing=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmdPalette();return;}
-    if(e.key==='Escape'){closeCmdPalette();stopQTimer();stopChronicle();document.getElementById('quiz-modal').classList.add('hidden');document.getElementById('hometown-modal').classList.add('hidden');document.getElementById('dilemma-modal').classList.add('hidden');document.getElementById('census-modal').classList.add('hidden');document.getElementById('decode-modal').classList.add('hidden');closeAllDrawers();return;}
+    if(e.key==='Escape'){closeCmdPalette();stopQTimer();stopChronicle();document.getElementById('quiz-modal').classList.add('hidden');document.getElementById('hometown-modal').classList.add('hidden');document.getElementById('dilemma-modal').classList.add('hidden');document.getElementById('census-modal').classList.add('hidden');document.getElementById('decode-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('globe');else closeAllDrawers();return;}
     if(!typing&&e.key==='/'){e.preventDefault();openCmdPalette();}
     if(!typing&&e.key.toLowerCase()==='h') togglePhotoMode();
   });
@@ -5496,6 +5504,7 @@ function closeAllSheets() {
   document.getElementById('controls-drawer')?.classList.add('hidden');
   document.getElementById('explore-drawer')?.classList.add('hidden');
   document.getElementById('expedition-card')?.classList.add('hidden');
+  document.getElementById('census-modal')?.classList.add('hidden');
   document.getElementById('fab-layers')?.classList.remove('active');
 }
 
@@ -5510,6 +5519,8 @@ function setAppView(view) {
     document.getElementById('play-hub').classList.replace('closed','open');
     renderPlayHub();
     fetchLiveWar(); fetchLiveIncursion();
+  } else if (view === 'census') {
+    openCensusModal('overview');
   } else if (view === 'passport') {
     openPassportHub('card');
   }
