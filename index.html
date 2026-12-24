@@ -5116,7 +5116,7 @@ function bindUI() {
   document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>applySurfaceMode(b.dataset.surface));
   document.querySelectorAll('.light-btn').forEach(b=>b.onclick=()=>{lightingMode=Number(b.dataset.light);document.querySelectorAll('.light-btn').forEach(x=>x.classList.toggle('active',x===b));terrainUniforms.uLightMode.value=cloudUniforms.uLightMode.value=lightingMode;});
   document.getElementById('btn-controls-toggle').onclick=()=>{const dr=document.getElementById('controls-drawer'),open=dr.classList.contains('hidden');closeAllDrawers();if(open)dr.classList.remove('hidden');};
-  document.getElementById('btn-close-controls').onclick=()=>document.getElementById('controls-drawer').classList.add('hidden');
+  document.getElementById('btn-close-controls').onclick=()=>{document.getElementById('controls-drawer').classList.add('hidden');document.getElementById('fab-layers')?.classList.remove('active');};
   document.getElementById('btn-close-card').onclick=()=>document.getElementById('voyager-card').classList.replace('open','closed');
   document.getElementById('tab-twin').onclick=()=>{if(selectedDomain)updateCardHero(selectedDomain,'twin');};
   document.getElementById('tab-lore').onclick=()=>{if(selectedDomain)updateCardHero(selectedDomain,'lore');};
@@ -5553,6 +5553,7 @@ function renderGuideSheet() {
   if (gSelectedId && GUIDE_BY_ID.has(gSelectedId)) {
     const item = GUIDE_BY_ID.get(gSelectedId);
     bar.classList.add('hidden');
+    body.scrollTop = 0;
     titleEl.textContent = item.title;
     const chain = collectPrereqChain(item.id);
     const watched = isGuideWatched(item.id);
@@ -5855,6 +5856,11 @@ function bindSheetDragGestures() {
 }
 
 function bindFlagshipUI() {
+  // Reparent #controls-drawer out of hidden legacy #bottom-right-hud so Layers FAB reveals it cleanly
+  const legacyCd = document.getElementById('controls-drawer');
+  if (legacyCd && legacyCd.parentElement !== document.body) {
+    document.body.appendChild(legacyCd);
+  }
   document.querySelectorAll('[data-appview]').forEach(b => b.onclick = () => setAppView(b.dataset.appview));
   document.getElementById('app-search-pill').onclick = () => openCmdPalette();
   document.getElementById('app-avatar-btn').onclick = () => setAppView('passport');
