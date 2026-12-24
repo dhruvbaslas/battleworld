@@ -506,9 +506,62 @@ body.photo-mode #photo-hint { display: flex; }
 
 /* Hide photo-mode chrome cleanly */
 body.photo-mode #app-topbar, body.photo-mode #app-right-fabs, body.photo-mode #app-bottom-nav,
+body.photo-mode #welcome-modal, body.photo-mode #onboard-tour,
 body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
   opacity: 0 !important; pointer-events: none !important;
 }
+
+/* ==========================================================================
+   FIRST-TIME ONBOARDING WELCOME CARD & INTERACTIVE SPOTLIGHT WALKTHROUGH
+========================================================================== */
+#welcome-modal {
+  position: fixed; inset: 0; z-index: 68;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(16px, var(--safe-top)) max(14px, var(--safe-right)) max(16px, var(--safe-bottom)) max(14px, var(--safe-left));
+  background: rgba(2, 6, 14, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+#welcome-modal.hidden { display: none; }
+#welcome-card {
+  width: 100%; max-width: 440px; max-height: calc(100dvh - 32px); overflow-y: auto;
+  border-radius: 26px; padding: 22px 20px 18px;
+  background: linear-gradient(165deg, rgba(9, 17, 32, 0.96), rgba(4, 9, 18, 0.98));
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255,255,255,0.06) inset;
+  animation: wcPop 0.28s var(--spring);
+}
+@keyframes wcPop { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.wc-tile {
+  display: flex; align-items: flex-start; gap: 11px; padding: 10px 12px; border-radius: 16px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+}
+.wc-icon {
+  width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+
+#onboard-tour { position: fixed; inset: 0; z-index: 70; pointer-events: auto; }
+#onboard-tour.hidden { display: none; }
+#onboard-backdrop-click { position: fixed; inset: 0; background: transparent; z-index: 1; }
+#onboard-spot {
+  position: fixed; z-index: 2; pointer-events: none; border-radius: 16px;
+  box-shadow: 0 0 0 9999px rgba(2, 6, 14, 0.72), 0 0 0 2px rgba(52, 211, 153, 0.95), 0 0 26px rgba(52, 211, 153, 0.5);
+  transition: top 0.3s var(--spring), left 0.3s var(--spring), width 0.3s var(--spring), height 0.3s var(--spring), border-radius 0.25s ease, opacity 0.2s ease;
+}
+#onboard-spot.dim-only {
+  top: 50% !important; left: 50% !important; width: 0 !important; height: 0 !important;
+  box-shadow: 0 0 0 9999px rgba(2, 6, 14, 0.58);
+}
+#onboard-card {
+  position: fixed; z-index: 3; width: min(336px, calc(100vw - 24px));
+  border-radius: 20px; padding: 15px 16px 13px;
+  background: linear-gradient(165deg, rgba(10, 18, 34, 0.98), rgba(5, 10, 20, 0.99));
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  box-shadow: 0 18px 52px rgba(0, 0, 0, 0.85);
+  transition: top 0.28s var(--spring), left 0.28s var(--spring), transform 0.28s var(--spring);
+}
+.ot-dot { width: 6px; height: 6px; border-radius: 9999px; background: rgba(255,255,255,0.2); transition: width 0.2s ease, background 0.2s ease; }
+.ot-dot.active { width: 18px; background: #34d399; }
+.ot-dot.done { background: rgba(52,211,153,0.55); }
 
   </style>
 </head>
@@ -959,6 +1012,10 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
         <button id="btn-photo" class="dock-btn py-1.5 rounded-lg text-[10px] font-medium border border-white/10 text-sky-200">Photo [H]</button>
         <button id="btn-reset" class="dock-btn py-1.5 rounded-lg text-[10px] font-medium border border-white/10 text-slate-200">Reset</button>
       </div>
+      <button id="btn-replay-tour" class="w-full py-2 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/22 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+        <span>How It Works — Replay Tour</span>
+      </button>
       <div class="text-[8.5px] text-slate-500 text-center pt-1 border-t border-white/10 leading-snug">Unofficial fan-made atlas. Not affiliated with Marvel Entertainment or Disney.</div>
     </div>
     <div class="flex items-center gap-1 sm:gap-1.5 pointer-events-auto">
@@ -984,7 +1041,10 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
         <div id="phub-sub" class="text-[9px] font-mono-tech uppercase tracking-widest text-amber-300">Earth-15513 Registry</div>
         <h2 id="phub-title" class="font-display text-sm font-bold text-white">Passport</h2>
       </div>
-      <button id="btn-phub-close" class="mob-tap p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 text-xs">✕</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-phub-tour" class="mob-tap px-2.5 py-1.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/22 border border-emerald-400/35 text-emerald-200 text-[10.5px] font-semibold" title="How Battleworld works">? Tour</button>
+        <button id="btn-phub-close" class="mob-tap p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 text-xs">✕</button>
+      </div>
     </div>
     <div id="phub-tabs" class="px-3 py-2 border-b border-white/10 flex gap-1 overflow-x-auto no-scrollbar text-[10.5px] font-semibold">
       <button data-ptab="card" class="phub-tab active px-2.5 py-1 rounded-lg border border-white/10 text-slate-200 whitespace-nowrap">My Card</button>
@@ -1229,6 +1289,79 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
         <button id="btn-census-to-passport" class="text-[11px] font-semibold px-3 py-1 rounded-lg border border-emerald-400/45 bg-emerald-500/15 text-emerald-200 whitespace-nowrap ml-auto">My Passport →</button>
       </div>
       <div id="census-body" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- FIRST-TIME WELCOME CARD -->
+  <div id="welcome-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div id="welcome-card">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <div class="text-[9.5px] font-mono-tech uppercase tracking-[0.22em] text-emerald-300 font-bold">Earth-15513 · Interactive Atlas</div>
+          <h2 id="welcome-title" class="font-display text-xl font-bold text-white mt-0.5 leading-tight">Welcome to Battleworld</h2>
+        </div>
+        <button id="btn-wc-close" class="w-8 h-8 rounded-full bg-white/8 hover:bg-white/15 text-slate-300 flex items-center justify-center shrink-0" aria-label="Close welcome">✕</button>
+      </div>
+      <p class="text-[12.5px] text-slate-300 leading-relaxed mb-3.5">
+        Explore the fractured 3D planet from Marvel’s <span class="text-white font-semibold">Secret Wars</span> — 44 realms, 136 canon heroes, live faction wars, and a complete watch/read guide.
+      </p>
+      <div class="space-y-2 mb-4">
+        <div class="wc-tile">
+          <div class="wc-icon bg-sky-500/15 text-sky-300 border border-sky-400/25">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[12px] font-semibold text-white">1. Spin &amp; Explore 44 Realms</div>
+            <div class="text-[11px] text-slate-400 leading-snug">Tap any glowing landmark, switch views, or find where your real city lands.</div>
+          </div>
+        </div>
+        <div class="wc-tile">
+          <div class="wc-icon bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[12px] font-semibold text-white">2. Play, Watch Guide &amp; Faction War</div>
+            <div class="text-[11px] text-slate-400 leading-snug">Take daily quizzes, stabilize the rift, duel friends, and follow exact movie/comic watch orders.</div>
+          </div>
+        </div>
+        <div class="wc-tile">
+          <div class="wc-icon bg-amber-500/15 text-amber-300 border border-amber-400/25">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[12px] font-semibold text-white">3. Claim Your Citizen Passport</div>
+            <div class="text-[11px] text-slate-400 leading-snug">Pick a unique <span class="font-mono-tech text-amber-200">Name#Number</span> + PIN to sync XP, stamps &amp; frames on phone and laptop.</div>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button id="btn-wc-tour" class="w-full py-2.5 rounded-2xl btn-primary text-white text-[13px] font-bold tracking-wide shadow-lg">Take 30-sec Guided Tour →</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-wc-passport" class="py-2 rounded-xl bg-white/8 hover:bg-white/14 border border-white/12 text-amber-200 text-[11.5px] font-semibold">Claim Passport</button>
+          <button id="btn-wc-skip" class="py-2 rounded-xl bg-transparent hover:bg-white/8 border border-white/10 text-slate-300 text-[11.5px] font-medium">Skip &amp; Explore</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE SPOTLIGHT COACHMARK WALKTHROUGH -->
+  <div id="onboard-tour" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ot-title">
+    <div id="onboard-backdrop-click"></div>
+    <div id="onboard-spot"></div>
+    <div id="onboard-card">
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span id="ot-kicker" class="text-[9.5px] font-mono-tech uppercase tracking-widest text-emerald-300 font-bold">Step 1 of 6</span>
+        <button id="ot-skip" class="text-[10.5px] font-semibold text-slate-400 hover:text-white px-1.5 py-0.5 rounded">Skip</button>
+      </div>
+      <h3 id="ot-title" class="font-display text-[15px] font-bold text-white leading-snug">Explore the 3D Planet</h3>
+      <p id="ot-body" class="text-[11.5px] text-slate-300 leading-relaxed mt-1 mb-3"></p>
+      <div class="flex items-center justify-between gap-2">
+        <div id="ot-dots" class="flex items-center gap-1.5"></div>
+        <div class="flex items-center gap-1.5">
+          <button id="ot-back" class="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-slate-200 text-[11px] font-semibold">Back</button>
+          <button id="ot-next" class="px-3.5 py-1.5 rounded-xl btn-primary text-white text-[11px] font-bold">Next →</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3712,6 +3845,7 @@ function endIncursion() {
   const tit = document.getElementById('incursion-title');
   if (tit) { tit.style.opacity = '0'; tit.classList.remove('reveal'); }
   if (!Registry.state.tipsDismissed && !Registry.state.onboarded) document.getElementById('quick-chips')?.classList.remove('hidden');
+  if (typeof maybeShowWelcome === 'function') setTimeout(maybeShowWelcome, 380);
 }
 
 /* --- Artifact Decode Discovery Mini-Game --- */
@@ -5028,6 +5162,7 @@ function closeCmdPalette() { document.getElementById('cmd-modal').classList.add(
 function renderCmdResults(q) {
   const qu=q.trim().toLowerCase(), out=document.getElementById('cmd-results');
   const actions=[
+    {label:'How It Works — Welcome Tour',tag:'TOUR',run:()=>openWelcomeModal(true)},
     {label:'Play Lore Chronicle (Story Mode)',tag:'STORY',run:openChronicle},
     {label:'Daily 15-Sec Dilemma Choice',tag:'PLAY',run:openDilemmaModal},
     {label:'Find My City on Battleworld',tag:'CITY',run:openHometownModal},
@@ -5182,7 +5317,7 @@ function bindUI() {
   document.addEventListener('keydown', e => {
     const typing=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmdPalette();return;}
-    if(e.key==='Escape'){closeCmdPalette();stopQTimer();stopChronicle();document.getElementById('quiz-modal').classList.add('hidden');document.getElementById('hometown-modal').classList.add('hidden');document.getElementById('dilemma-modal').classList.add('hidden');document.getElementById('census-modal').classList.add('hidden');document.getElementById('decode-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('globe');else closeAllDrawers();return;}
+    if(e.key==='Escape'){if(typeof isTourOrWelcomeOpen==='function'&&isTourOrWelcomeOpen()){closeWelcomeModal(true);endOnboardTour(true);return;}closeCmdPalette();stopQTimer();stopChronicle();document.getElementById('quiz-modal').classList.add('hidden');document.getElementById('hometown-modal').classList.add('hidden');document.getElementById('dilemma-modal').classList.add('hidden');document.getElementById('census-modal').classList.add('hidden');document.getElementById('decode-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('globe');else closeAllDrawers();return;}
     if(!typing&&e.key==='/'){e.preventDefault();openCmdPalette();}
     if(!typing&&e.key.toLowerCase()==='h') togglePhotoMode();
   });
@@ -5904,6 +6039,201 @@ function bindFlagshipUI() {
   // Load live D1 events
   fetchLiveWar(); fetchLiveIncursion();
   setTimeout(buildLiveGlobeBeacons, 1500);
+  bindOnboardTour();
+}
+
+/* ==========================================================================
+   FIRST-TIME ONBOARDING WELCOME CARD & SPOTLIGHT WALKTHROUGH
+========================================================================== */
+const ONBOARD_DONE_KEY = 'bw_onboard_tour_done_v1';
+let otIndex = 0;
+
+const ONBOARD_STEPS = [
+  {
+    selector: null,
+    title: 'Explore the 3D Planet',
+    body: 'Drag to spin, pinch or scroll to zoom, and tap any glowing landmark to inspect its lore, rulers, real-world counterpart, and wiki link.'
+  },
+  {
+    selector: '#fab-layers',
+    title: 'Layers, Views & Controls',
+    body: 'Switch between Battleworld, Earth Twins, and Night Lights — toggle Faction Map, 3D landmarks, clouds, or replay this tour anytime.'
+  },
+  {
+    selector: '#app-search-pill',
+    title: 'Jump Anywhere Instantly',
+    body: 'Search all 44 realms, any movie/comic (like "Endgame"), citizen IDs, or quick actions from one smart bar.'
+  },
+  {
+    selector: '[data-appview="guide"]',
+    title: 'Watch & Read Order Guide',
+    body: 'New to Secret Wars or Doomsday? Open Guide and tap any movie or comic to see the exact chain to watch or read before it.'
+  },
+  {
+    selector: '[data-appview="play"]',
+    title: 'Play, Quizzes & Daily Rift',
+    body: 'Play daily Lore & Geography quizzes, stabilize the global Daily Incursion, duel friends with share links, and score points for your faction.'
+  },
+  {
+    selector: '[data-appview="census"]',
+    title: 'Live Census & Faction War',
+    body: 'Track all 136 canon heroes plus real players worldwide, faction rankings, and daily dispatches across all 44 realms.'
+  },
+  {
+    selector: '[data-appview="passport"]',
+    title: 'Claim Your Passport',
+    body: 'Create your unique Name#Number + 4–8 digit PIN so your XP, stamps, watched checklist, and card frames sync between phone and laptop.',
+    finalCta: 'Claim Passport →'
+  }
+];
+
+function isOnboardDone() {
+  try { return localStorage.getItem(ONBOARD_DONE_KEY) === '1'; } catch { return false; }
+}
+function markOnboardDone() {
+  try { localStorage.setItem(ONBOARD_DONE_KEY, '1'); } catch {}
+}
+function isTourOrWelcomeOpen() {
+  const wm = document.getElementById('welcome-modal');
+  const ot = document.getElementById('onboard-tour');
+  return (wm && !wm.classList.contains('hidden')) || (ot && !ot.classList.contains('hidden'));
+}
+function pickVisibleTarget(selector) {
+  if (!selector) return null;
+  const nodes = [...document.querySelectorAll(selector)];
+  for (const el of nodes) {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.1) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width >= 10 && r.height >= 10 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth) {
+      return el;
+    }
+  }
+  return null;
+}
+
+function maybeShowWelcome() {
+  if (Registry.state.onboarded || isOnboardDone()) return;
+  const params = new URLSearchParams(location.search);
+  if (params.get('duel') || params.get('view')) return;
+  if (!document.getElementById('census-modal')?.classList.contains('hidden')) return;
+  if (document.getElementById('passport-hub')?.classList.contains('open')) return;
+  if (document.getElementById('guide-drawer')?.classList.contains('open')) return;
+  if (document.getElementById('play-hub')?.classList.contains('open')) return;
+  openWelcomeModal(false);
+}
+
+function openWelcomeModal(manual = false) {
+  if (manual) closeAllSheets();
+  const wm = document.getElementById('welcome-modal');
+  if (wm) wm.classList.remove('hidden');
+  const passBtn = document.getElementById('btn-wc-passport');
+  if (passBtn) passBtn.textContent = Registry.state.onboarded ? 'Open My Passport' : 'Claim Passport';
+}
+function closeWelcomeModal(markDone = false) {
+  document.getElementById('welcome-modal')?.classList.add('hidden');
+  if (markDone) markOnboardDone();
+}
+
+function startOnboardTour(startIdx = 0) {
+  closeWelcomeModal(false);
+  closeAllSheets();
+  setAppView('globe');
+  otIndex = Math.max(0, Math.min(ONBOARD_STEPS.length - 1, startIdx));
+  document.getElementById('onboard-tour')?.classList.remove('hidden');
+  positionOnboardStep();
+}
+function endOnboardTour(markDone = true) {
+  document.getElementById('onboard-tour')?.classList.add('hidden');
+  if (markDone) markOnboardDone();
+}
+
+function positionOnboardStep() {
+  const tour = document.getElementById('onboard-tour');
+  if (!tour || tour.classList.contains('hidden')) return;
+  const step = ONBOARD_STEPS[otIndex];
+  const spot = document.getElementById('onboard-spot');
+  const card = document.getElementById('onboard-card');
+  if (!spot || !card || !step) return;
+
+  document.getElementById('ot-kicker').textContent = `Step ${otIndex + 1} of ${ONBOARD_STEPS.length}`;
+  document.getElementById('ot-title').textContent = step.title;
+  document.getElementById('ot-body').textContent = step.body;
+  const dots = document.getElementById('ot-dots');
+  dots.innerHTML = ONBOARD_STEPS.map((_, i) => `<span class="ot-dot ${i === otIndex ? 'active' : (i < otIndex ? 'done' : '')}"></span>`).join('');
+  document.getElementById('ot-back').style.visibility = otIndex === 0 ? 'hidden' : 'visible';
+  const nextBtn = document.getElementById('ot-next');
+  const isLast = otIndex === ONBOARD_STEPS.length - 1;
+  nextBtn.textContent = isLast ? (Registry.state.onboarded ? 'Done ✓' : (step.finalCta || 'Done ✓')) : 'Next →';
+
+  const target = pickVisibleTarget(step.selector);
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const pad = 6;
+  const cardW = Math.min(336, vw - 24);
+  const cardH = Math.max(150, card.offsetHeight || 168);
+
+  if (!target) {
+    spot.classList.add('dim-only');
+    card.style.left = `${Math.round((vw - cardW) / 2)}px`;
+    card.style.top = `${Math.round(Math.max(76, (vh - cardH) / 2))}px`;
+    return;
+  }
+
+  spot.classList.remove('dim-only');
+  const r = target.getBoundingClientRect();
+  const sL = Math.max(4, r.left - pad);
+  const sT = Math.max(4, r.top - pad);
+  const sW = Math.min(vw - 8, r.width + pad * 2);
+  const sH = Math.min(vh - 8, r.height + pad * 2);
+  const isCircle = Math.abs(r.width - r.height) <= 6 && r.width <= 56;
+  spot.style.left = `${Math.round(sL)}px`;
+  spot.style.top = `${Math.round(sT)}px`;
+  spot.style.width = `${Math.round(sW)}px`;
+  spot.style.height = `${Math.round(sH)}px`;
+  spot.style.borderRadius = isCircle ? '9999px' : '16px';
+
+  // Auto-place card below or above target so it NEVER overlaps the highlighted element or edges
+  const gap = 14;
+  let cTop = sT + sH + gap;
+  if (cTop + cardH > vh - 14) {
+    cTop = sT - cardH - gap;
+  }
+  if (cTop < 12) {
+    cTop = Math.max(12, Math.min(vh - cardH - 12, Math.round((vh - cardH) / 2)));
+  }
+  let cLeft = Math.round(r.left + r.width / 2 - cardW / 2);
+  // On narrow FABs near the right edge, push tooltip left of the button if plenty of vertical overlap
+  if (r.left > vw * 0.72 && vw >= 360) {
+    cLeft = Math.max(12, Math.min(cLeft, vw - cardW - 12));
+  }
+  cLeft = Math.max(12, Math.min(vw - cardW - 12, cLeft));
+  card.style.left = `${cLeft}px`;
+  card.style.top = `${Math.round(cTop)}px`;
+}
+
+function bindOnboardTour() {
+  document.getElementById('btn-wc-close').onclick = () => closeWelcomeModal(true);
+  document.getElementById('btn-wc-skip').onclick = () => closeWelcomeModal(true);
+  document.getElementById('btn-wc-tour').onclick = () => startOnboardTour(0);
+  document.getElementById('btn-wc-passport').onclick = () => { closeWelcomeModal(true); setAppView('passport'); };
+  document.getElementById('welcome-modal').onclick = (e) => { if (e.target.id === 'welcome-modal') closeWelcomeModal(true); };
+
+  document.getElementById('ot-skip').onclick = () => endOnboardTour(true);
+  document.getElementById('ot-back').onclick = () => { if (otIndex > 0) { otIndex--; positionOnboardStep(); } };
+  document.getElementById('ot-next').onclick = () => {
+    if (otIndex < ONBOARD_STEPS.length - 1) {
+      otIndex++; positionOnboardStep();
+    } else {
+      const shouldOpenPassport = !Registry.state.onboarded;
+      endOnboardTour(true);
+      if (shouldOpenPassport) setAppView('passport');
+      else showToast('You are all set — enjoy Battleworld!', true);
+    }
+  };
+  document.getElementById('btn-replay-tour')?.addEventListener('click', () => openWelcomeModal(true));
+  document.getElementById('btn-phub-tour')?.addEventListener('click', () => startOnboardTour(0));
+  window.addEventListener('resize', () => { if (!document.getElementById('onboard-tour')?.classList.contains('hidden')) positionOnboardStep(); });
+  window.addEventListener('orientationchange', () => setTimeout(() => { if (!document.getElementById('onboard-tour')?.classList.contains('hidden')) positionOnboardStep(); }, 250));
 }
 
 document.addEventListener('visibilitychange', () => {
