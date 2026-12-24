@@ -563,6 +563,102 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
 .ot-dot.active { width: 18px; background: #34d399; }
 .ot-dot.done { background: rgba(52,211,153,0.55); }
 
+/* ==========================================================================
+   AUTHENTIC BIOMETRIC MULTIVERSE PASSPORT & VISA STAMPS
+========================================================================== */
+.bw-passport-shell {
+  position: relative; border-radius: 18px; padding: 2.5px; overflow: hidden;
+  box-shadow: 0 14px 36px rgba(0,0,0,0.68);
+}
+.bw-passport-page {
+  position: relative; border-radius: 15.5px; overflow: hidden;
+  background-color: #091326;
+  background-image:
+    repeating-linear-gradient(125deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 1px, transparent 1px, transparent 9px),
+    repeating-radial-gradient(circle at 86% 24%, rgba(251,191,36,0.055) 0px, rgba(251,191,36,0.055) 1px, transparent 1px, transparent 11px),
+    radial-gradient(circle at 15% 0%, var(--pp-accent, rgba(52,211,153,0.22)) 0%, transparent 58%),
+    linear-gradient(180deg, #0b1830 0%, #07101f 100%);
+}
+.bw-passport-page::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 22%, rgba(255,255,255,0.065) 38%, transparent 50%, rgba(56,189,248,0.045) 68%, transparent 82%);
+}
+.bw-pp-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 12px;
+  background: linear-gradient(90deg, rgba(0,0,0,0.45), rgba(251,191,36,0.08), rgba(0,0,0,0.45));
+  border-bottom: 1px solid rgba(251,191,36,0.28);
+}
+.bw-pp-chip {
+  width: 24px; height: 17px; border-radius: 4px; flex-shrink: 0;
+  border: 1px solid rgba(253,224,71,0.75);
+  background: linear-gradient(135deg, #fde047 0%, #ca8a04 45%, #fef08a 70%, #a16207 100%);
+  position: relative; box-shadow: 0 0 8px rgba(253,224,71,0.3);
+}
+.bw-pp-chip::before, .bw-pp-chip::after {
+  content: ""; position: absolute; border-color: rgba(66,32,6,0.65); border-style: solid;
+}
+.bw-pp-chip::before { inset: 3px 6px; border-width: 1px; border-radius: 2px; }
+.bw-pp-chip::after { top: 50%; left: 0; right: 0; border-width: 1px 0 0 0; }
+.bw-pp-label { font-family: 'JetBrains Mono', monospace; font-size: 7.5px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(148,163,184,0.92); line-height: 1.1; }
+.bw-pp-val { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; color: #f8fafc; line-height: 1.25; }
+.bw-pp-photo {
+  position: relative; border-radius: 10px; padding: 8px 6px;
+  background: linear-gradient(160deg, rgba(15,28,50,0.95), rgba(6,12,24,0.98));
+  border: 1px solid rgba(251,191,36,0.36);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+}
+.bw-pp-mrz {
+  background: #e5ebf3; color: #0f172a;
+  font-family: 'JetBrains Mono', monospace; font-size: 8.5px; font-weight: 700;
+  letter-spacing: 0.055em; line-height: 1.45;
+  padding: 7px 10px; border-top: 2px solid rgba(251,191,36,0.55);
+  overflow: hidden; white-space: nowrap; text-overflow: clip;
+}
+.bw-visa-stamp {
+  border-radius: 12px; padding: 7px 8px; border: 1.5px dashed rgba(148,163,184,0.28);
+  background: rgba(5,10,20,0.45); transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.bw-visa-stamp.inked {
+  border-style: solid; border-width: 1.5px; border-color: rgba(52,211,153,0.68);
+  background: radial-gradient(circle at 20% 20%, rgba(16,185,129,0.16), rgba(4,14,22,0.7));
+  transform: rotate(-1.2deg);
+}
+.bw-visa-stamp.inked:nth-child(even) { transform: rotate(1.1deg); border-color: rgba(251,191,36,0.6); }
+
+/* ==========================================================================
+   MARVEL ARCADE MINI-GAMES (HERO-DLE, CONNECTIONS, INCURSION INTERCEPTOR)
+========================================================================== */
+.conn-tile {
+  min-height: 54px; padding: 6px 4px; border-radius: 12px;
+  font-size: 10.5px; font-weight: 700; line-height: 1.15; text-align: center;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.065); border: 1px solid rgba(255,255,255,0.13); color: #f1f5f9;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  word-break: break-word;
+}
+.conn-tile:active { transform: scale(0.95); }
+.conn-tile.sel { background: #e2e8f0; color: #091326; border-color: #ffffff; transform: translateY(-1px); }
+.conn-tile.shake { animation: connShake 0.32s ease; }
+@keyframes connShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+.hdle-cell {
+  border-radius: 9px; padding: 5px 3px; text-align: center; font-size: 9px; font-weight: 700; line-height: 1.15;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px;
+  border: 1px solid rgba(255,255,255,0.12);
+}
+.hdle-ok { background: rgba(16,185,129,0.28); border-color: rgba(52,211,153,0.75); color: #d1fae5; }
+.hdle-near { background: rgba(245,158,11,0.28); border-color: rgba(251,191,36,0.75); color: #fef3c7; }
+.hdle-no { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: #94a3b8; }
+
+#interceptor-hud {
+  position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--safe-top) + 64px);
+  z-index: 46; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 9999px;
+  background: rgba(20, 7, 14, 0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(244,63,94,0.68); box-shadow: 0 10px 32px rgba(225,29,72,0.35);
+  max-width: calc(100vw - 20px);
+}
+#interceptor-hud.hidden { display: none; }
+
   </style>
 </head>
 <body class="select-none">
@@ -1311,8 +1407,8 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>
           </div>
           <div class="min-w-0">
-            <div class="text-[12px] font-semibold text-white">1. Spin &amp; Explore 44 Realms</div>
-            <div class="text-[11px] text-slate-400 leading-snug">Tap any glowing landmark, switch views, or find where your real city lands.</div>
+            <div class="text-[12px] font-semibold text-white">1. Explore &amp; Defend 44 Realms</div>
+            <div class="text-[11px] text-slate-400 leading-snug">Spin the 3D planet, tap landmarks, or defend incoming rifts in <strong class="text-rose-200">Incursion Interceptor</strong>.</div>
           </div>
         </div>
         <div class="wc-tile">
@@ -1320,8 +1416,8 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           </div>
           <div class="min-w-0">
-            <div class="text-[12px] font-semibold text-white">2. Play, Watch Guide &amp; Faction War</div>
-            <div class="text-[11px] text-slate-400 leading-snug">Take daily quizzes, stabilize the rift, duel friends, and follow exact movie/comic watch orders.</div>
+            <div class="text-[12px] font-semibold text-white">2. Marvel Games &amp; Watch Guide</div>
+            <div class="text-[11px] text-slate-400 leading-snug">Play <strong class="text-emerald-200">Hero-dle</strong>, <strong class="text-amber-200">Connections 4×4</strong>, quizzes, and follow exact movie/comic watch orders.</div>
           </div>
         </div>
         <div class="wc-tile">
@@ -1329,8 +1425,8 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           </div>
           <div class="min-w-0">
-            <div class="text-[12px] font-semibold text-white">3. Claim Your Citizen Passport</div>
-            <div class="text-[11px] text-slate-400 leading-snug">Pick a unique <span class="font-mono-tech text-amber-200">Name#Number</span> + PIN to sync XP, stamps &amp; frames on phone and laptop.</div>
+            <div class="text-[12px] font-semibold text-white">3. Biometric Multiverse Passport</div>
+            <div class="text-[11px] text-slate-400 leading-snug">Claim a diplomatic <span class="font-mono-tech text-amber-200">Name#Number</span> passport with visa stamps, MRZ strip &amp; PIN cloud sync.</div>
           </div>
         </div>
       </div>
@@ -1361,6 +1457,68 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
           <button id="ot-back" class="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-slate-200 text-[11px] font-semibold">Back</button>
           <button id="ot-next" class="px-3.5 py-1.5 rounded-xl btn-primary text-white text-[11px] font-bold">Next →</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO-DLE (Daily Battleworld Character Wordle) -->
+  <div id="herodle-modal" class="hidden fixed inset-0 z-[58] flex items-center justify-center p-3 sm:p-4 bg-black/84 backdrop-blur-md">
+    <div class="ge-glass rounded-3xl w-full max-w-lg overflow-hidden border border-emerald-400/45 shadow-2xl flex flex-col max-h-[90dvh]">
+      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <div id="hdle-kicker" class="text-[9.5px] font-mono-tech uppercase tracking-widest text-emerald-300 font-bold">Daily Deduction · 136 Heroes</div>
+          <h2 class="font-display text-lg font-bold text-white leading-tight">Hero-dle</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-hdle-random" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/18 border border-white/10 text-[10px] font-semibold text-amber-200">Random</button>
+          <button id="btn-close-herodle" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center">✕</button>
+        </div>
+      </div>
+      <div id="hdle-body" class="p-4 overflow-y-auto flex-1 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- MULTIVERSE CONNECTIONS (4x4 Marvel Word Grid) -->
+  <div id="connections-modal" class="hidden fixed inset-0 z-[58] flex items-center justify-center p-3 sm:p-4 bg-black/84 backdrop-blur-md">
+    <div class="ge-glass rounded-3xl w-full max-w-md overflow-hidden border border-amber-400/45 shadow-2xl flex flex-col max-h-[90dvh]">
+      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <div id="conn-kicker" class="text-[9.5px] font-mono-tech uppercase tracking-widest text-amber-300 font-bold">4×4 Word Grid</div>
+          <h2 class="font-display text-lg font-bold text-white leading-tight">Multiverse Connections</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-conn-next" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/18 border border-white/10 text-[10px] font-semibold text-sky-200">Next Puzzle</button>
+          <button id="btn-close-conn" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center">✕</button>
+        </div>
+      </div>
+      <div id="conn-body" class="p-4 overflow-y-auto flex-1 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- INCURSION INTERCEPTOR LIVE 3D HUD & SUMMARY -->
+  <div id="interceptor-hud" class="hidden hud-chrome">
+    <div class="text-center leading-tight">
+      <div class="text-[8px] font-mono-tech uppercase text-rose-300">Time</div>
+      <div id="int-time" class="font-mono-tech font-bold text-white text-sm tabular-nums">45s</div>
+    </div>
+    <span class="w-px h-6 bg-white/15"></span>
+    <div class="text-center leading-tight">
+      <div class="text-[8px] font-mono-tech uppercase text-amber-300">Score</div>
+      <div id="int-score" class="font-mono-tech font-bold text-amber-200 text-sm tabular-nums">0</div>
+    </div>
+    <div id="int-combo" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 font-mono-tech text-[10px] font-bold">×2</div>
+    <span class="w-px h-6 bg-white/15"></span>
+    <div id="int-hearts" class="text-rose-400 text-xs tracking-wider">❤❤❤</div>
+    <button id="btn-int-stop" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-100 text-[10px] font-bold">Stop</button>
+  </div>
+  <div id="interceptor-modal" class="hidden fixed inset-0 z-[59] flex items-center justify-center p-4 bg-black/82 backdrop-blur-md">
+    <div class="ge-glass rounded-3xl w-full max-w-sm p-5 border border-rose-400/50 text-center space-y-3.5 shadow-2xl">
+      <div class="text-[9.5px] font-mono-tech uppercase tracking-widest text-rose-300 font-bold">3D Globe Defense Complete</div>
+      <h2 id="int-end-title" class="font-display text-2xl font-bold text-white">Shield Held!</h2>
+      <div id="int-end-stats" class="grid grid-cols-2 gap-2 text-left"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-int-again" class="btn-primary py-2.5 rounded-xl text-white font-bold text-xs">Play Again</button>
+        <button id="btn-int-close" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-semibold text-xs">Done</button>
       </div>
     </div>
   </div>
@@ -3708,6 +3866,14 @@ function getHit(e) {
   const rect = renderer.domElement.getBoundingClientRect();
   mouse.x = ((e.clientX-rect.left)/rect.width)*2 - 1; mouse.y = -((e.clientY-rect.top)/rect.height)*2 + 1;
   raycaster.setFromCamera(mouse, camera);
+  if (typeof interceptorActive !== 'undefined' && interceptorActive && interceptorGroup && interceptorGroup.children.length) {
+    const ih = raycaster.intersectObjects(interceptorGroup.children, true);
+    if (ih.length) {
+      let o = ih[0].object;
+      while (o && !o.userData?.riftId && o.parent) o = o.parent;
+      if (o?.userData?.riftId) return { riftId: o.userData.riftId };
+    }
+  }
   let bestRelic = null, bestRelicDist = Infinity;
   if (relicGroup && relicGroup.visible && !spotModeActive) {
     const rh = raycaster.intersectObjects(relicGroup.children, true);
@@ -3766,6 +3932,7 @@ function onPointerUp(e) {
   if (!isPointerDown) return; isPointerDown=false;
   if (Math.hypot(e.clientX-pointerDownPos.x, e.clientY-pointerDownPos.y) < 10) {
     const hit = getHit(e);
+    if (hit && hit.riftId && typeof hitInterceptorRift === 'function') { hitInterceptorRift(hit.riftId); return; }
     if (hit && hit.relic) { openDecodeModal(hit.relic); return; }
     if (hit && hit.domain) handleDomainClick(hit.domain);
   }
@@ -4010,6 +4177,7 @@ function animate() {
         if (e) { e.core.rotation.y+=0.025; e.ringGroup.rotation.z+=0.018*(i%2===0?1:-1); e.halo.scale.setScalar(1+Math.sin(tSec*3.2+i)*0.18); }
       });
     }
+    if (typeof updateInterceptorFrame === 'function') updateInterceptorFrame(nowMs);
     arcParticles.forEach(it => it.curve.getPoint(((tSec*0.4)+it.offset)%1, it.mesh.position));
     routeParticles.forEach(it => it.curve.getPoint((tSec*0.36)%1, it.mesh.position));
     expParticles.forEach(it => it.curve.getPoint(((tSec*0.34)+it.offset)%1, it.mesh.position));
@@ -4126,6 +4294,17 @@ function renderSupremacyCard(cv, format = 'id') {
     });
     ctx.textAlign='left';
   };
+  const buildMrz = (cid, facShort, xp, stamps) => {
+    const clean = (s) => String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const [nm, num] = String(cid||'CITIZEN#0').split('#');
+    const line1 = `P<BTW${clean(nm)}<<${clean(num||'0')}`.padEnd(40,'<').slice(0,40);
+    const fCode = clean(facShort).slice(0,6).padEnd(6,'X');
+    const xpStr = String(xp||0).padStart(6,'0');
+    const stStr = String(stamps||0).padStart(2,'0');
+    const line2 = `15513${fCode}${xpStr}M${stStr}<<261224<<<<<<`.padEnd(40,'<').slice(0,40);
+    return [line1, line2];
+  };
+  const [mrz1, mrz2] = buildMrz(st.citizenId, fac.short, st.xp, st.passportStamps.length);
   if (!isStory) {
     const fitText = (text, maxW) => {
       if (ctx.measureText(text).width <= maxW) return text;
@@ -4133,31 +4312,60 @@ function renderSupremacyCard(cv, format = 'id') {
       while (t.length > 3 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
       return t + '…';
     };
-    ctx.drawImage(tmpLand, 676, 134, 464, 212); ctx.strokeStyle=tier.border; ctx.lineWidth=2.5; ctx.strokeRect(676,134,464,212);
-    ctx.fillStyle=tier.accent; ctx.font='bold 20px monospace'; ctx.fillText(`★ ${tier.label.toUpperCase()} · LVL ${lvl} · ${st.xp} XP`, 62, 78);
-    ctx.fillStyle=fac.accent; ctx.textAlign='right'; ctx.font='bold 18px monospace'; ctx.fillText(`${st.streak}D STREAK · ${st.passportStamps.length}/44 STAMPS`, 1140, 78); ctx.textAlign='left';
-    ctx.fillStyle='#fff'; ctx.font='bold 52px sans-serif'; ctx.fillText(fitText((st.citizenId||'UNREGISTERED').toUpperCase(), 580), 62, 152, 580);
-    ctx.fillStyle='#94a3b8'; ctx.font='bold 22px monospace'; ctx.fillText(fitText(st.displayName.toUpperCase(), 580), 62, 190, 580);
-    ctx.fillStyle=fac.color; ctx.font='bold 25px sans-serif'; ctx.fillText(fitText(fac.name.toUpperCase(), 580), 62, 248, 580);
-    ctx.fillStyle='#cbd5e1'; ctx.font='italic 19px sans-serif'; ctx.fillText(fitText(`"${fac.motto}"`, 580), 62, 282, 580);
-    ctx.fillStyle='#94a3b8'; ctx.font='bold 16px monospace'; ctx.fillText('HOME REALM', 62, 338);
-    ctx.fillStyle='#fff'; ctx.font='bold 31px sans-serif'; ctx.fillText(fitText(`#${dom.num} ${dom.name.toUpperCase()}`, 580), 62, 378, 580);
-    ctx.fillStyle='#1e293b'; ctx.fillRect(62,406,580,14); ctx.fillStyle=fg; ctx.fillRect(62,406,580*Math.max(0.06,(st.xp%200)/200),14);
-    ctx.fillStyle='#94a3b8'; ctx.font='bold 16px monospace'; ctx.fillText(`RELICS (${st.relics.length}/5)`, 62, 474);
-    drawRelicSlots(92, 524, 68, 25);
-    if (perfect) { ctx.beginPath(); ctx.arc(470,524,40,0,Math.PI*2); ctx.fillStyle='#b45309'; ctx.fill(); ctx.strokeStyle='#fde047'; ctx.lineWidth=3.5; ctx.stroke(); ctx.fillStyle='#fef08a'; ctx.font='bold 12px monospace'; ctx.textAlign='center'; ctx.fillText('PERFECT',470,519); ctx.fillText('QUIZ',470,534); ctx.textAlign='left'; }
-    if (expSeal) { ctx.beginPath(); ctx.arc(562,524,40,0,Math.PI*2); ctx.fillStyle='#881337'; ctx.fill(); ctx.strokeStyle='#fb7185'; ctx.lineWidth=3.5; ctx.stroke(); ctx.fillStyle='#ffe4e6'; ctx.font='bold 11px monospace'; ctx.textAlign='center'; ctx.fillText('EXPED.',562,519); ctx.fillText('SEAL',562,534); ctx.textAlign='left'; }
-    ctx.fillStyle='#94a3b8'; ctx.font='bold 16px monospace'; ctx.fillText(`BATTLEWORLD · EARTH-15513${st.hometownCity?' · CITY: '+st.hometownCity.toUpperCase().slice(0,14):''}`, 62, 636, 900);
-    ctx.fillStyle='#cbd5e1'; ctx.font='bold 17px monospace'; ctx.fillText(`THREAT ${dom.threat}/5 · MYSTERY: ${st.mysteryWins||0}W (${st.mysteryStreak||0}S)`, 676, 386, 464);
-    drawQRMatrix(ctx, `${st.citizenId}|${fac.id}|${st.xp}|${st.relics.length}`, 1012, 508, 128);
+    // Subtle guilloche wave lines across passport data page
+    ctx.save(); ctx.strokeStyle='rgba(251,191,36,0.06)'; ctx.lineWidth=1.5;
+    for (let y=96; y<580; y+=18) { ctx.beginPath(); for (let x=40; x<=1160; x+=20) { const wy=y+Math.sin(x*0.015+y*0.05)*5; if(x===40)ctx.moveTo(x,wy);else ctx.lineTo(x,wy); } ctx.stroke(); }
+    ctx.restore();
+    // Diplomatic header bar
+    ctx.fillStyle='rgba(0,0,0,0.42)'; ctx.fillRect(36,36,1128,72);
+    ctx.strokeStyle='rgba(251,191,36,0.45)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(36,108); ctx.lineTo(1164,108); ctx.stroke();
+    // Gold biometric chip
+    ctx.fillStyle='#eab308'; ctx.fillRect(62,56,42,30); ctx.strokeStyle='#422006'; ctx.lineWidth=2; ctx.strokeRect(72,62,22,18);
+    ctx.fillStyle='#fde047'; ctx.font='bold 22px monospace'; ctx.fillText('MULTIVERSE PASSPORT · EARTH-15513', 120, 79);
+    ctx.fillStyle='#cbd5e1'; ctx.textAlign='right'; ctx.font='bold 18px monospace'; ctx.fillText(`TYPE P · CODE BTW · ${tier.label.toUpperCase()}`, 1138, 79); ctx.textAlign='left';
+    // Portrait window (left)
+    ctx.drawImage(tmpLand, 62, 138, 340, 210);
+    ctx.strokeStyle='#fbbf24'; ctx.lineWidth=3; ctx.strokeRect(62,138,340,210);
+    ctx.fillStyle='rgba(2,6,14,0.72)'; ctx.fillRect(62,312,340,36);
+    ctx.fillStyle='#fde047'; ctx.font='bold 15px monospace'; ctx.fillText(`HOME: #${dom.num} ${dom.name.toUpperCase().slice(0,18)}`, 74, 336);
+    // Relic dots below portrait
+    ctx.fillStyle='#94a3b8'; ctx.font='bold 15px monospace'; ctx.fillText(`RELICS (${st.relics.length}/5) · STAMPS (${st.passportStamps.length}/44)`, 62, 396);
+    drawRelicSlots(88, 444, 62, 22);
+    if (perfect) { ctx.beginPath(); ctx.arc(90,522,30,0,Math.PI*2); ctx.fillStyle='rgba(180,83,9,0.28)'; ctx.fill(); ctx.strokeStyle='#fde047'; ctx.lineWidth=3; ctx.stroke(); ctx.fillStyle='#fef08a'; ctx.font='bold 9px monospace'; ctx.textAlign='center'; ctx.fillText('PERFECT',90,519); ctx.fillText('QUIZ',90,531); ctx.textAlign='left'; }
+    if (expSeal) { ctx.beginPath(); ctx.arc(168,522,30,0,Math.PI*2); ctx.fillStyle='rgba(136,19,55,0.32)'; ctx.fill(); ctx.strokeStyle='#fb7185'; ctx.lineWidth=3; ctx.stroke(); ctx.fillStyle='#ffe4e6'; ctx.font='bold 9px monospace'; ctx.textAlign='center'; ctx.fillText('EXPED.',168,519); ctx.fillText('SEAL',168,531); ctx.textAlign='left'; }
+    // Diplomatic data fields (right)
+    const fx = 440;
+    const drawField = (lbl, val, x, y, col='#f8fafc', size=26, maxW=520) => {
+      ctx.fillStyle='#94a3b8'; ctx.font='bold 13px monospace'; ctx.fillText(lbl, x, y);
+      ctx.fillStyle=col; ctx.font=`bold ${size}px monospace`; ctx.fillText(fitText(val, maxW), x, y+30, maxW);
+    };
+    drawField('PASSPORT / CITIZEN NO.', (st.citizenId||'UNREGISTERED').toUpperCase(), fx, 152, '#fde047', 40, 690);
+    drawField('HOLDER NAME', st.displayName.toUpperCase(), fx, 232, '#ffffff', 28, 360);
+    drawField('RANK / LEVEL', `${tier.label.toUpperCase()} · LVL ${lvl}`, fx+380, 232, tier.accent, 22, 320);
+    drawField('FACTION / ALLEGIANCE', fac.name.toUpperCase(), fx, 312, fac.accent, 24, 690);
+    drawField('XP / STREAK', `${st.xp} XP · ${st.streak}D`, fx, 392, '#34d399', 26, 300);
+    drawField('WINS / DUELS', `MYSTERY ${st.mysteryWins||0}W · DUEL ${st.duelWins||0}W`, fx+310, 392, '#38bdf8', 21, 380);
+    ctx.fillStyle='#1e293b'; ctx.fillRect(fx,456,520,12); ctx.fillStyle=fg; ctx.fillRect(fx,456,520*Math.max(0.06,(st.xp%200)/200),12);
+    ctx.fillStyle='#94a3b8'; ctx.font='bold 13px monospace'; ctx.fillText('ISSUING AUTHORITY: EARTH-15513 CITIZEN REGISTRY · UNOFFICIAL FAN PROJECT', fx, 502);
+    ctx.fillStyle='#cbd5e1'; ctx.font='italic 17px sans-serif'; ctx.fillText(fitText(`"${fac.motto}"`, 510), fx, 536, 510);
+    drawQRMatrix(ctx, `${st.citizenId}|${fac.id}|${st.xp}|${st.relics.length}`, 1002, 416, 134);
+    // Authentic MRZ strip
+    ctx.fillStyle='#e5ebf3'; ctx.fillRect(28, 580, 1144, 92);
+    ctx.fillStyle='#eab308'; ctx.fillRect(28, 580, 1144, 4);
+    ctx.fillStyle='#0f172a'; ctx.font='bold 29px monospace';
+    ctx.fillText(mrz1, 58, 622, 1084);
+    ctx.fillText(mrz2, 58, 658, 1084);
   } else {
     ctx.textAlign='center';
-    ctx.fillStyle=tier.accent; ctx.font='bold 28px monospace'; ctx.fillText(`★ ${tier.label.toUpperCase()} ★`, W/2, 290);
-    ctx.fillStyle='#fff'; ctx.font='bold 60px sans-serif'; ctx.fillText((st.citizenId||'UNREGISTERED').toUpperCase().slice(0,18), W/2, 388, 920);
-    ctx.fillStyle='#94a3b8'; ctx.font='bold 28px monospace'; ctx.fillText(st.displayName.toUpperCase(), W/2, 438, 920);
-    ctx.drawImage(tmpLand, 120, 494, 840, 390); ctx.strokeStyle=tier.border; ctx.lineWidth=4; ctx.strokeRect(120,494,840,390);
+    ctx.fillStyle='#fde047'; ctx.font='bold 24px monospace'; ctx.fillText('MULTIVERSE PASSPORT · EARTH-15513', W/2, 260);
+    ctx.fillStyle=tier.accent; ctx.font='bold 28px monospace'; ctx.fillText(`★ ${tier.label.toUpperCase()} ★`, W/2, 310);
+    ctx.fillStyle='#fff'; ctx.font='bold 60px sans-serif'; ctx.fillText((st.citizenId||'UNREGISTERED').toUpperCase().slice(0,18), W/2, 396, 920);
+    ctx.fillStyle='#94a3b8'; ctx.font='bold 28px monospace'; ctx.fillText(st.displayName.toUpperCase(), W/2, 444, 920);
+    ctx.drawImage(tmpLand, 120, 494, 840, 390); ctx.strokeStyle='#fbbf24'; ctx.lineWidth=4; ctx.strokeRect(120,494,840,390);
     ctx.fillStyle=fac.color; ctx.font='bold 40px sans-serif'; ctx.fillText(fac.name.toUpperCase(), W/2, 972, 920);
     ctx.fillStyle='#fff'; ctx.font='bold 34px monospace'; ctx.fillText(`LVL ${lvl} · ${st.xp} XP · ${st.streak}D STREAK`, W/2, 1070, 920);
+    ctx.fillStyle='#e5ebf3'; ctx.fillRect(62, 1600, W-124, 98);
+    ctx.fillStyle='#0f172a'; ctx.font='bold 23px monospace'; ctx.fillText(mrz1.slice(0,34), W/2, 1640, 900); ctx.fillText(mrz2.slice(0,34), W/2, 1676, 900);
     ctx.fillStyle='#94a3b8'; ctx.font='bold 26px monospace'; ctx.fillText(`HOME: #${dom.num} ${dom.name.toUpperCase()} · ${st.passportStamps.length}/44 STAMPS`, W/2, 1126, 920);
     drawRelicSlots(W/2-200, 1265, 100, 34);
     if (perfect) { ctx.fillStyle='#fde047'; ctx.font='bold 26px monospace'; ctx.fillText('★ PERFECT QUIZ SEAL ★', W/2, 1370); }
@@ -4420,36 +4628,69 @@ function renderPassportHub() {
       { name:'Cartographer', icon:'🎯', desc:'Spot on Globe' },
       { name:'Mystery Solver', icon:'🧩', desc:'Daily Mystery' }
     ];
+    const homeDom = DOMAIN_BY_ID.get(st.homeDomain || fac.homes?.[0]) || DOMAINS[0];
+    const cleanMrz = s => String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const [mNm, mNum] = String(st.citizenId||'CITIZEN#0').split('#');
+    const ppMrz1 = `P<BTW${cleanMrz(mNm)}<<${cleanMrz(mNum||'0')}`.padEnd(36,'<').slice(0,36);
+    const ppMrz2 = `15513${cleanMrz(fac.short).slice(0,5).padEnd(5,'X')}${String(st.xp||0).padStart(5,'0')}M${String(st.passportStamps.length).padStart(2,'0')}<<261224<<<<`.padEnd(36,'<').slice(0,36);
+    const frameCls = (CARD_FRAMES.find(f=>f.id===(st.cardFrame||'standard')&&f.unlocked())?.cls)||tier.css;
     body.innerHTML = `
-      <div class="p-[2px] rounded-2xl ${(CARD_FRAMES.find(f=>f.id===(st.cardFrame||'standard')&&f.unlocked())?.cls)||tier.css}" style="${(CARD_FRAMES.find(f=>f.id===(st.cardFrame||'standard')&&f.unlocked())?.cls||tier.css)?'':'background:linear-gradient(135deg,'+tier.border+','+fac.color+'66)'}">
-        <div class="rounded-[14.5px] p-3.5 space-y-3" style="background:radial-gradient(circle at 18% 0%,${fac.color}28 0%,#060b14 62%)">
-          <div class="flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 min-w-0">
-              ${generateFactionEmblemSVG(fac, 40)}
+      <div class="bw-passport-shell ${frameCls}" style="${frameCls?'':'background:linear-gradient(135deg,'+tier.border+','+fac.color+'99,#fbbf24)'}">
+        <div class="bw-passport-page" style="--pp-accent:${fac.color}38">
+          <div class="bw-pp-header">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="bw-pp-chip" aria-hidden="true"></div>
               <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[9px] font-mono-tech font-bold uppercase px-1.5 py-0.5 rounded-full bg-black/55" style="color:${tier.accent};border:1px solid ${tier.border}99">${tier.label}</span>
-                  <span class="text-[9.5px] font-mono-tech text-slate-300">LVL ${lvl}</span>
-                </div>
-                <div class="font-display font-bold text-white text-sm truncate mt-0.5">${escapeHTML(st.displayName)}</div>
-                <div class="text-[10px] font-mono-tech text-slate-400 truncate">${escapeHTML(fac.short)}</div>
+                <div class="text-[8px] font-mono-tech uppercase tracking-[0.18em] text-amber-300 font-bold truncate">Multiverse Passport</div>
+                <div class="text-[7px] font-mono-tech text-slate-400 tracking-wider">EARTH-15513 · TYPE P · CODE BTW</div>
               </div>
             </div>
-            <button id="btn-toggle-edit-id" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-[10px] font-semibold shrink-0">⚙ Edit</button>
+            <button id="btn-toggle-edit-id" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[9.5px] font-semibold shrink-0 text-slate-100">⚙ Edit</button>
           </div>
-          <div class="space-y-1">
-            <div class="flex justify-between text-[9.5px] font-mono-tech text-slate-400"><span>Level Progress</span><span class="text-emerald-300">${xpInLvl} / 200 XP</span></div>
-            <div class="w-full h-1.5 bg-black/60 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all" style="width:${xpPct}%;background:linear-gradient(90deg,${fac.color},#fde047)"></div></div>
+          <div class="p-3 grid grid-cols-[96px_1fr] gap-3 items-start relative z-[1]">
+            <div class="space-y-2">
+              <div class="bw-pp-photo">
+                ${generateFactionEmblemSVG(fac, 46)}
+                <div class="text-[7.5px] font-mono-tech font-bold uppercase px-1.5 py-0.5 rounded bg-black/65 border text-center leading-tight" style="color:${tier.accent};border-color:${tier.border}99">${tier.label}</div>
+                <div class="text-[7px] font-mono-tech text-emerald-300 tracking-widest">VERIFIED</div>
+              </div>
+              <div class="text-center">
+                <div class="text-[7px] font-mono-tech text-slate-400 uppercase">Authority</div>
+                <div class="text-[8px] font-mono-tech font-bold text-amber-200 leading-tight">DOOMSTADT<br/>REGISTRY</div>
+              </div>
+            </div>
+            <div class="space-y-1.5 min-w-0">
+              <div>
+                <div class="bw-pp-label">Passport / Citizen No.</div>
+                <div class="font-mono-tech font-bold text-amber-300 text-[13.5px] tracking-wide truncate">${escapeHTML((st.citizenId||'UNREGISTERED').toUpperCase())}</div>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div class="min-w-0"><div class="bw-pp-label">Holder Name</div><div class="bw-pp-val truncate">${escapeHTML(st.displayName)}</div></div>
+                <div><div class="bw-pp-label">Level / Rank</div><div class="bw-pp-val text-emerald-300">LVL ${lvl}</div></div>
+              </div>
+              <div>
+                <div class="bw-pp-label">Faction / Allegiance</div>
+                <div class="bw-pp-val truncate" style="color:${fac.accent}">${escapeHTML(fac.name)}</div>
+              </div>
+              <div>
+                <div class="bw-pp-label">Home Realm</div>
+                <div class="bw-pp-val truncate">#${homeDom.num} ${escapeHTML(homeDom.name)}</div>
+              </div>
+              <div class="grid grid-cols-4 gap-1 pt-0.5 text-center tabular-nums">
+                <div class="bg-black/45 border border-white/10 rounded-lg py-1"><div class="text-[7px] font-mono-tech text-slate-400">XP</div><div class="font-mono-tech font-bold text-emerald-300 text-[10px]">${st.xp}</div></div>
+                <div class="bg-black/45 border border-white/10 rounded-lg py-1"><div class="text-[7px] font-mono-tech text-slate-400">REL</div><div class="font-mono-tech font-bold text-purple-300 text-[10px]">${st.relics.length}/5</div></div>
+                <div class="bg-black/45 border border-white/10 rounded-lg py-1"><div class="text-[7px] font-mono-tech text-slate-400">VIS</div><div class="font-mono-tech font-bold text-sky-300 text-[10px]">${st.passportStamps.length}/44</div></div>
+                <div class="bg-black/45 border border-white/10 rounded-lg py-1"><div class="text-[7px] font-mono-tech text-slate-400">STR</div><div class="font-mono-tech font-bold text-amber-300 text-[10px]">${st.streak}d</div></div>
+              </div>
+              <div class="space-y-0.5 pt-0.5">
+                <div class="flex justify-between text-[8px] font-mono-tech text-slate-400"><span>Next Level</span><span class="text-emerald-300">${xpInLvl}/200 XP</span></div>
+                <div class="w-full h-1.5 bg-black/60 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all" style="width:${xpPct}%;background:linear-gradient(90deg,${fac.color},#fde047)"></div></div>
+              </div>
+            </div>
           </div>
-          <div class="grid grid-cols-4 gap-1.5 text-center tabular-nums">
-            <div class="bg-black/45 border border-white/8 rounded-xl p-2"><div class="text-[8px] font-mono-tech text-slate-400 uppercase">XP</div><div class="font-mono-tech font-bold text-emerald-300 text-xs">${st.xp}</div></div>
-            <div class="bg-black/45 border border-white/8 rounded-xl p-2"><div class="text-[8px] font-mono-tech text-slate-400 uppercase">Relics</div><div class="font-mono-tech font-bold text-purple-300 text-xs">${st.relics.length}/5</div></div>
-            <div class="bg-black/45 border border-white/8 rounded-xl p-2"><div class="text-[8px] font-mono-tech text-slate-400 uppercase">Stamps</div><div class="font-mono-tech font-bold text-sky-300 text-xs">${st.passportStamps.length}/44</div></div>
-            <div class="bg-black/45 border border-white/8 rounded-xl p-2"><div class="text-[8px] font-mono-tech text-slate-400 uppercase">Streak</div><div class="font-mono-tech font-bold text-amber-300 text-xs">${st.streak}d</div></div>
-          </div>
-          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-1">${CARD_FRAMES.map(fr=>{ const ok=fr.unlocked(), sel=(st.cardFrame||"standard")===fr.id; return `<button data-setframe="${fr.id}" ${ok?"":"disabled"} class="px-2 py-1 rounded-lg text-[9px] font-mono-tech whitespace-nowrap border ${sel?"bg-emerald-500/25 border-emerald-400 text-emerald-100 font-bold":(ok?"bg-black/40 border-white/15 text-slate-300":"bg-black/25 border-white/5 text-slate-600")}" title="${fr.req}">${ok?"":"🔒 "}${fr.label}</button>`; }).join("")}</div>
+          <div class="px-3 pb-2 flex items-center gap-1 overflow-x-auto no-scrollbar relative z-[1]">${CARD_FRAMES.map(fr=>{ const ok=fr.unlocked(), sel=(st.cardFrame||"standard")===fr.id; return `<button data-setframe="${fr.id}" ${ok?"":"disabled"} class="px-2 py-0.5 rounded-md text-[8.5px] font-mono-tech whitespace-nowrap border ${sel?"bg-emerald-500/25 border-emerald-400 text-emerald-100 font-bold":(ok?"bg-black/45 border-white/15 text-slate-300":"bg-black/25 border-white/5 text-slate-600")}" title="${fr.req}">${ok?"":"🔒 "}${fr.label}</button>`; }).join("")}</div>
           ${pShowEdit ? `
-            <div class="pt-2.5 border-t border-white/10 space-y-2">
+            <div class="mx-3 mb-2.5 pt-2.5 border-t border-white/10 space-y-2 relative z-[1]">
               <div class="flex gap-1.5"><input id="edit-dname" value="${escapeHTML(st.displayName)}" class="flex-1 min-w-0 bg-black/55 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white" /><button id="btn-save-dname" class="px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10.5px] font-semibold">Save</button></div>
               ${!st.renameUsed ? `<div class="flex gap-1.5"><input id="edit-rename" class="flex-1 min-w-0 bg-black/55 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white font-mono-tech" placeholder="1-time rename Name#Num" /><button id="btn-save-rename" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[10px] font-semibold">Rename</button></div>` : '<div class="text-[9.5px] text-slate-400">Citizen ID is permanently locked.</div>'}
               ${Registry.getToken() ? `
@@ -4464,6 +4705,10 @@ function renderPassportHub() {
                 </div>` : ''}
               <button id="btn-reset-local-data" class="w-full py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[10px] font-semibold">${Registry.getToken()?'Clear Local Cache (Keep Cloud ID)':'Reset Test Data (Keep 136 Canon Only)'}</button>
             </div>` : ''}
+          <div class="bw-pp-mrz relative z-[1]" aria-label="Machine readable passport zone">
+            <div>${ppMrz1}</div>
+            <div>${ppMrz2}</div>
+          </div>
         </div>
       </div>
 
@@ -4562,7 +4807,7 @@ function renderPassportHub() {
 
   if (pTab === 'stamps') {
     const icon={alpine:'🏔',desert:'🏜',jungle:'🌴',urban:'🏙',gamma:'🌋'};
-    body.innerHTML=`<div class="flex justify-between text-[10px] font-mono-tech text-slate-300"><span>STAMP BOOK</span><span class="text-emerald-300 font-bold">${st.passportStamps.length} / 44</span></div><div class="grid grid-cols-2 gap-1.5">${DOMAINS.map(d=>{const ok=st.passportStamps.includes(d.id); return `<button data-stampfly="${d.id}" class="text-left p-2 rounded-xl border ${ok?'bg-emerald-500/18 border-emerald-400/55 text-emerald-100':'bg-black/35 border-white/10 text-slate-400'}"><div class="flex justify-between text-[9px] font-mono-tech"><span>${icon[d.biome]||'✦'} #${d.num}</span><span>${ok?'✓':'○'}</span></div><div class="font-semibold text-[11px] truncate text-white">${escapeHTML(d.name)}</div></button>`;}).join('')}</div>`;
+    body.innerHTML=`<div class="flex justify-between text-[10px] font-mono-tech text-slate-300"><span>OFFICIAL VISA STAMP PAGES</span><span class="text-emerald-300 font-bold">${st.passportStamps.length} / 44 INKED</span></div><div class="grid grid-cols-2 gap-2">${DOMAINS.map(d=>{const ok=st.passportStamps.includes(d.id); return `<button data-stampfly="${d.id}" class="bw-visa-stamp text-left ${ok?'inked text-emerald-100':'text-slate-400'}"><div class="flex justify-between text-[8.5px] font-mono-tech"><span>${icon[d.biome]||'✦'} ENTRY #${d.num}</span><span class="${ok?'text-emerald-300 font-bold':'text-slate-500'}">${ok?'APPROVED':'OPEN'}</span></div><div class="font-display font-bold text-[11px] truncate text-white mt-0.5">${escapeHTML(d.name)}</div><div class="text-[7.5px] font-mono-tech text-slate-400 uppercase mt-0.5">${ok?'EARTH-15513 · '+d.zone.toUpperCase():'TAP TO VISIT & STAMP'}</div></button>`;}).join('')}</div>`;
     body.querySelectorAll('[data-stampfly]').forEach(b=>b.onclick=()=>{const d=DOMAIN_BY_ID.get(b.dataset.stampfly); if(d) selectDomain(d,true);});
     return;
   }
@@ -5163,6 +5408,9 @@ function renderCmdResults(q) {
   const qu=q.trim().toLowerCase(), out=document.getElementById('cmd-results');
   const actions=[
     {label:'How It Works — Welcome Tour',tag:'TOUR',run:()=>openWelcomeModal(true)},
+    {label:'Play Hero-dle (Character Wordle)',tag:'GAME',run:()=>openHerodleModal(false)},
+    {label:'Play Multiverse Connections (4×4)',tag:'GAME',run:()=>openConnectionsModal()},
+    {label:'Play Incursion Interceptor (3D Defense)',tag:'ARCADE',run:startInterceptor},
     {label:'Play Lore Chronicle (Story Mode)',tag:'STORY',run:openChronicle},
     {label:'Daily 15-Sec Dilemma Choice',tag:'PLAY',run:openDilemmaModal},
     {label:'Find My City on Battleworld',tag:'CITY',run:openHometownModal},
@@ -5317,7 +5565,7 @@ function bindUI() {
   document.addEventListener('keydown', e => {
     const typing=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmdPalette();return;}
-    if(e.key==='Escape'){if(typeof isTourOrWelcomeOpen==='function'&&isTourOrWelcomeOpen()){closeWelcomeModal(true);endOnboardTour(true);return;}closeCmdPalette();stopQTimer();stopChronicle();document.getElementById('quiz-modal').classList.add('hidden');document.getElementById('hometown-modal').classList.add('hidden');document.getElementById('dilemma-modal').classList.add('hidden');document.getElementById('census-modal').classList.add('hidden');document.getElementById('decode-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('globe');else closeAllDrawers();return;}
+    if(e.key==='Escape'){if(typeof isTourOrWelcomeOpen==='function'&&isTourOrWelcomeOpen()){closeWelcomeModal(true);endOnboardTour(true);return;}if(typeof interceptorActive!=='undefined'&&interceptorActive){stopInterceptor(false);return;}document.getElementById('herodle-modal')?.classList.add('hidden');document.getElementById('connections-modal')?.classList.add('hidden');document.getElementById('interceptor-modal')?.classList.add('hidden');closeCmdPalette();stopQTimer();stopChronicle();document.getElementById('quiz-modal').classList.add('hidden');document.getElementById('hometown-modal').classList.add('hidden');document.getElementById('dilemma-modal').classList.add('hidden');document.getElementById('census-modal').classList.add('hidden');document.getElementById('decode-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('globe');else closeAllDrawers();return;}
     if(!typing&&e.key==='/'){e.preventDefault();openCmdPalette();}
     if(!typing&&e.key.toLowerCase()==='h') togglePhotoMode();
   });
@@ -5852,6 +6100,29 @@ function renderPlayHub() {
       </div>
     </div>
 
+    <div class="space-y-1.5">
+      <div class="text-[9.5px] font-mono-tech uppercase text-emerald-300 font-bold tracking-wider px-0.5">Featured Marvel Arcade</div>
+      <div class="grid grid-cols-1 gap-2">
+        <button id="btn-ph-interceptor" class="rounded-2xl p-3.5 text-left flex items-center justify-between gap-3 border border-rose-400/50 bg-gradient-to-r from-rose-950/60 to-slate-900/80 hover:border-rose-300 transition">
+          <div class="min-w-0">
+            <div class="font-display font-bold text-white text-sm">Incursion Interceptor <span class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 ml-1">3D LIVE</span></div>
+            <div class="text-[10.5px] text-slate-300">Spin the globe &amp; tap incoming rifts for 45s</div>
+          </div>
+          <span class="font-mono-tech text-[10px] text-amber-300 font-bold shrink-0">Best ${getInterceptorBest()}</span>
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-ph-herodle" class="rounded-2xl p-3 text-left space-y-0.5 border border-emerald-400/40 bg-emerald-950/35 hover:border-emerald-300 transition">
+            <div class="font-display font-bold text-white text-sm">Hero-dle <span class="text-[8.5px] font-mono-tech text-emerald-300">NEW</span></div>
+            <div class="text-[10px] text-slate-300">Guess the daily canon hero in 6 tries</div>
+          </button>
+          <button id="btn-ph-conn" class="rounded-2xl p-3 text-left space-y-0.5 border border-amber-400/40 bg-amber-950/30 hover:border-amber-300 transition">
+            <div class="font-display font-bold text-white text-sm">Connections <span class="text-[8.5px] font-mono-tech text-amber-300">4×4</span></div>
+            <div class="text-[10px] text-slate-300">Group 16 Marvel clues into 4 sets</div>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div class="grid grid-cols-2 gap-2.5">
       <button id="btn-ph-lore" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-sky-400/50 transition">
         <div class="font-display font-bold text-white text-sm">Lore Quiz</div>
@@ -5899,6 +6170,9 @@ function renderPlayHub() {
   document.getElementById('btn-play-inc-fly').onclick = () => { if (incDom) { setAppView('globe'); selectDomain(incDom, true); } };
   document.getElementById('btn-play-inc-solve').onclick = () => solveDailyIncursion();
   document.getElementById('btn-play-open-census').onclick = () => openCensusModal('overview');
+  document.getElementById('btn-ph-interceptor').onclick = () => startInterceptor();
+  document.getElementById('btn-ph-herodle').onclick = () => openHerodleModal(false);
+  document.getElementById('btn-ph-conn').onclick = () => openConnectionsModal();
   document.getElementById('btn-ph-lore').onclick = () => openQuizModal('marvel');
   document.getElementById('btn-ph-world').onclick = () => openQuizModal('world');
   document.getElementById('btn-ph-mystery').onclick = () => openQuizModal('mystery');
@@ -6022,6 +6296,13 @@ function bindFlagshipUI() {
   document.getElementById('btn-guide-close').onclick = () => setAppView('globe');
   document.getElementById('btn-play-close').onclick = () => setAppView('globe');
   document.getElementById('btn-close-duel').onclick = () => document.getElementById('duel-modal').classList.add('hidden');
+  document.getElementById('btn-close-herodle').onclick = () => document.getElementById('herodle-modal').classList.add('hidden');
+  document.getElementById('btn-hdle-random').onclick = () => openHerodleModal(true);
+  document.getElementById('btn-close-conn').onclick = () => document.getElementById('connections-modal').classList.add('hidden');
+  document.getElementById('btn-conn-next').onclick = () => { connPuzzleIdx = (connPuzzleIdx + 1) % CONNECTIONS_PUZZLES.length; startConnectionsPuzzle(connPuzzleIdx); };
+  document.getElementById('btn-int-stop').onclick = () => stopInterceptor(true);
+  document.getElementById('btn-int-again').onclick = () => { document.getElementById('interceptor-modal').classList.add('hidden'); startInterceptor(); };
+  document.getElementById('btn-int-close').onclick = () => document.getElementById('interceptor-modal').classList.add('hidden');
   document.querySelectorAll('[data-gtrack]').forEach(b => b.onclick = () => { gTrack = b.dataset.gtrack; gSelectedId = null; gShowSpoiler = false; renderGuideSheet(); });
   bindSheetDragGestures();
   updateAvatarUI();
@@ -6062,7 +6343,7 @@ const ONBOARD_STEPS = [
   {
     selector: '#app-search-pill',
     title: 'Jump Anywhere Instantly',
-    body: 'Search all 44 realms, any movie/comic (like "Endgame"), citizen IDs, or quick actions from one smart bar.'
+    body: 'Search all 44 realms, movies/comics (like "Endgame"), citizen IDs, or launch any mini-game right from one bar.'
   },
   {
     selector: '[data-appview="guide"]',
@@ -6071,8 +6352,8 @@ const ONBOARD_STEPS = [
   },
   {
     selector: '[data-appview="play"]',
-    title: 'Play, Quizzes & Daily Rift',
-    body: 'Play daily Lore & Geography quizzes, stabilize the global Daily Incursion, duel friends with share links, and score points for your faction.'
+    title: 'NEW Marvel Games & Globe Defense',
+    body: 'Defend rifts right on the 3D globe in Incursion Interceptor, guess the daily hero in Hero-dle, solve Connections 4×4, plus quizzes & friend duels!'
   },
   {
     selector: '[data-appview="census"]',
@@ -6081,8 +6362,8 @@ const ONBOARD_STEPS = [
   },
   {
     selector: '[data-appview="passport"]',
-    title: 'Claim Your Passport',
-    body: 'Create your unique Name#Number + 4–8 digit PIN so your XP, stamps, watched checklist, and card frames sync between phone and laptop.',
+    title: 'Biometric Multiverse Passport',
+    body: 'Claim your diplomatic Name#Number passport complete with biometric chip, MRZ strip, visa stamps, unlockable foil frames & PIN cloud sync!',
     finalCta: 'Claim Passport →'
   }
 ];
@@ -6234,6 +6515,440 @@ function bindOnboardTour() {
   document.getElementById('btn-phub-tour')?.addEventListener('click', () => startOnboardTour(0));
   window.addEventListener('resize', () => { if (!document.getElementById('onboard-tour')?.classList.contains('hidden')) positionOnboardStep(); });
   window.addEventListener('orientationchange', () => setTimeout(() => { if (!document.getElementById('onboard-tour')?.classList.contains('hidden')) positionOnboardStep(); }, 250));
+}
+
+/* ==========================================================================
+   MARVEL ARCADE MINI-GAMES: HERO-DLE · CONNECTIONS 4×4 · INCURSION INTERCEPTOR
+========================================================================== */
+
+/* --- 1. HERO-DLE (Battleworld Character Wordle across all 136 Canon Citizens) --- */
+const HDLE_KEY = 'bw_herodle_v1';
+let hdleTarget = null, hdleGuesses = [], hdleRandomMode = false, hdleWon = false;
+
+function getHerodlePool() {
+  return CANON_SEED.map(([name, domainId, factionId]) => {
+    const dom = DOMAIN_BY_ID.get(domainId) || DOMAINS[0];
+    const fac = FACTION_BY_ID.get(factionId) || FACTIONS[0];
+    return { name, domainId, domainName: dom.name, zone: dom.zone, factionId, factionShort: fac.short, source: dom.source, threat: dom.threat };
+  });
+}
+function loadHerodleStore() {
+  try { return JSON.parse(localStorage.getItem(HDLE_KEY) || '{}') || {}; } catch { return {}; }
+}
+function saveHerodleStore(obj) {
+  try { localStorage.setItem(HDLE_KEY, JSON.stringify(obj)); } catch {}
+}
+function getDailyHeroTarget(pool) {
+  const day = Registry.utcDayKey();
+  const seed = day.split('-').reduce((a, b) => (a * 53 + parseInt(b, 10)) >>> 0, 17);
+  return pool[seed % pool.length];
+}
+function openHerodleModal(randomMode = false) {
+  const pool = getHerodlePool();
+  hdleRandomMode = randomMode;
+  if (randomMode) {
+    hdleTarget = pool[Math.floor(Math.random() * pool.length)];
+    hdleGuesses = []; hdleWon = false;
+  } else {
+    const st = loadHerodleStore(), day = Registry.utcDayKey();
+    hdleTarget = getDailyHeroTarget(pool);
+    if (st.day === day && Array.isArray(st.guesses)) {
+      hdleGuesses = st.guesses.map(n => pool.find(p => p.name === n)).filter(Boolean);
+      hdleWon = !!st.won;
+    } else {
+      hdleGuesses = []; hdleWon = false;
+    }
+  }
+  document.getElementById('hdle-kicker').textContent = randomMode ? 'Practice Mode · Random Hero' : `Daily Deduction · ${Registry.utcDayKey()}`;
+  document.getElementById('herodle-modal').classList.remove('hidden');
+  renderHerodle();
+}
+function renderHerodle() {
+  const body = document.getElementById('hdle-body');
+  if (!body || !hdleTarget) return;
+  const pool = getHerodlePool();
+  const store = loadHerodleStore();
+  const over = hdleWon || hdleGuesses.length >= 6;
+  const guessedNames = new Set(hdleGuesses.map(g => g.name));
+
+  const rowHtml = g => {
+    const dCls = g.domainId === hdleTarget.domainId ? 'hdle-ok' : (g.zone === hdleTarget.zone ? 'hdle-near' : 'hdle-no');
+    const zCls = g.zone === hdleTarget.zone ? 'hdle-ok' : 'hdle-no';
+    const fCls = g.factionId === hdleTarget.factionId ? 'hdle-ok' : 'hdle-no';
+    const sCls = g.source === hdleTarget.source ? 'hdle-ok' : 'hdle-no';
+    const tArrow = g.threat === hdleTarget.threat ? '✓' : (g.threat < hdleTarget.threat ? '↑' : '↓');
+    const tCls = g.threat === hdleTarget.threat ? 'hdle-ok' : 'hdle-near';
+    return `<div class="grid grid-cols-6 gap-1">
+      <div class="hdle-cell ${g.name===hdleTarget.name?'hdle-ok':'hdle-no'}"><span class="truncate w-full text-center text-white">${escapeHTML(g.name)}</span></div>
+      <div class="hdle-cell ${dCls}"><span class="line-clamp-2">${escapeHTML(g.domainName.replace(/^The /,'').slice(0,12))}</span></div>
+      <div class="hdle-cell ${zCls}">${escapeHTML(g.zone)}</div>
+      <div class="hdle-cell ${fCls}"><span class="line-clamp-2">${escapeHTML(g.factionShort.slice(0,11))}</span></div>
+      <div class="hdle-cell ${sCls}">${escapeHTML(g.source)}</div>
+      <div class="hdle-cell ${tCls}"><span class="text-[11px]">${g.threat} ${tArrow}</span></div>
+    </div>`;
+  };
+
+  const shareGrid = () => {
+    const lines = hdleGuesses.map(g => [
+      g.domainId===hdleTarget.domainId?'🟩':(g.zone===hdleTarget.zone?'🟨':'⬛'),
+      g.zone===hdleTarget.zone?'🟩':'⬛',
+      g.factionId===hdleTarget.factionId?'🟩':'⬛',
+      g.source===hdleTarget.source?'🟩':'⬛',
+      g.threat===hdleTarget.threat?'🟩':'🟨'
+    ].join(''));
+    return `Battleworld Hero-dle ${hdleRandomMode?'(Random)':Registry.utcDayKey()} ${hdleWon?hdleGuesses.length:'X'}/6\n${lines.join('\n')}\nhttps://battle-world.pages.dev/`;
+  };
+
+  body.innerHTML = `
+    <div class="flex items-center justify-between text-[10px] font-mono-tech text-slate-300">
+      <span>Guesses: <strong class="text-white">${hdleGuesses.length}/6</strong></span>
+      <span>Streak: <strong class="text-amber-300">${store.streak || 0}d</strong> · Wins: <strong class="text-emerald-300">${store.wins || 0}</strong></span>
+    </div>
+    ${!over ? `
+      <div class="relative">
+        <input id="hdle-input" type="text" placeholder="Type any canon hero (e.g. TonyStark, MilesMorales)..." class="w-full bg-black/60 border border-emerald-400/40 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-400 outline-none focus:border-emerald-300" autocomplete="off" />
+        <div id="hdle-suggest" class="mt-1.5 max-h-44 overflow-y-auto space-y-1"></div>
+      </div>
+    ` : `
+      <div class="rounded-2xl p-3.5 border text-center space-y-2 ${hdleWon?'bg-emerald-500/15 border-emerald-400/55':'bg-rose-500/12 border-rose-400/45'}">
+        <div class="font-display font-bold text-base text-white">${hdleWon?'★ Identified in '+hdleGuesses.length+'/6!':'Answer: '+escapeHTML(hdleTarget.name)}</div>
+        <div class="text-[10.5px] text-slate-200">#${DOMAIN_BY_ID.get(hdleTarget.domainId)?.num||''} ${escapeHTML(hdleTarget.domainName)} · ${escapeHTML(hdleTarget.factionShort)} · Threat ${hdleTarget.threat}/5</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-hdle-share" class="btn-primary py-2 rounded-xl text-white text-[11px] font-bold">Copy Emoji Grid</button>
+          <button id="btn-hdle-again" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 text-[11px] font-semibold">Play Random</button>
+        </div>
+      </div>
+    `}
+    <div class="grid grid-cols-6 gap-1 text-[8px] font-mono-tech uppercase text-slate-400 text-center pt-1">
+      <span>Hero</span><span>Realm</span><span>Zone</span><span>Faction</span><span>Src</span><span>Threat</span>
+    </div>
+    <div class="space-y-1">${hdleGuesses.length ? hdleGuesses.map(rowHtml).join('') : '<div class="text-center text-[11px] text-slate-500 py-5">Green = exact match · Amber = same zone or threat ↑/↓</div>'}</div>
+  `;
+
+  if (!over) {
+    const inp = document.getElementById('hdle-input');
+    const sug = document.getElementById('hdle-suggest');
+    const drawSug = () => {
+      const q = (inp.value || '').trim().toLowerCase();
+      const hits = pool.filter(p => !guessedNames.has(p.name) && (!q || p.name.toLowerCase().includes(q) || p.domainName.toLowerCase().includes(q) || p.factionShort.toLowerCase().includes(q))).slice(0, q ? 8 : 6);
+      sug.innerHTML = hits.map(h => `<button data-hdleguess="${escapeHTML(h.name)}" class="w-full text-left px-3 py-2 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/8 flex justify-between items-center text-[11px]"><span class="font-semibold text-white">${escapeHTML(h.name)}</span><span class="text-[9.5px] font-mono-tech text-slate-400 truncate ml-2">${escapeHTML(h.factionShort)}</span></button>`).join('') || '<div class="text-[10.5px] text-slate-500 px-2 py-1">No matching hero</div>';
+      sug.querySelectorAll('[data-hdleguess]').forEach(b => b.onclick = () => submitHerodleGuess(b.dataset.hdleguess));
+    };
+    inp.oninput = drawSug;
+    drawSug();
+  } else {
+    document.getElementById('btn-hdle-share').onclick = () => { navigator.clipboard?.writeText(shareGrid()); showToast('Hero-dle grid copied!'); };
+    document.getElementById('btn-hdle-again').onclick = () => openHerodleModal(true);
+  }
+}
+function submitHerodleGuess(name) {
+  const pool = getHerodlePool();
+  const g = pool.find(p => p.name === name);
+  if (!g || hdleWon || hdleGuesses.length >= 6) return;
+  hdleGuesses.push(g);
+  const won = g.name === hdleTarget.name;
+  if (won) {
+    hdleWon = true;
+    SFX.playChord();
+    if (!hdleRandomMode) {
+      const st = loadHerodleStore(), day = Registry.utcDayKey();
+      const alreadyRewarded = st.day === day && st.won;
+      st.day = day; st.won = true; st.guesses = hdleGuesses.map(x => x.name);
+      if (!alreadyRewarded) {
+        st.wins = (st.wins || 0) + 1;
+        st.streak = (st.lastWinDay && st.lastWinDay !== day) ? ((st.streak || 0) + 1) : Math.max(1, st.streak || 1);
+        st.lastWinDay = day;
+        Registry.state.xp += 120; Registry.save(); updateNavStatus();
+        contributeWar(60, hdleTarget.domainId);
+        showToast('★ Hero-dle Solved! +120 XP & +60 War pts', true);
+      }
+      saveHerodleStore(st);
+    } else {
+      Registry.state.xp += 25; Registry.save(); updateNavStatus();
+      showToast('★ Solved! +25 XP (Practice)', true);
+    }
+  } else {
+    if (SFX.enabled) SFX.playHover();
+    if (!hdleRandomMode) {
+      const st = loadHerodleStore();
+      st.day = Registry.utcDayKey(); st.won = false; st.guesses = hdleGuesses.map(x => x.name);
+      saveHerodleStore(st);
+    }
+  }
+  renderHerodle();
+}
+
+/* --- 2. MULTIVERSE CONNECTIONS (8 Verified 4×4 Marvel Word Grids) --- */
+const CONNECTIONS_PUZZLES = [
+  { name: 'Secret Wars #1', groups: [
+    { cat: 'Doom’s Inner Circle', color: '#facc15', emoji: '🟨', items: ['Valeria', 'Reed', 'Sue', 'Franklin'] },
+    { cat: 'Realms Beyond the Shield', color: '#34d399', emoji: '🟩', items: ['Deadlands', 'Perfection', 'New Xandar', 'Limbo'] },
+    { cat: 'Spider-Heroes of Battleworld', color: '#38bdf8', emoji: '🟦', items: ['Miles', 'Spider-Gwen', 'Mayday', 'Pavitr'] },
+    { cat: 'Alternate Tony Starks', color: '#c084fc', emoji: '🟪', items: ['Technopolis', 'President', 'Arno', 'Superior'] },
+  ]},
+  { name: 'Infinity Saga #2', groups: [
+    { cat: 'Wielded Mjolnir', color: '#facc15', emoji: '🟨', items: ['Thor', 'Vision', 'Cap', 'Beta Ray'] },
+    { cat: 'Infinity Stones', color: '#34d399', emoji: '🟩', items: ['Mind', 'Space', 'Reality', 'Time'] },
+    { cat: 'Original MCU Avengers', color: '#38bdf8', emoji: '🟦', items: ['Iron Man', 'Hulk', 'Hawkeye', 'Widow'] },
+    { cat: 'Cosmic Locations', color: '#c084fc', emoji: '🟪', items: ['Vormir', 'Xandar', 'Knowhere', 'Sakaar'] },
+  ]},
+  { name: 'X-Men & Mutants #3', groups: [
+    { cat: 'Original Five X-Men', color: '#facc15', emoji: '🟨', items: ['Cyclops', 'Jean', 'Beast', 'Iceman'] },
+    { cat: 'Brotherhood / House of M', color: '#34d399', emoji: '🟩', items: ['Magneto', 'Scarlet', 'Quicksilver', 'Polaris'] },
+    { cat: 'Mutant Battleworld Realms', color: '#38bdf8', emoji: '🟦', items: ['Mutopia', 'Westchester', 'Sentinel', 'Genosha'] },
+    { cat: 'Omega-Level Telepaths', color: '#c084fc', emoji: '🟪', items: ['Professor X', 'Emma', 'Rachel', 'Cable'] },
+  ]},
+  { name: 'Magic & Cosmic #4', groups: [
+    { cat: 'Sorcerers & Mystics', color: '#facc15', emoji: '🟨', items: ['Strange', 'Wong', 'Clea', 'Mordo'] },
+    { cat: 'Guardians of the Galaxy', color: '#34d399', emoji: '🟩', items: ['Star-Lord', 'Gamora', 'Rocket', 'Groot'] },
+    { cat: 'Asgardian Weapons', color: '#38bdf8', emoji: '🟦', items: ['Stormbreaker', 'Gungnir', 'Hofund', 'Jarnbjorn'] },
+    { cat: 'Dark Dimensions & Entities', color: '#c084fc', emoji: '🟪', items: ['Dormammu', 'Alioth', 'Annihilus', 'Mephisto'] },
+  ]},
+  { name: 'Villains & Barons #5', groups: [
+    { cat: 'Fantastic Four Foes', color: '#facc15', emoji: '🟨', items: ['Doom', 'Galactus', 'Mole Man', 'Kang'] },
+    { cat: 'Avengers Movie Villains', color: '#34d399', emoji: '🟩', items: ['Loki', 'Ultron', 'Thanos', 'Zemo'] },
+    { cat: 'Spider-Man Villains', color: '#38bdf8', emoji: '🟦', items: ['Osborn', 'Octavius', 'Venom', 'Mysterio'] },
+    { cat: 'Tyrant Barons', color: '#c084fc', emoji: '🟪', items: ['Maestro', 'Sinister', 'Apocalypse', 'Red King'] },
+  ]},
+  { name: 'Doomsday Prep #6', groups: [
+    { cat: 'Young Avengers', color: '#facc15', emoji: '🟨', items: ['Kate', 'Iron Lad', 'Wiccan', 'Ms. Marvel'] },
+    { cat: 'Thunderbolts', color: '#34d399', emoji: '🟩', items: ['Yelena', 'Bucky', 'Red Guardian', 'Ghost'] },
+    { cat: 'TVA & Multiverse', color: '#38bdf8', emoji: '🟦', items: ['Mobius', 'Sylvie', 'Ravonna', 'Paradox'] },
+    { cat: 'Leader / Spy Directors', color: '#c084fc', emoji: '🟪', items: ['Fury', 'Hill', 'Brand', 'Ross'] },
+  ]},
+  { name: 'Relics & Tech #7', groups: [
+    { cat: 'Battleworld Artifacts', color: '#facc15', emoji: '🟨', items: ['Eye', 'Darkhold', 'Nega-Bands', 'Cosmic Cube'] },
+    { cat: 'Famous Materials', color: '#34d399', emoji: '🟩', items: ['Vibranium', 'Adamantium', 'Uru', 'Pym'] },
+    { cat: 'Stark Creations', color: '#38bdf8', emoji: '🟦', items: ['JARVIS', 'FRIDAY', 'EDITH', 'Veronica'] },
+    { cat: 'Cursed Blades', color: '#c084fc', emoji: '🟪', items: ['Ebony Blade', 'Soulsword', 'Necrosword', 'Muramasa'] },
+  ]},
+  { name: 'MCU Trivia #8', groups: [
+    { cat: 'Phase 1 Films', color: '#facc15', emoji: '🟨', items: ['Iron Man', 'Thor', 'Avengers', 'First Avgr'] },
+    { cat: 'Disney+ Series', color: '#34d399', emoji: '🟩', items: ['WandaVision', 'Loki S1', 'Moon Knight', 'Agatha'] },
+    { cat: 'Famous Teams', color: '#38bdf8', emoji: '🟦', items: ['A-Force', 'Thor Corps', 'Illuminati', 'Cabal'] },
+    { cat: 'Real-World Marvel Cities', color: '#c084fc', emoji: '🟪', items: ['Manhattan', 'Latveria', 'Madripoor', 'Kamar-Taj'] },
+  ]},
+];
+let connPuzzleIdx = 0, connTiles = [], connSelected = [], connSolved = [], connMistakes = 4, connHistory = [], connDone = false, connMsg = '';
+
+function openConnectionsModal() {
+  const day = Registry.utcDayKey();
+  const seed = day.split('-').reduce((a, b) => (a * 31 + parseInt(b, 10)) >>> 0, 7);
+  connPuzzleIdx = seed % CONNECTIONS_PUZZLES.length;
+  startConnectionsPuzzle(connPuzzleIdx);
+  document.getElementById('connections-modal').classList.remove('hidden');
+}
+function startConnectionsPuzzle(idx) {
+  const pz = CONNECTIONS_PUZZLES[idx];
+  connTiles = pz.groups.flatMap(g => g.items.map(text => ({ text, cat: g.cat })));
+  for (let i = connTiles.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [connTiles[i], connTiles[j]] = [connTiles[j], connTiles[i]]; }
+  connSelected = []; connSolved = []; connMistakes = 4; connHistory = []; connDone = false; connMsg = '';
+  document.getElementById('conn-kicker').textContent = `4×4 Word Grid · ${pz.name}`;
+  renderConnections();
+}
+function renderConnections() {
+  const body = document.getElementById('conn-body');
+  if (!body) return;
+  const pz = CONNECTIONS_PUZZLES[connPuzzleIdx];
+  const shareText = () => `Battleworld Connections (${pz.name})\n${connHistory.join('\n')}\nhttps://battle-world.pages.dev/`;
+
+  body.innerHTML = `
+    <div class="flex items-center justify-between text-[10px] font-mono-tech text-slate-300">
+      <span>Group 4 related Marvel clues</span>
+      <span class="flex items-center gap-1">Mistakes: ${[0,1,2,3].map(i=>`<span class="w-2.5 h-2.5 rounded-full ${i<connMistakes?'bg-amber-400':'bg-white/15'}"></span>`).join('')}</span>
+    </div>
+    ${connMsg ? `<div class="text-center text-[11px] font-semibold text-amber-200 bg-amber-500/12 border border-amber-400/35 rounded-xl py-1.5 px-3">${escapeHTML(connMsg)}</div>` : ''}
+    <div class="space-y-1.5">
+      ${connSolved.map(g => `<div class="rounded-xl p-2.5 text-center border border-black/20" style="background:${g.color};color:#091326"><div class="font-display font-bold text-xs uppercase">${escapeHTML(g.cat)}</div><div class="text-[10.5px] font-semibold">${g.items.map(escapeHTML).join(' · ')}</div></div>`).join('')}
+    </div>
+    ${connTiles.length ? `<div id="conn-grid" class="grid grid-cols-4 gap-1.5">${connTiles.map((t, i) => `<button data-ctile="${i}" class="conn-tile ${connSelected.includes(i)?'sel':''}">${escapeHTML(t.text)}</button>`).join('')}</div>` : ''}
+    ${!connDone ? `
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <button id="btn-conn-shuffle" class="py-2 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-semibold text-slate-200">Shuffle</button>
+        <button id="btn-conn-clear" class="py-2 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-semibold text-slate-200">Clear</button>
+        <button id="btn-conn-submit" class="py-2 rounded-xl ${connSelected.length===4?'btn-primary text-white font-bold':'bg-white/5 text-slate-500 border border-white/10 font-semibold'} text-[11px]" ${connSelected.length===4?'':'disabled'}>Submit</button>
+      </div>
+    ` : `
+      <div class="rounded-2xl p-3 bg-emerald-500/12 border border-emerald-400/40 text-center space-y-2">
+        <div class="font-display font-bold text-white text-sm">${connSolved.length===4?'★ Connections Cleared!':'Puzzle Complete'}</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-conn-share" class="btn-primary py-2 rounded-xl text-white text-[11px] font-bold">Copy Emoji Grid</button>
+          <button id="btn-conn-replay" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 text-[11px] font-semibold">Next Puzzle →</button>
+        </div>
+      </div>
+    `}
+  `;
+
+  body.querySelectorAll('[data-ctile]').forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.ctile);
+    if (connSelected.includes(i)) connSelected = connSelected.filter(x => x !== i);
+    else if (connSelected.length < 4) connSelected.push(i);
+    connMsg = ''; renderConnections();
+  });
+  const sh = document.getElementById('btn-conn-shuffle');
+  if (sh) sh.onclick = () => {
+    for (let i = connTiles.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [connTiles[i], connTiles[j]] = [connTiles[j], connTiles[i]]; }
+    connSelected = []; renderConnections();
+  };
+  const cl = document.getElementById('btn-conn-clear');
+  if (cl) cl.onclick = () => { connSelected = []; connMsg = ''; renderConnections(); };
+  const sb = document.getElementById('btn-conn-submit');
+  if (sb) sb.onclick = () => {
+    if (connSelected.length !== 4) return;
+    const picked = connSelected.map(i => connTiles[i]);
+    const counts = {};
+    picked.forEach(p => counts[p.cat] = (counts[p.cat] || 0) + 1);
+    const emojiRow = picked.map(p => pz.groups.find(g => g.cat === p.cat)?.emoji || '⬜').join('');
+    connHistory.push(emojiRow);
+    const maxCnt = Math.max(...Object.values(counts));
+    if (maxCnt === 4) {
+      const grp = pz.groups.find(g => g.cat === picked[0].cat);
+      connSolved.push(grp);
+      connTiles = connTiles.filter(t => t.cat !== grp.cat);
+      connSelected = []; connMsg = `✓ ${grp.cat}!`;
+      SFX.playChord();
+      if (connTiles.length === 0) {
+        connDone = true;
+        Registry.state.xp += 100; Registry.save(); updateNavStatus();
+        contributeWar(50);
+        showToast('★ Connections Solved! +100 XP & +50 War pts', true);
+      }
+    } else {
+      connMistakes--;
+      connMsg = maxCnt === 3 ? 'So close — One away!' : 'Not a matching set — try again.';
+      SFX.playAlert();
+      if (connMistakes <= 0) {
+        connDone = true;
+        connSolved = [...pz.groups];
+        connTiles = []; connSelected = [];
+        connMsg = 'Out of tries — here are the 4 groups!';
+      }
+    }
+    renderConnections();
+  };
+  const shB = document.getElementById('btn-conn-share');
+  if (shB) shB.onclick = () => { navigator.clipboard?.writeText(shareText()); showToast('Connections grid copied!'); };
+  const rpB = document.getElementById('btn-conn-replay');
+  if (rpB) rpB.onclick = () => { connPuzzleIdx = (connPuzzleIdx + 1) % CONNECTIONS_PUZZLES.length; startConnectionsPuzzle(connPuzzleIdx); };
+}
+
+/* --- 3. INCURSION INTERCEPTOR (Live 45-Sec 3D Globe Defense Arcade Game!) --- */
+const INT_BEST_KEY = 'bw_interceptor_best_v1';
+let interceptorActive = false, interceptorGroup = null, intRifts = [];
+let intScore = 0, intCombo = 0, intMaxCombo = 0, intHits = 0, intHearts = 3, intEndTime = 0, intNextSpawn = 0, intIdSeq = 1;
+
+function getInterceptorBest() {
+  try { return parseInt(localStorage.getItem(INT_BEST_KEY) || '0', 10) || 0; } catch { return 0; }
+}
+function startInterceptor() {
+  if (!scene || !camera) { showToast('Globe loading — try again in a second.'); return; }
+  closeAllSheets();
+  document.getElementById('interceptor-modal').classList.add('hidden');
+  if (!interceptorGroup) { interceptorGroup = new THREE.Group(); scene.add(interceptorGroup); }
+  while (interceptorGroup.children.length) interceptorGroup.remove(interceptorGroup.children[0]);
+  intRifts = []; intScore = 0; intCombo = 0; intMaxCombo = 0; intHits = 0; intHearts = 3;
+  interceptorActive = true;
+  intEndTime = performance.now() + 45000;
+  intNextSpawn = performance.now() + 300;
+  autoRotate = false;
+  document.getElementById('interceptor-hud').classList.remove('hidden');
+  updateInterceptorHUD();
+  // Spawn 2 initial rifts on the hemisphere currently facing the player!
+  spawnInterceptorRift(true);
+  spawnInterceptorRift(true);
+  showToast('Spin the globe & tap glowing crimson rifts!', true);
+}
+function spawnInterceptorRift(frontHemisphere = false) {
+  if (!interceptorGroup || !camera) return;
+  const camDir = camera.position.clone().normalize();
+  let dir = camDir.clone();
+  for (let i = 0; i < 12; i++) {
+    const phi = Math.acos(2 * Math.random() - 1);
+    const theta = Math.random() * Math.PI * 2;
+    const cand = new THREE.Vector3(Math.sin(phi)*Math.cos(theta), Math.cos(phi), Math.sin(phi)*Math.sin(theta));
+    const dot = cand.dot(camDir);
+    if (!frontHemisphere || dot > 0.25) { dir = cand; break; }
+  }
+  const pos = dir.multiplyScalar(GLOBE_RADIUS + 0.085);
+  const g = new THREE.Group();
+  const id = 'rift_' + (intIdSeq++);
+  g.userData.riftId = id;
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), new THREE.MeshBasicMaterial({ color: 0xff2e63 }));
+  core.userData.riftId = id;
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  hit.userData.riftId = id;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.095, 24), new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.92 }));
+  ring.userData.riftId = id;
+  g.add(core, hit, ring);
+  g.position.copy(pos);
+  g.lookAt(pos.clone().multiplyScalar(2));
+  interceptorGroup.add(g);
+  intRifts.push({ id, mesh: g, ring, core, born: performance.now(), life: 6800 - Math.min(2200, intHits * 110) });
+}
+function hitInterceptorRift(id) {
+  const idx = intRifts.findIndex(r => r.id === id);
+  if (idx === -1) return;
+  const r = intRifts[idx];
+  interceptorGroup.remove(r.mesh);
+  intRifts.splice(idx, 1);
+  intHits++; intCombo++; intMaxCombo = Math.max(intMaxCombo, intCombo);
+  intScore += 25 * Math.min(5, intCombo);
+  try { navigator.vibrate?.(22); } catch {}
+  SFX.playChord();
+  updateInterceptorHUD();
+}
+function updateInterceptorHUD() {
+  const secs = Math.max(0, Math.ceil((intEndTime - performance.now()) / 1000));
+  document.getElementById('int-time').textContent = secs + 's';
+  document.getElementById('int-score').textContent = String(intScore);
+  const cEl = document.getElementById('int-combo');
+  if (intCombo >= 2) { cEl.classList.remove('hidden'); cEl.textContent = '×' + Math.min(5, intCombo); }
+  else cEl.classList.add('hidden');
+  document.getElementById('int-hearts').textContent = '❤'.repeat(Math.max(0, intHearts)) + '♡'.repeat(Math.max(0, 3 - intHearts));
+}
+function updateInterceptorFrame(nowMs) {
+  if (!interceptorActive) return;
+  if (nowMs >= intEndTime || intHearts <= 0) { stopInterceptor(true); return; }
+  if (nowMs >= intNextSpawn && intRifts.length < 5) {
+    spawnInterceptorRift(Math.random() < 0.65);
+    intNextSpawn = nowMs + Math.max(950, 2100 - intHits * 65);
+  }
+  for (let i = intRifts.length - 1; i >= 0; i--) {
+    const r = intRifts[i], age = nowMs - r.born, p = age / r.life;
+    r.ring.scale.setScalar(1 + Math.sin(nowMs * 0.012 + i) * 0.25 + p * 0.6);
+    r.core.scale.setScalar(0.95 + Math.sin(nowMs * 0.018) * 0.14);
+    if (p >= 1) {
+      interceptorGroup.remove(r.mesh);
+      intRifts.splice(i, 1);
+      intHearts--; intCombo = 0;
+      try { navigator.vibrate?.([40,30,40]); } catch {}
+      SFX.playAlert();
+      showToast('⚠ Rift breached the Shield Wall!');
+    }
+  }
+  updateInterceptorHUD();
+}
+function stopInterceptor(showSummary = true) {
+  interceptorActive = false;
+  document.getElementById('interceptor-hud').classList.add('hidden');
+  if (interceptorGroup) { while (interceptorGroup.children.length) interceptorGroup.remove(interceptorGroup.children[0]); }
+  intRifts = [];
+  if (!showSummary) return;
+  const best = Math.max(getInterceptorBest(), intScore);
+  try { localStorage.setItem(INT_BEST_KEY, String(best)); } catch {}
+  const xpGain = Math.min(180, Math.round(intScore * 0.25));
+  if (xpGain > 0) {
+    Registry.state.xp += xpGain; Registry.save(); updateNavStatus();
+    contributeWar(Math.min(120, Math.round(xpGain * 0.6)));
+  }
+  document.getElementById('int-end-title').textContent = intHearts > 0 ? 'Shield Wall Held!' : 'Shield Breached!';
+  document.getElementById('int-end-stats').innerHTML = `
+    <div class="ge-card rounded-xl p-3"><div class="text-[9px] font-mono-tech text-slate-400 uppercase">Score</div><div class="font-display font-bold text-amber-300 text-xl">${intScore}</div></div>
+    <div class="ge-card rounded-xl p-3"><div class="text-[9px] font-mono-tech text-slate-400 uppercase">Best</div><div class="font-display font-bold text-emerald-300 text-xl">${best}</div></div>
+    <div class="ge-card rounded-xl p-3"><div class="text-[9px] font-mono-tech text-slate-400 uppercase">Intercepted</div><div class="font-display font-bold text-sky-300 text-lg">${intHits} rifts</div></div>
+    <div class="ge-card rounded-xl p-3"><div class="text-[9px] font-mono-tech text-slate-400 uppercase">Reward</div><div class="font-display font-bold text-emerald-300 text-lg">+${xpGain} XP</div></div>
+  `;
+  document.getElementById('interceptor-modal').classList.remove('hidden');
 }
 
 document.addEventListener('visibilitychange', () => {
