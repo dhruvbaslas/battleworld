@@ -650,6 +650,21 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
 .hdle-near { background: rgba(245,158,11,0.28); border-color: rgba(251,191,36,0.75); color: #fef3c7; }
 .hdle-no { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: #94a3b8; }
 
+.fb-star {
+  width: 44px; height: 44px; border-radius: 14px; font-size: 22px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #64748b;
+  transition: transform 0.14s ease, color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+.fb-star:active { transform: scale(0.92); }
+.fb-star.lit { color: #fde047; background: rgba(250,204,21,0.16); border-color: rgba(250,204,21,0.65); }
+.fb-cat {
+  padding: 6px 11px; border-radius: 9999px; font-size: 11px; font-weight: 600;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1;
+  transition: all 0.15s ease;
+}
+.fb-cat.active { background: rgba(16,185,129,0.22); border-color: rgba(52,211,153,0.7); color: #d1fae5; }
+
 #interceptor-hud {
   position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--safe-top) + 64px);
   z-index: 46; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 9999px;
@@ -767,6 +782,9 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
     </button>
     <button id="fab-mycity" class="map-fab" title="Find My City on Battleworld" aria-label="Find my city on Battleworld">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+    </button>
+    <button id="fab-feedback" class="map-fab" title="Send Feedback" aria-label="Send feedback">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
     </button>
   </div>
 
@@ -1111,6 +1129,10 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
       <button id="btn-replay-tour" class="w-full py-2 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/22 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
         <span>How It Works — Replay Tour</span>
+      </button>
+      <button id="btn-ctrl-feedback" class="w-full py-2 rounded-xl bg-sky-500/12 hover:bg-sky-500/22 border border-sky-400/35 text-sky-200 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Send Feedback</span>
       </button>
       <div class="text-[8.5px] text-slate-500 text-center pt-1 border-t border-white/10 leading-snug">Unofficial fan-made atlas. Not affiliated with Marvel Entertainment or Disney.</div>
     </div>
@@ -1520,6 +1542,20 @@ body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
         <button id="btn-int-again" class="btn-primary py-2.5 rounded-xl text-white font-bold text-xs">Play Again</button>
         <button id="btn-int-close" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-semibold text-xs">Done</button>
       </div>
+    </div>
+  </div>
+
+  <!-- SIMPLE STAR & TEXT FEEDBACK MODAL (Saved to Cloudflare D1) -->
+  <div id="feedback-modal" class="hidden fixed inset-0 z-[66] flex items-center justify-center p-4 bg-black/82 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+    <div class="ge-glass rounded-3xl w-full max-w-sm overflow-hidden border border-emerald-400/40 shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[9.5px] font-mono-tech uppercase tracking-widest text-emerald-300 font-bold">Help Improve Battleworld</div>
+          <h2 id="fb-title" class="font-display text-lg font-bold text-white leading-tight">Send Feedback</h2>
+        </div>
+        <button id="btn-close-feedback" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center" aria-label="Close feedback">✕</button>
+      </div>
+      <div id="fb-body" class="p-5 space-y-3.5 text-xs"></div>
     </div>
   </div>
 
@@ -5407,6 +5443,7 @@ function closeCmdPalette() { document.getElementById('cmd-modal').classList.add(
 function renderCmdResults(q) {
   const qu=q.trim().toLowerCase(), out=document.getElementById('cmd-results');
   const actions=[
+    {label:'Send Feedback (Stars & Suggestion)',tag:'HELP',run:openFeedbackModal},
     {label:'How It Works — Welcome Tour',tag:'TOUR',run:()=>openWelcomeModal(true)},
     {label:'Play Hero-dle (Character Wordle)',tag:'GAME',run:()=>openHerodleModal(false)},
     {label:'Play Multiverse Connections (4×4)',tag:'GAME',run:()=>openConnectionsModal()},
@@ -5565,7 +5602,7 @@ function bindUI() {
   document.addEventListener('keydown', e => {
     const typing=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmdPalette();return;}
-    if(e.key==='Escape'){if(typeof isTourOrWelcomeOpen==='function'&&isTourOrWelcomeOpen()){closeWelcomeModal(true);endOnboardTour(true);return;}if(typeof interceptorActive!=='undefined'&&interceptorActive){stopInterceptor(false);return;}document.getElementById('herodle-modal')?.classList.add('hidden');document.getElementById('connections-modal')?.classList.add('hidden');document.getElementById('interceptor-modal')?.classList.add('hidden');closeCmdPalette();stopQTimer();stopChronicle();document.getElementById('quiz-modal').classList.add('hidden');document.getElementById('hometown-modal').classList.add('hidden');document.getElementById('dilemma-modal').classList.add('hidden');document.getElementById('census-modal').classList.add('hidden');document.getElementById('decode-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('globe');else closeAllDrawers();return;}
+    if(e.key==='Escape'){document.getElementById('feedback-modal')?.classList.add('hidden');if(typeof isTourOrWelcomeOpen==='function'&&isTourOrWelcomeOpen()){closeWelcomeModal(true);endOnboardTour(true);return;}if(typeof interceptorActive!=='undefined'&&interceptorActive){stopInterceptor(false);return;}document.getElementById('herodle-modal')?.classList.add('hidden');document.getElementById('connections-modal')?.classList.add('hidden');document.getElementById('interceptor-modal')?.classList.add('hidden');closeCmdPalette();stopQTimer();stopChronicle();document.getElementById('quiz-modal').classList.add('hidden');document.getElementById('hometown-modal').classList.add('hidden');document.getElementById('dilemma-modal').classList.add('hidden');document.getElementById('census-modal').classList.add('hidden');document.getElementById('decode-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('globe');else closeAllDrawers();return;}
     if(!typing&&e.key==='/'){e.preventDefault();openCmdPalette();}
     if(!typing&&e.key.toLowerCase()==='h') togglePhotoMode();
   });
@@ -6292,6 +6329,10 @@ function bindFlagshipUI() {
   };
   document.getElementById('fab-north').onclick = () => document.getElementById('btn-compass')?.click();
   document.getElementById('fab-mycity').onclick = () => { closeAllSheets(); openHometownModal(); };
+  document.getElementById('fab-feedback').onclick = () => { closeAllSheets(); openFeedbackModal(); };
+  document.getElementById('btn-ctrl-feedback')?.addEventListener('click', () => { closeAllSheets(); openFeedbackModal(); });
+  document.getElementById('btn-close-feedback')?.addEventListener('click', () => document.getElementById('feedback-modal').classList.add('hidden'));
+  document.getElementById('feedback-modal')?.addEventListener('click', e => { if (e.target.id === 'feedback-modal') document.getElementById('feedback-modal').classList.add('hidden'); });
   document.getElementById('app-incursion-chip').onclick = () => setAppView('play');
   document.getElementById('btn-guide-close').onclick = () => setAppView('globe');
   document.getElementById('btn-play-close').onclick = () => setAppView('globe');
@@ -6337,8 +6378,8 @@ const ONBOARD_STEPS = [
   },
   {
     selector: '#fab-layers',
-    title: 'Layers, Views & Controls',
-    body: 'Switch between Battleworld, Earth Twins, and Night Lights — toggle Faction Map, 3D landmarks, clouds, or replay this tour anytime.'
+    title: 'Layers, Views & Feedback',
+    body: 'Switch between Battleworld, Earth Twins, and Night Lights — toggle Faction Map, replay this tour, or tap the chat bubble below anytime to send feedback.'
   },
   {
     selector: '#app-search-pill',
@@ -6949,6 +6990,92 @@ function stopInterceptor(showSummary = true) {
     <div class="ge-card rounded-xl p-3"><div class="text-[9px] font-mono-tech text-slate-400 uppercase">Reward</div><div class="font-display font-bold text-emerald-300 text-lg">+${xpGain} XP</div></div>
   `;
   document.getElementById('interceptor-modal').classList.remove('hidden');
+}
+
+/* --- 4. SIMPLE STAR & TEXT FEEDBACK (Cloudflare D1) --- */
+let fbRating = 5, fbCat = 'idea';
+const FB_LABELS = ['', 'Needs work', 'Could be better', 'Pretty good', 'Really great!', 'Love it!'];
+
+function openFeedbackModal() {
+  fbRating = 5; fbCat = 'idea';
+  document.getElementById('feedback-modal').classList.remove('hidden');
+  renderFeedbackForm();
+}
+function renderFeedbackForm() {
+  const body = document.getElementById('fb-body');
+  if (!body) return;
+  const cats = [
+    { id:'idea', label:'Idea' },
+    { id:'bug', label:'Bug' },
+    { id:'game', label:'Games' },
+    { id:'ui', label:'Phone / UI' },
+    { id:'general', label:'General' },
+  ];
+  body.innerHTML = `
+    <div class="space-y-2 text-center">
+      <div class="text-[11px] font-semibold text-slate-300">How is your experience so far?</div>
+      <div class="flex items-center justify-center gap-2">
+        ${[1,2,3,4,5].map(n => `<button type="button" data-fbstar="${n}" class="fb-star ${n<=fbRating?'lit':''}" aria-label="${n} stars">★</button>`).join('')}
+      </div>
+      <div id="fb-star-lbl" class="text-[10.5px] font-mono-tech text-amber-300 font-bold">${FB_LABELS[fbRating]}</div>
+    </div>
+    <div class="space-y-1.5">
+      <div class="text-[9.5px] font-mono-tech uppercase text-slate-400 font-bold">Topic</div>
+      <div class="flex flex-wrap gap-1.5">
+        ${cats.map(c => `<button type="button" data-fbcat="${c.id}" class="fb-cat ${fbCat===c.id?'active':''}">${c.label}</button>`).join('')}
+      </div>
+    </div>
+    <div class="space-y-1">
+      <div class="flex justify-between text-[9.5px] font-mono-tech text-slate-400">
+        <span>Your Message</span><span id="fb-char">0/600</span>
+      </div>
+      <textarea id="fb-msg" rows="4" maxlength="600" placeholder="Tell us what you loved, what broke, or what Marvel game/feature to add next..." class="w-full bg-black/55 border border-white/15 rounded-2xl p-3 text-xs text-white placeholder-slate-400 outline-none focus:border-emerald-400 resize-none"></textarea>
+      <div class="text-[9.5px] text-slate-400">Sending as: <strong class="font-mono-tech text-emerald-300">${escapeHTML(Registry.state.citizenId || 'Guest')}</strong></div>
+    </div>
+    <div id="fb-err" class="hidden text-[10.5px] text-rose-300 font-semibold"></div>
+    <button id="btn-fb-submit" class="w-full py-2.5 rounded-2xl btn-primary text-white text-xs font-bold">Send Feedback</button>
+  `;
+  body.querySelectorAll('[data-fbstar]').forEach(b => b.onclick = () => {
+    fbRating = Number(b.dataset.fbstar);
+    body.querySelectorAll('[data-fbstar]').forEach(s => s.classList.toggle('lit', Number(s.dataset.fbstar) <= fbRating));
+    document.getElementById('fb-star-lbl').textContent = FB_LABELS[fbRating];
+  });
+  body.querySelectorAll('[data-fbcat]').forEach(b => b.onclick = () => {
+    fbCat = b.dataset.fbcat;
+    body.querySelectorAll('[data-fbcat]').forEach(x => x.classList.toggle('active', x.dataset.fbcat === fbCat));
+  });
+  const ta = document.getElementById('fb-msg'), ch = document.getElementById('fb-char');
+  ta.oninput = () => { ch.textContent = `${ta.value.length}/600`; };
+  document.getElementById('btn-fb-submit').onclick = async () => {
+    const btn = document.getElementById('btn-fb-submit'), err = document.getElementById('fb-err');
+    const msg = (ta.value || '').trim();
+    if (msg.length < 3) { err.textContent = 'Please write at least 3 characters.'; err.classList.remove('hidden'); ta.focus(); return; }
+    err.classList.add('hidden'); btn.disabled = true; btn.textContent = 'Sending...';
+    const headers = { 'Content-Type': 'application/json' };
+    const tok = Registry.getToken?.();
+    if (tok) headers.Authorization = 'Bearer ' + tok;
+    try {
+      const r = await fetch('/api/feedback', {
+        method: 'POST', headers,
+        body: JSON.stringify({ rating: fbRating, category: fbCat, message: msg, device: `${window.innerWidth<768?'mobile':'desktop'} ${window.innerWidth}x${window.innerHeight}` })
+      });
+      const j = await r.json();
+      if (!r.ok || !j.ok) throw new Error(j.error || 'Could not send feedback.');
+      SFX.playChord();
+      body.innerHTML = `
+        <div class="py-5 text-center space-y-2.5">
+          <div class="w-12 h-12 mx-auto rounded-full bg-emerald-500/20 border border-emerald-400/55 flex items-center justify-center text-emerald-300 text-xl">✓</div>
+          <div class="font-display text-lg font-bold text-white">Thank you!</div>
+          <p class="text-[11.5px] text-slate-300 leading-relaxed">Your ${fbRating}-star note has been saved directly for the Battleworld builder. We really appreciate it!</p>
+          <button id="btn-fb-done" class="mt-2 px-5 py-2 rounded-xl btn-primary text-white text-xs font-bold">Back to Globe</button>
+        </div>`;
+      document.getElementById('btn-fb-done').onclick = () => document.getElementById('feedback-modal').classList.add('hidden');
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'Send Feedback';
+      err.textContent = e.message || 'Network error — please try again.';
+      err.classList.remove('hidden');
+    }
+  };
 }
 
 document.addEventListener('visibilitychange', () => {
