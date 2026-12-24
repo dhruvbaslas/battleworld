@@ -262,6 +262,254 @@ body.photo-mode #photo-hint { display: flex; }
   border-color: rgba(56,189,248,0.8); background: rgba(14,165,233,0.14);
   transform: translateY(-1px); box-shadow: 0 6px 20px rgba(14,165,233,0.18);
 }
+
+/* ============================================================================
+   BATTLEWORLD v2 — FLAGSHIP MOBILE-FIRST UI (Google Earth / FR24 Pattern)
+============================================================================ */
+/* Hide legacy cluttered chrome everywhere — replaced by unified flagship shell */
+#top-dock, #quick-chips, #bottom-left-hud, #bottom-right-hud, #era-scrubber-bar {
+  display: none !important;
+}
+
+/* Unified Floating Top Bar */
+#app-topbar {
+  position: fixed; top: calc(var(--safe-top) + 10px); left: calc(var(--safe-left) + 12px); right: calc(var(--safe-right) + 12px);
+  z-index: 40; display: flex; align-items: center; gap: 8px; pointer-events: none;
+}
+#app-search-pill {
+  pointer-events: auto; flex: 1; max-width: 360px; height: 44px;
+  display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 9999px;
+  background: rgba(7, 12, 22, 0.84); backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+  color: #cbd5e1; font-size: 13px; text-align: left; transition: border-color 0.2s var(--spring), background 0.2s;
+}
+#app-search-pill:hover, #app-search-pill:active { border-color: rgba(52,211,153,0.6); background: rgba(10,18,32,0.92); }
+#app-search-pill .sp-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app-desktop-nav {
+  pointer-events: auto; display: none; align-items: center; gap: 4px; padding: 4px;
+  border-radius: 9999px; background: rgba(7, 12, 22, 0.84);
+  backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+  margin: 0 auto;
+}
+.dnav-btn {
+  display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9999px;
+  font-size: 12.5px; font-weight: 600; color: #cbd5e1; border: 1px solid transparent;
+  transition: all 0.18s var(--spring); white-space: nowrap;
+}
+.dnav-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+.dnav-btn.active { color: #ecfdf5; background: rgba(16,185,129,0.24); border-color: rgba(52,211,153,0.6); }
+#app-avatar-btn {
+  pointer-events: auto; width: 44px; height: 44px; border-radius: 9999px; shrink: 0; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700; font-size: 13px; color: #ecfdf5;
+  background: rgba(7, 12, 22, 0.84); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  border: 1.5px solid rgba(52,211,153,0.55); box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+  position: relative;
+}
+#app-avatar-dot {
+  position: absolute; bottom: 2px; right: 2px; width: 10px; height: 10px; border-radius: 9999px;
+  background: #fde047; border: 2px solid #050911;
+}
+
+/* Uniform 3-button Right-Edge Circular FAB Stack */
+#app-right-fabs {
+  position: fixed; right: calc(var(--safe-right) + 12px); top: calc(var(--safe-top) + 68px);
+  z-index: 32; display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+}
+.map-fab {
+  pointer-events: auto; width: 44px; height: 44px; border-radius: 9999px;
+  display: flex; align-items: center; justify-content: center; color: #e2e8f0;
+  background: rgba(7, 12, 22, 0.84); backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+  transition: transform 0.16s var(--spring), border-color 0.18s, background 0.18s;
+}
+.map-fab:hover, .map-fab.active { border-color: rgba(52,211,153,0.65); color: #6ee7b7; background: rgba(16,185,129,0.2); }
+.map-fab:active { transform: scale(0.93); }
+
+/* Mobile-Only 4-Tab Native Bottom Navigation */
+#app-bottom-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 42;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  padding: 6px 8px calc(var(--safe-bottom) + 6px);
+  background: rgba(5, 9, 17, 0.92); backdrop-filter: blur(26px) saturate(160%); -webkit-backdrop-filter: blur(26px) saturate(160%);
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+.bnav-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 48px; border-radius: 14px; color: #94a3b8; font-size: 10.5px; font-weight: 600;
+  transition: color 0.16s, background 0.16s;
+}
+.bnav-btn svg { width: 20px; height: 20px; }
+.bnav-btn.active { color: #34d399; background: rgba(16,185,129,0.12); }
+
+/* Desktop Bottom Status Pill (Incursion + Coords) */
+#app-desktop-status {
+  display: none; position: fixed; left: calc(var(--safe-left) + 14px); right: calc(var(--safe-right) + 14px);
+  bottom: calc(var(--safe-bottom) + 12px); z-index: 26;
+  align-items: center; justify-content: space-between; pointer-events: none;
+}
+#app-desktop-status > * { pointer-events: auto; }
+
+/* Unified Compact Live Incursion Chip (clickable on mobile above bottom nav!) */
+#app-incursion-chip {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--safe-bottom) + 74px); z-index: 30;
+  display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 9999px;
+  background: rgba(24, 9, 16, 0.88); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(244,63,94,0.55); box-shadow: 0 8px 26px rgba(225,29,72,0.28);
+  font-size: 11px; font-weight: 600; color: #ffe4e6; white-space: nowrap; max-width: calc(100vw - 24px);
+}
+#app-incursion-chip .ic-dot { width: 8px; height: 8px; border-radius: 9999px; background: #fb7185; flex-shrink: 0; animation: pulseCrimson 1.6s infinite; }
+
+/* Universal 3-State Bottom Sheet (Mobile) & Side Panel (Desktop) */
+.bw-sheet {
+  position: fixed; z-index: 44; display: flex; flex-direction: column; overflow: hidden;
+  transition: transform 0.34s var(--spring), opacity 0.22s ease, height 0.28s var(--spring);
+  background: rgba(6, 10, 19, 0.94); backdrop-filter: blur(28px) saturate(150%); -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 -10px 44px rgba(0,0,0,0.75);
+}
+.bw-sheet.closed { opacity: 0; pointer-events: none; }
+.bw-sheet.open { opacity: 1; pointer-events: auto; }
+.sheet-handle-bar {
+  display: flex; align-items: center; justify-content: center; padding: 10px 0 6px;
+  cursor: grab; touch-action: none; flex-shrink: 0;
+}
+.sheet-handle-pill { width: 40px; height: 4px; border-radius: 9999px; background: rgba(255,255,255,0.28); }
+
+/* Apply responsive geometry uniformly to ALL drawers/sheets */
+@media (max-width: 767px) {
+  #app-search-pill { max-width: none; }
+  .bw-sheet, .side-drawer, #controls-drawer, #explore-drawer {
+    position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
+    width: 100% !important; max-width: 100% !important;
+    border-radius: 24px 24px 0 0 !important;
+    padding-bottom: calc(var(--safe-bottom) + 68px) !important;
+    max-height: calc(100dvh - var(--safe-top) - 66px) !important;
+    z-index: 41 !important;
+  }
+  .bw-sheet.sheet-half { height: 56dvh; }
+  .bw-sheet.sheet-full { height: calc(100dvh - var(--safe-top) - 66px); }
+  .bw-sheet.closed, .side-drawer.closed { transform: translateY(108%) !important; opacity: 0 !important; pointer-events: none !important; }
+  .bw-sheet.open, .side-drawer.open { transform: translateY(0) !important; opacity: 1 !important; pointer-events: auto !important; }
+  #controls-drawer:not(.hidden), #explore-drawer:not(.hidden) { max-height: 76dvh !important; overflow-y: auto !important; }
+  #voyager-card.compact { max-height: 46dvh !important; }
+  #chronicle-bar, #tour-card, #expedition-card, #radar-bar {
+    bottom: calc(var(--safe-bottom) + 72px) !important; z-index: 41 !important;
+  }
+  /* Hide floating incursion chip & right FABs while a sheet covers the lower screen */
+  body:has(.bw-sheet.open) #app-incursion-chip,
+  body:has(.side-drawer.open) #app-incursion-chip,
+  body:has(#controls-drawer:not(.hidden)) #app-incursion-chip,
+  body:has(#explore-drawer:not(.hidden)) #app-incursion-chip,
+  body:has(#chronicle-bar:not(.hidden)) #app-incursion-chip,
+  body:has(#tour-card:not(.hidden)) #app-incursion-chip,
+  body:has(#expedition-card:not(.hidden)) #app-incursion-chip,
+  body:has(#radar-bar:not(.hidden)) #app-incursion-chip {
+    opacity: 0 !important; pointer-events: none !important;
+  }
+  body:has(#passport-hub.open) #app-right-fabs,
+  body:has(#guide-drawer.open) #app-right-fabs,
+  body:has(#play-hub.open) #app-right-fabs,
+  body:has(#controls-drawer:not(.hidden)) #app-right-fabs,
+  body:has(#explore-drawer:not(.hidden)) #app-right-fabs {
+    opacity: 0 !important; pointer-events: none !important;
+  }
+  #toast { top: calc(var(--safe-top) + 64px) !important; bottom: auto !important; z-index: 95 !important; }
+  #btn-skip-intro { bottom: calc(var(--safe-bottom) + 84px) !important; right: 14px !important; }
+  #btn-exit-flyover { bottom: calc(var(--safe-bottom) + 84px) !important; }
+  #spot-banner, #breach-banner { top: calc(var(--safe-top) + 64px) !important; }
+}
+
+@media (min-width: 768px) {
+  #app-desktop-nav { display: flex; }
+  #app-bottom-nav { display: none; }
+  #app-desktop-status { display: flex; }
+  #app-incursion-chip { bottom: calc(var(--safe-bottom) + 12px); left: auto; right: calc(var(--safe-right) + 14px); transform: none; }
+  #app-topbar { justify-content: space-between; }
+  #app-search-pill { max-width: 280px; }
+  .sheet-handle-bar { display: none; }
+  .bw-sheet, .side-drawer {
+    top: calc(var(--safe-top) + 68px) !important;
+    right: calc(var(--safe-right) + 68px) !important;
+    bottom: calc(var(--safe-bottom) + 56px) !important;
+    left: auto !important;
+    width: 430px !important; max-width: calc(100vw - 90px) !important;
+    border-radius: 22px !important;
+    height: auto !important;
+  }
+  .bw-sheet.closed, .side-drawer.closed { transform: translateX(120%) !important; }
+  .bw-sheet.open, .side-drawer.open { transform: translateX(0) !important; }
+  #controls-drawer {
+    position: fixed !important;
+    top: calc(var(--safe-top) + 68px) !important;
+    right: calc(var(--safe-right) + 68px) !important;
+    bottom: auto !important;
+    max-height: calc(100dvh - 130px) !important;
+    width: 340px !important;
+    z-index: 44 !important;
+  }
+  #explore-drawer {
+    top: calc(var(--safe-top) + 68px) !important;
+    left: calc(var(--safe-left) + 14px) !important;
+    width: 360px !important;
+    z-index: 44 !important;
+  }
+  #voyager-card.compact {
+    top: auto !important;
+    bottom: calc(var(--safe-bottom) + 58px) !important;
+    right: calc(var(--safe-right) + 68px) !important;
+    width: 330px !important;
+    max-height: 390px !important;
+  }
+  body:has(.bw-sheet.open) #app-incursion-chip,
+  body:has(.side-drawer.open) #app-incursion-chip { opacity: 0.9; }
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  #app-right-fabs { top: calc(var(--safe-top) + 60px); gap: 6px; }
+  .map-fab { width: 38px; height: 38px; }
+  #app-bottom-nav { padding: 2px 8px calc(var(--safe-bottom) + 2px); }
+  .bnav-btn { min-height: 38px; flex-direction: row; gap: 5px; font-size: 11px; }
+  .bw-sheet, .side-drawer {
+    left: auto !important; right: 0 !important; top: calc(var(--safe-top) + 54px) !important; bottom: 0 !important;
+    width: min(420px, 56vw) !important; height: auto !important; max-height: none !important;
+    border-radius: 20px 0 0 0 !important;
+  }
+  #app-incursion-chip { display: none; }
+}
+
+/* Unlockable Passport Card Frame Styles */
+.frame-doom-gold { background: linear-gradient(135deg, #fde047, #b45309, #fde68a) !important; }
+.frame-void-violet { background: linear-gradient(135deg, #c084fc, #4c1d95, #38bdf8) !important; }
+.frame-prism { background: linear-gradient(115deg, #fde047, #34d399, #38bdf8, #c084fc, #fb7185, #fde047) !important; background-size: 240% 100%; animation: shimmerBorder 3.6s linear infinite; }
+
+/* Guide Cards & Timeline */
+.guide-card {
+  transition: border-color 0.16s, background 0.16s, transform 0.14s var(--spring);
+}
+.guide-card:hover { border-color: rgba(52,211,153,0.55); background: rgba(16,28,44,0.88); }
+.guide-card:active { transform: scale(0.99); }
+.prereq-step {
+  position: relative; padding-left: 24px;
+}
+.prereq-step::before {
+  content: ''; position: absolute; left: 7px; top: 18px; bottom: -10px; width: 2px; background: rgba(56,189,248,0.3);
+}
+.prereq-step:last-child::before { display: none; }
+.prereq-dot {
+  position: absolute; left: 2px; top: 7px; width: 12px; height: 12px; border-radius: 9999px;
+  border: 2px solid #38bdf8; background: #050911;
+}
+.prereq-dot.done { background: #34d399; border-color: #34d399; }
+.prereq-dot.current { background: #fde047; border-color: #fde047; box-shadow: 0 0 10px rgba(250,204,21,0.7); }
+
+/* Hide photo-mode chrome cleanly */
+body.photo-mode #app-topbar, body.photo-mode #app-right-fabs, body.photo-mode #app-bottom-nav,
+body.photo-mode #app-desktop-status, body.photo-mode #app-incursion-chip {
+  opacity: 0 !important; pointer-events: none !important;
+}
+
   </style>
 </head>
 <body class="select-none">
@@ -320,6 +568,135 @@ body.photo-mode #photo-hint { display: flex; }
       <div class="text-slate-300 font-mono-tech text-[9.5px]">Thor Corps responding from Doomgard toward Deadlands &amp; Perfection</div>
     </div>
     <button id="btn-dismiss-breach" class="text-slate-400 hover:text-white p-1">✕</button>
+  </div>
+
+
+  <!-- =========================================================================
+       FLAGSHIP UNIFIED NAVIGATION SHELL (Mobile & Desktop)
+  ========================================================================== -->
+  <header id="app-topbar" class="hud-chrome" aria-label="Primary app header">
+    <button id="app-search-pill" aria-label="Search realms, movies, and citizens">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <span class="sp-text">Search realms, movies, IDs...</span>
+      <kbd class="hidden md:inline text-[10px] font-mono-tech text-slate-400 px-1.5 py-0.5 rounded bg-white/5 border border-white/10">⌘K</kbd>
+    </button>
+    <nav id="app-desktop-nav" aria-label="Primary views">
+      <button data-appview="globe" class="dnav-btn active">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>
+        <span>Globe</span>
+      </button>
+      <button data-appview="guide" class="dnav-btn">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Guide</span>
+      </button>
+      <button data-appview="play" class="dnav-btn">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>Play</span>
+      </button>
+      <button data-appview="passport" class="dnav-btn">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Passport</span>
+      </button>
+    </nav>
+    <button id="app-avatar-btn" aria-label="Open Passport">
+      <span id="app-avatar-initials">?</span>
+      <span id="app-avatar-dot"></span>
+    </button>
+  </header>
+
+  <!-- Right-edge vertical stack of 3 matching 44x44px circular FABs -->
+  <div id="app-right-fabs" class="hud-chrome" aria-label="Map controls">
+    <button id="fab-layers" class="map-fab" title="Layers & Visual Controls" aria-label="Layers and visual controls">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+    </button>
+    <button id="fab-north" class="map-fab" title="Reset North View" aria-label="Reset camera north">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16 8 14 14 8 16 10 10 16 8"/></svg>
+    </button>
+    <button id="fab-mycity" class="map-fab" title="Find My City on Battleworld" aria-label="Find my city on Battleworld">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+    </button>
+  </div>
+
+  <!-- Live Daily Global Incursion Pill -->
+  <button id="app-incursion-chip" class="hud-chrome" aria-label="Open Daily Global Incursion">
+    <span class="ic-dot"></span>
+    <span id="ic-chip-label">Daily Incursion · Live</span>
+    <span id="ic-chip-pct" class="font-mono-tech text-rose-300 font-bold">0%</span>
+  </button>
+
+  <!-- Desktop Subtle Telemetry Strip -->
+  <div id="app-desktop-status" class="hud-chrome">
+    <div class="ge-glass rounded-full px-3.5 py-1.5 flex items-center gap-2 text-[10.5px] font-mono-tech text-slate-300 tabular-nums">
+      <span id="desk-coords">LAT 0.0°N · LON 0.0°E</span>
+      <span class="text-white/20">|</span>
+      <span id="desk-season" class="text-amber-300">SEASON LIVE</span>
+    </div>
+  </div>
+
+  <!-- Mobile 4-Tab Bottom Navigation -->
+  <nav id="app-bottom-nav" class="hud-chrome" aria-label="Mobile navigation">
+    <button data-appview="globe" class="bnav-btn active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>
+      <span>Globe</span>
+    </button>
+    <button data-appview="guide" class="bnav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Guide</span>
+    </button>
+    <button data-appview="play" class="bnav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span>Play</span>
+    </button>
+    <button data-appview="passport" class="bnav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>Passport</span>
+    </button>
+  </nav>
+
+  <!-- NEW: WATCH & READ ORDER RESOURCE DIRECTORY SHEET (Guide Tab) -->
+  <aside id="guide-drawer" class="bw-sheet sheet-full closed hud-chrome" aria-label="Watch and read order guide">
+    <div class="sheet-handle-bar" data-sheet-handle="guide-drawer"><div class="sheet-handle-pill"></div></div>
+    <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <div class="text-[9.5px] font-mono-tech uppercase tracking-widest text-sky-300 font-bold">Watch &amp; Read Order</div>
+        <h2 id="guide-header-title" class="font-display text-base font-bold text-white truncate">Roadmap to Doomsday &amp; Secret Wars</h2>
+      </div>
+      <button id="btn-guide-close" class="w-9 h-9 rounded-full bg-white/8 hover:bg-white/18 text-slate-200 flex items-center justify-center shrink-0" aria-label="Close guide">✕</button>
+    </div>
+    <div id="guide-track-bar" class="px-4 py-2 border-b border-white/10 flex items-center gap-1.5 shrink-0">
+      <button data-gtrack="fast" class="phub-tab active flex-1 py-1.5 rounded-xl border border-white/10 text-[11px] font-semibold text-slate-200 whitespace-nowrap">Fast Track</button>
+      <button data-gtrack="saga" class="phub-tab flex-1 py-1.5 rounded-xl border border-white/10 text-[11px] font-semibold text-slate-200 whitespace-nowrap">Full Saga</button>
+      <button data-gtrack="comics" class="phub-tab flex-1 py-1.5 rounded-xl border border-white/10 text-[11px] font-semibold text-slate-200 whitespace-nowrap">Comics</button>
+    </div>
+    <div id="guide-progress-wrap" class="px-4 py-2 bg-black/35 border-b border-white/8 shrink-0"></div>
+    <div id="guide-body" class="p-4 overflow-y-auto flex-1 space-y-2.5 text-xs"></div>
+  </aside>
+
+  <!-- NEW: UNIFIED PLAY & LIVE EVENTS HUB (Play Tab) -->
+  <aside id="play-hub" class="bw-sheet sheet-full closed hud-chrome" aria-label="Play and live events hub">
+    <div class="sheet-handle-bar" data-sheet-handle="play-hub"><div class="sheet-handle-pill"></div></div>
+    <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+      <div>
+        <div class="text-[9.5px] font-mono-tech uppercase tracking-widest text-emerald-300 font-bold">Live Season &amp; Challenges</div>
+        <h2 class="font-display text-base font-bold text-white">Play Battleworld</h2>
+      </div>
+      <button id="btn-play-close" class="w-9 h-9 rounded-full bg-white/8 hover:bg-white/18 text-slate-200 flex items-center justify-center shrink-0" aria-label="Close play hub">✕</button>
+    </div>
+    <div id="play-body" class="p-4 overflow-y-auto flex-1 space-y-3 text-xs"></div>
+  </aside>
+
+  <!-- NEW: FRIEND DUEL MODAL (?duel=CODE) -->
+  <div id="duel-modal" class="hidden fixed inset-0 z-[58] flex items-center justify-center p-4 bg-black/82 backdrop-blur-md">
+    <div class="ge-glass rounded-3xl w-full max-w-md overflow-hidden border border-amber-400/45 shadow-2xl">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[9.5px] font-mono-tech uppercase tracking-widest text-amber-300 font-bold">Friend Duel Challenge</div>
+          <h2 id="duel-title" class="font-display text-lg font-bold text-white">Head-to-Head</h2>
+        </div>
+        <button id="btn-close-duel" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center">✕</button>
+      </div>
+      <div id="duel-body" class="p-5 space-y-3 text-xs max-h-[75dvh] overflow-y-auto"></div>
+    </div>
   </div>
 
   <!-- TOP DOCK -->
@@ -592,7 +969,8 @@ body.photo-mode #photo-hint { display: flex; }
   </div>
 
   <!-- UNIFIED PASSPORT HUB (Name#Number ID + Faction Quiz + Supremacy Card + Stamps + Relics + Sources) -->
-  <aside id="passport-hub" class="side-drawer closed hud-chrome ge-glass border border-emerald-400/35 shadow-2xl">
+  <aside id="passport-hub" class="bw-sheet sheet-full side-drawer closed hud-chrome ge-glass border border-emerald-400/35 shadow-2xl">
+    <div class="sheet-handle-bar" data-sheet-handle="passport-hub"><div class="sheet-handle-pill"></div></div>
     <div class="p-3.5 border-b border-white/10 flex items-center justify-between gap-2">
       <div>
         <div id="phub-sub" class="text-[9px] font-mono-tech uppercase tracking-widest text-amber-300">Earth-15513 Registry</div>
@@ -610,7 +988,8 @@ body.photo-mode #photo-hint { display: flex; }
   </aside>
 
   <!-- VOYAGER KNOWLEDGE CARD (Compact Floating Peek by default -> Full Dossier on click!) -->
-  <aside id="voyager-card" class="side-drawer compact closed hud-chrome ge-glass">
+  <aside id="voyager-card" class="bw-sheet sheet-half side-drawer compact closed hud-chrome ge-glass">
+    <div class="sheet-handle-bar" data-sheet-handle="voyager-card"><div class="sheet-handle-pill"></div></div>
     <div class="vcard-hero relative h-44 w-full shrink-0 overflow-hidden bg-slate-950 transition-all">
       <canvas id="card-hero-canvas" width="800" height="384" class="absolute inset-0 w-full h-full object-cover"></canvas>
       <img id="card-hero-photo" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-500" />
@@ -3351,6 +3730,7 @@ function openDecodeModal(egg) {
   sl.oninput = () => { check(); if (SFX.enabled) SFX.tone(300 + Number(sl.value)*4, 0, 0.04, 'sine', 0.015); };
   btn.onclick = () => {
     const res = Registry.claimArtifact(egg);
+    if (res.ok && typeof contributeWar==='function') contributeWar(40, egg.domain);
     modal.classList.add('hidden');
     buildEasterEggRelics(); updateNavStatus(); SFX.playChord();
     showToast(res.isNew ? `★ ${egg.name} Added to Passport (+${res.xp} XP)` : `${egg.name} already decoded!`, res.isNew);
@@ -3669,12 +4049,16 @@ function applyTheme(tIdx) {
 function closeAllDrawers() {
   document.getElementById('passport-hub').classList.replace('open','closed');
   document.getElementById('voyager-card').classList.replace('open','closed');
+  document.getElementById('guide-drawer')?.classList.replace('open','closed');
+  document.getElementById('play-hub')?.classList.replace('open','closed');
   document.getElementById('controls-drawer').classList.add('hidden');
   document.getElementById('explore-drawer').classList.add('hidden');
   document.getElementById('expedition-card').classList.add('hidden');
+  document.getElementById('fab-layers')?.classList.remove('active');
 }
 function updateNavStatus() {
   const st=Registry.state, lbl=document.getElementById('nav-passport-label'), xpEl=document.getElementById('nav-passport-xp'), dot=document.getElementById('nav-passport-dot');
+  if (typeof updateAvatarUI === "function") updateAvatarUI();
   if (st.onboarded) {
     const fac=FACTION_BY_ID.get(st.confirmedFaction);
     if (lbl) lbl.textContent='Passport';
@@ -3895,7 +4279,7 @@ function renderPassportHub() {
       { name:'Mystery Solver', icon:'🧩', desc:'Daily Mystery' }
     ];
     body.innerHTML = `
-      <div class="p-[1.5px] rounded-2xl ${tier.css}" style="${tier.css?'':'background:linear-gradient(135deg,'+tier.border+','+fac.color+'66)'}">
+      <div class="p-[2px] rounded-2xl ${(CARD_FRAMES.find(f=>f.id===(st.cardFrame||'standard')&&f.unlocked())?.cls)||tier.css}" style="${(CARD_FRAMES.find(f=>f.id===(st.cardFrame||'standard')&&f.unlocked())?.cls||tier.css)?'':'background:linear-gradient(135deg,'+tier.border+','+fac.color+'66)'}">
         <div class="rounded-[14.5px] p-3.5 space-y-3" style="background:radial-gradient(circle at 18% 0%,${fac.color}28 0%,#060b14 62%)">
           <div class="flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -3921,6 +4305,7 @@ function renderPassportHub() {
             <div class="bg-black/45 border border-white/8 rounded-xl p-2"><div class="text-[8px] font-mono-tech text-slate-400 uppercase">Stamps</div><div class="font-mono-tech font-bold text-sky-300 text-xs">${st.passportStamps.length}/44</div></div>
             <div class="bg-black/45 border border-white/8 rounded-xl p-2"><div class="text-[8px] font-mono-tech text-slate-400 uppercase">Streak</div><div class="font-mono-tech font-bold text-amber-300 text-xs">${st.streak}d</div></div>
           </div>
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-1">${CARD_FRAMES.map(fr=>{ const ok=fr.unlocked(), sel=(st.cardFrame||"standard")===fr.id; return `<button data-setframe="${fr.id}" ${ok?"":"disabled"} class="px-2 py-1 rounded-lg text-[9px] font-mono-tech whitespace-nowrap border ${sel?"bg-emerald-500/25 border-emerald-400 text-emerald-100 font-bold":(ok?"bg-black/40 border-white/15 text-slate-300":"bg-black/25 border-white/5 text-slate-600")}" title="${fr.req}">${ok?"":"🔒 "}${fr.label}</button>`; }).join("")}</div>
           ${pShowEdit ? `
             <div class="pt-2.5 border-t border-white/10 space-y-2">
               <div class="flex gap-1.5"><input id="edit-dname" value="${escapeHTML(st.displayName)}" class="flex-1 min-w-0 bg-black/55 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white" /><button id="btn-save-dname" class="px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10.5px] font-semibold">Save</button></div>
@@ -3963,6 +4348,7 @@ function renderPassportHub() {
       </div>
       <div class="text-[9px] text-slate-400 text-center">${Registry.getSyncStatus()==='synced'?'☁ Synced globally with Cloudflare D1 · Protected by PIN':(Registry.getSyncStatus()==='syncing'?'☁ Syncing to cloud...':(Registry.getToken()?'☁ Offline cache — will sync when online':'Saved locally in this browser'))} · Unofficial fan project</div>`;
     renderSupremacyCard(document.getElementById('phub-card-canvas'), pCardFmt);
+    body.querySelectorAll('[data-setframe]').forEach(b=>b.onclick=()=>{Registry.state.cardFrame=b.dataset.setframe;Registry.save();renderPassportHub();showToast('Card frame updated!');});
     document.getElementById('btn-toggle-edit-id').onclick = () => { pShowEdit=!pShowEdit; renderPassportHub(); };
     if (pShowEdit) {
       document.getElementById('btn-save-dname').onclick = () => { st.displayName=(document.getElementById('edit-dname').value||'').trim().slice(0,24)||'Explorer'; Registry.save(); showToast('Saved.'); renderPassportHub(); };
@@ -4646,9 +5032,10 @@ function renderCmdResults(q) {
     {label:'Toggle Shield Breach',tag:'FX',run:()=>toggleShieldBreach()},
     {label:'Toggle Subterranean Cutaway',tag:'FX',run:()=>setSubterranean(!showSubterranean)}
   ];
-  const doms=DOMAINS.filter(d=>!qu||d.name.toLowerCase().includes(qu)||d.biome.toLowerCase().includes(qu)).slice(0,8).map(d=>({label:`#${d.num} ${d.name}`,tag:d.biome.toUpperCase(),run:()=>selectDomain(d,true)}));
+  const doms=DOMAINS.filter(d=>!qu||d.name.toLowerCase().includes(qu)||d.biome.toLowerCase().includes(qu)).slice(0,6).map(d=>({label:`#${d.num} ${d.name}`,tag:d.biome.toUpperCase(),run:()=>selectDomain(d,true)}));
+  const guides=qu?GUIDE_ITEMS.filter(g=>g.title.toLowerCase().includes(qu)||g.phase.toLowerCase().includes(qu)||g.type.toLowerCase().includes(qu)).slice(0,6).map(g=>({label:`${g.title} (${g.year})`,tag:g.type.toUpperCase()+' GUIDE',run:()=>{gSelectedId=g.id;gShowSpoiler=false;setAppView('guide');}})):[];
   const cits=qu?Registry.searchCitizens(qu).slice(0,5).map(c=>({label:c.display,tag:DOMAIN_BY_ID.get(c.domainId)?.name||'',run:()=>selectDomain(DOMAIN_BY_ID.get(c.domainId),true)})):[];
-  const all=[...actions.filter(a=>!qu||a.label.toLowerCase().includes(qu)),...doms,...cits];
+  const all=[...guides,...doms,...cits,...actions.filter(a=>!qu||a.label.toLowerCase().includes(qu))];
   out.innerHTML=all.map((it,i)=>`<button data-ci="${i}" class="w-full text-left px-4 py-2 hover:bg-white/10 flex justify-between items-center text-xs"><span class="text-white">${escapeHTML(it.label)}</span><span class="font-mono-tech text-[9.5px] text-emerald-300">${escapeHTML(it.tag)}</span></button>`).join('');
   out.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{closeCmdPalette();all[i].run();});
 }
@@ -4698,7 +5085,7 @@ function bindUI() {
   document.getElementById('btn-quiz-timer-toggle').onclick=e=>{qTimerEnabled=!qTimerEnabled;e.currentTarget.textContent=`Timer: ${qTimerEnabled?'15s':'OFF'}`;renderQuizBody();};
   document.getElementById('btn-spot-cancel').onclick=()=>{spotModeActive=false;document.getElementById('spot-banner').classList.add('hidden');openQuizModal(qTrack);};
   document.getElementById('nav-passport').onclick=()=>openPassportHub('card');
-  document.getElementById('btn-phub-close').onclick=()=>document.getElementById('passport-hub').classList.replace('open','closed');
+  document.getElementById('btn-phub-close').onclick=()=>{document.getElementById('passport-hub').classList.replace('open','closed');if(typeof setAppView==='function')setAppView('globe');};
   document.querySelectorAll('[data-ptab]').forEach(b=>b.onclick=()=>{pTab=b.dataset.ptab;renderPassportHub();});
   document.getElementById('btn-census-to-passport').onclick=()=>{document.getElementById('census-modal').classList.add('hidden');openPassportHub('card');};
   document.getElementById('btn-radar-toggle').onclick=()=>{radarActive=!radarActive;document.getElementById('radar-bar').classList.toggle('hidden',!radarActive);if(radarActive){const list=getAllActiveArtifacts(), i=list.findIndex(e=>e.isDaily?!Registry.state.dailyAnomalies.includes(e.id):!Registry.state.relics.includes(e.id));radarTargetIdx=i>=0?i:0;updateRadarUI();}};
@@ -4737,7 +5124,7 @@ function bindUI() {
   document.getElementById('btn-exit-flyover').onclick=stopFlyover;
   document.getElementById('btn-dismiss-breach').onclick=()=>toggleShieldBreach(false);
   document.getElementById('btn-toggle-read').onclick=()=>{if(!selectedDomain)return;Registry.toggleRead(selectedDomain.id);updateCardButtons(selectedDomain);SFX.playSelect();};
-  document.getElementById('btn-stamp-passport').onclick=()=>{if(!selectedDomain)return;const n=Registry.stampDomain(selectedDomain.id);updateCardButtons(selectedDomain);updateNavStatus();SFX.playChord();showToast(`★ Stamped: ${selectedDomain.name} (${n}/44)`,true);};
+  document.getElementById('btn-stamp-passport').onclick=()=>{if(!selectedDomain)return;const n=Registry.stampDomain(selectedDomain.id);if(typeof contributeWar==='function')contributeWar(15,selectedDomain.id);updateCardButtons(selectedDomain);updateNavStatus();SFX.playChord();showToast(`★ Stamped: ${selectedDomain.name} (${n}/44)`,true);};
   document.getElementById('relief-slider').oninput=e=>{reliefScale=Number(e.target.value);document.getElementById('relief-val').textContent=`${reliefScale.toFixed(1)}×`;terrainUniforms.uReliefScale.value=reliefScale;updatePinVisuals();};
   document.getElementById('cloud-slider').oninput=e=>{cloudCover=Number(e.target.value);document.getElementById('cloud-val').textContent=`${Math.round(cloudCover*100)}%`;terrainUniforms.uCloudCover.value=cloudUniforms.uCloudCover.value=cloudCover;};
   document.getElementById('sun-slider').oninput=e=>{sunAngleDeg=Number(e.target.value);updateSun();};
@@ -4812,6 +5199,696 @@ function dismissLoading(runIntro=true) {
   ov.dataset.done='1'; ov.style.opacity='0';
   setTimeout(()=>{ov.remove(); if(runIntro){const hasDL=/[?&](domain|citizen|view)=/.test(location.search); if(hasDL)applyDeepLinks(); else if(renderer&&incursionGroup)startIncursion();}},340);
 }
+
+/* ============================================================================
+   BATTLEWORLD v2 — GUIDE DIRECTORY, LIVE WAR, INCURSION, DUELS & SHEET UX
+============================================================================ */
+const GUIDE_ITEMS = [
+  // --- INFINITY SAGA FOUNDATIONS (so clicking Endgame shows FULL prerequisite chain!) ---
+  { id:'iron-man-1', title:'Iron Man', year:2008, type:'Movie', tracks:['saga'], phase:'Phase 1', prereqs:[], leadsTo:['avengers-1','civil-war'], realms:['technopolis'],
+    summary:'Tony Stark builds the first Arc Reactor armor — the spark that launches the entire MCU and mirrors Battleworld’s Technopolis.',
+    spoiler:'Howard Stark’s legacy and Tony’s armor obsession directly seed the Stark vs. Rogers ideological split.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/iron-man'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Iron_Man_(film)'}] },
+  { id:'avengers-1', title:'The Avengers', year:2012, type:'Movie', tracks:['saga'], phase:'Phase 1', prereqs:['iron-man-1'], leadsTo:['winter-soldier','age-of-ultron','loki-1'], realms:['manhattan','the-shield'],
+    summary:'Earth’s Mightiest Heroes unite to stop Loki’s Chitauri invasion in New York — introducing the Space Stone (Tesseract).',
+    spoiler:'Loki stealing the Tesseract during Endgame’s time heist directly spawns the entire Loki series and TVA plot.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/the-avengers'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/The_Avengers'}] },
+  { id:'winter-soldier', title:'Captain America: The Winter Soldier', year:2014, type:'Movie', tracks:['saga'], phase:'Phase 2', prereqs:['avengers-1'], leadsTo:['civil-war','brave-new-world','thunderbolts'], realms:['hydra-empire','the-shield'],
+    summary:'Steve Rogers uncovers Hydra secretly growing inside S.H.I.E.L.D. — shaping Battleworld’s Hydra Empire & Shield factions.',
+    spoiler:'S.H.I.E.L.D.’s collapse leaves the Avengers without institutional oversight, leading directly into Civil War.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/captain-america-the-winter-soldier'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Captain_America:_The_Winter_Soldier'}] },
+  { id:'gotg-1', title:'Guardians of the Galaxy', year:2014, type:'Movie', tracks:['saga'], phase:'Phase 2', prereqs:[], leadsTo:['infinity-war'], realms:['new-xandar','the-void'],
+    summary:'A cosmic crew protects the Power Stone and Xandar — establishing the wider galaxy ahead of Thanos.',
+    spoiler:'Gamora’s tie to Thanos becomes the emotional hinge of the Soul Stone sacrifice in Infinity War.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/guardians-of-the-galaxy'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Guardians_of_the_Galaxy'}] },
+  { id:'age-of-ultron', title:'Avengers: Age of Ultron', year:2015, type:'Movie', tracks:['saga'], phase:'Phase 2', prereqs:['iron-man-1','avengers-1'], leadsTo:['civil-war','infinity-war'], realms:['perfection','wastelands'],
+    summary:'Tony & Bruce create Ultron, introducing Wanda Maximoff (Scarlet Witch) and Vision.',
+    spoiler:'Sokovia’s destruction directly triggers the Sokovia Accords in Civil War — splitting the Avengers before Thanos arrives.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/avengers-age-of-ultron'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Avengers:_Age_of_Ultron'}] },
+  { id:'civil-war', title:'Captain America: Civil War', year:2016, type:'Movie', tracks:['saga'], phase:'Phase 3', prereqs:['winter-soldier','age-of-ultron'], leadsTo:['infinity-war','brave-new-world','thunderbolts'], realms:['warzone','manhattan'],
+    summary:'Iron Man and Captain America clash over government control of heroes — directly inspiring Battleworld’s Warzone domain.',
+    spoiler:'The Avengers enter Infinity War fractured and scattered, making Thanos’s victory possible.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/captain-america-civil-war'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Captain_America:_Civil_War'}] },
+  { id:'doctor-strange-1', title:'Doctor Strange', year:2016, type:'Movie', tracks:['saga'], phase:'Phase 3', prereqs:[], leadsTo:['infinity-war','no-way-home','ds-mom'], realms:['eye-of-agamotto','kun-lun'],
+    summary:'Stephen Strange learns mystic arts, protects the Time Stone, and discovers alternate dimensions.',
+    spoiler:'Strange glimpses 14,000,605 futures in Infinity War and later meets Clea — setting up Incursions in Multiverse of Madness.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/doctor-strange'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Doctor_Strange_(film)'}] },
+  { id:'thor-ragnarok', title:'Thor: Ragnarok', year:2017, type:'Movie', tracks:['saga'], phase:'Phase 3', prereqs:['age-of-ultron'], leadsTo:['infinity-war'], realms:['greenland','doomgard'],
+    summary:'Asgard falls while Thor and Hulk survive Gladiator Sakaar — leading directly into the opening scene of Infinity War.',
+    spoiler:'Thanos intercepts the Asgardian refugee ship right in Ragnarok’s mid-credits scene.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/thor-ragnarok'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Thor:_Ragnarok'}] },
+  { id:'infinity-war', title:'Avengers: Infinity War', year:2018, type:'Movie', tracks:['saga'], phase:'Phase 3', prereqs:['civil-war','gotg-1','doctor-strange-1','thor-ragnarok'], leadsTo:['endgame'], realms:['new-xandar','helios','manhattan'],
+    summary:'Thanos hunts all six Infinity Stones across Earth and space in an all-out war.',
+    spoiler:'The Snap erases half of all life across the universe, driving the 5-year jump and time heist in Endgame.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/avengers-infinity-war'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Avengers:_Infinity_War'}] },
+  { id:'ant-man-wasp', title:'Ant-Man and the Wasp', year:2018, type:'Movie', tracks:['saga'], phase:'Phase 3', prereqs:['civil-war'], leadsTo:['endgame','quantumania'], realms:['technopolis','chronopolis'],
+    summary:'Explores the Quantum Realm — the exact physics mechanism that unlocks time travel and Kang’s later realm.',
+    spoiler:'Scott Lang is trapped in the Quantum Realm when the Snap hits, discovering how to traverse time in Endgame.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/ant-man-and-the-wasp'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Ant-Man_and_the_Wasp'}] },
+  { id:'endgame', title:'Avengers: Endgame', year:2019, type:'Movie', tracks:['fast','saga'], phase:'Phase 3', prereqs:['infinity-war','ant-man-wasp'], leadsTo:['loki-1','wandavision','no-way-home','ds-mom'], realms:['manhattan','the-city','doomstadt'],
+    summary:'The grand finale of the Infinity Saga — and the exact point where branching timelines crack open the Multiverse.',
+    spoiler:'Tony’s sacrifice saves Earth-616, while the 2012 Time Heist variant Loki escapes with the Tesseract, launching Phase 4.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/avengers-endgame'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Avengers:_Endgame'}] },
+
+  // --- MULTIVERSE SAGA & FAST TRACK TO DOOMSDAY / SECRET WARS ---
+  { id:'wandavision', title:'WandaVision', year:2021, type:'Series', tracks:['saga'], phase:'Phase 4', prereqs:['endgame'], leadsTo:['ds-mom','the-marvels'], realms:['monarchy-of-m','westchester'],
+    summary:'Wanda Maximoff creates a reality-warping Hex around Westview — introducing Monica Rambeau and the Scarlet Witch mythos.',
+    spoiler:'Wanda acquires the Darkhold, setting up her terrifying multiverse chase in Doctor Strange: Multiverse of Madness.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/tv-shows/wandavision/1'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/WandaVision'}] },
+  { id:'loki-1', title:'Loki — Season 1', year:2021, type:'Series', tracks:['fast','saga'], phase:'Phase 4', prereqs:['avengers-1','endgame'], leadsTo:['loki-2','quantumania','deadpool-wolverine'], realms:['the-void','chronopolis'],
+    summary:'MANDATORY CORE: Introduces the TVA, Variants, Alioth, The Void, and the Sacred Timeline.',
+    spoiler:'Killing He Who Remains shatters the Sacred Timeline into infinite branches — literally enabling the Multiverse Saga.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/tv-shows/loki/1'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Loki_(TV_series)'}] },
+  { id:'no-way-home', title:'Spider-Man: No Way Home', year:2021, type:'Movie', tracks:['fast','saga'], phase:'Phase 4', prereqs:['doctor-strange-1','endgame'], leadsTo:['ds-mom'], realms:['spider-island','manhattan'],
+    summary:'A broken spell pulls alternate Spider-Men and villains across realities — showing the razor-thin edge of universe collapse.',
+    spoiler:'Strange nearly loses containment of the multiverse rift until Peter erases himself from everyone’s memory.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/spider-man-no-way-home'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Spider-Man:_No_Way_Home'}] },
+  { id:'ds-mom', title:'Doctor Strange in the Multiverse of Madness', year:2022, type:'Movie', tracks:['fast','saga'], phase:'Phase 4', prereqs:['wandavision','no-way-home','loki-1'], leadsTo:['avengers-doomsday','avengers-secret-wars'], realms:['eye-of-agamotto','monarchy-of-m','doomstadt'],
+    summary:'MANDATORY CORE: Explicitly introduces INCURSIONS — when two universes collide and destroy one or both.',
+    spoiler:'Earth-838’s Illuminati (including Reed Richards!) warn Strange about incursions, and Clea recruits him to fix one.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/doctor-strange-in-the-multiverse-of-madness'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Doctor_Strange_in_the_Multiverse_of_Madness'}] },
+  { id:'wakanda-forever', title:'Black Panther: Wakanda Forever', year:2022, type:'Movie', tracks:['saga'], phase:'Phase 4', prereqs:['endgame'], leadsTo:['brave-new-world','avengers-doomsday'], realms:['helios','savage-land'],
+    summary:'Wakanda navigates a new global balance of power and clashes with Talokan (Namor) — positioning key leaders for Doomsday.',
+    spoiler:'Global nations scramble for vibranium, shifting alliances ahead of the Avengers’ return.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/black-panther-wakanda-forever'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Black_Panther:_Wakanda_Forever'}] },
+  { id:'quantumania', title:'Ant-Man and the Wasp: Quantumania', year:2023, type:'Movie', tracks:['saga'], phase:'Phase 5', prereqs:['ant-man-wasp','loki-1'], leadsTo:['loki-2'], realms:['chronopolis'],
+    summary:'Scott and Cassie dive deep into the Quantum Realm, encountering Kang the Conqueror’s empire — inspiration for Chronopolis.',
+    spoiler:'The mid-credits scene reveals the Council of Kangs watching colliding universes.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/ant-man-and-the-wasp-quantumania'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Ant-Man_and_the_Wasp:_Quantumania'}] },
+  { id:'loki-2', title:'Loki — Season 2', year:2023, type:'Series', tracks:['fast','saga'], phase:'Phase 5', prereqs:['loki-1','quantumania'], leadsTo:['deadpool-wolverine','avengers-doomsday','avengers-secret-wars'], realms:['the-void','doomstadt','chronopolis'],
+    summary:'MANDATORY CORE: Resolves the Temporal Loom crisis and establishes how all branching timelines survive.',
+    spoiler:'Loki becomes the God of Stories, physically holding the Yggdrasil Multiverse Tree together.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/tv-shows/loki/2'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Loki_(season_2)'}] },
+  { id:'the-marvels', title:'The Marvels', year:2023, type:'Movie', tracks:['fast','saga'], phase:'Phase 5', prereqs:['wandavision','endgame'], leadsTo:['avengers-doomsday'], realms:['hala-field','sentinel-territories'],
+    summary:'Quantum Bands tear a physical rift straight through space-time between two universes.',
+    spoiler:'Monica Rambeau seals the rift from the other side — waking up in a legacy X-Men universe with Beast.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/the-marvels'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/The_Marvels'}] },
+  { id:'deadpool-wolverine', title:'Deadpool & Wolverine', year:2024, type:'Movie', tracks:['fast','saga'], phase:'Phase 5', prereqs:['loki-1','loki-2'], leadsTo:['avengers-doomsday','avengers-secret-wars'], realms:['the-void','deadlands','wastelands'],
+    summary:'MANDATORY BRIDGE: Links Fox’s X-Men legacy universe, Anchor Beings, and The Void directly to the MCU.',
+    spoiler:'Cassandra Nova’s Void wasteland directly mirrors Battleworld’s exile borderlands.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/deadpool-and-wolverine'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Deadpool_%26_Wolverine'}] },
+  { id:'brave-new-world', title:'Captain America: Brave New World', year:2025, type:'Movie', tracks:['saga'], phase:'Phase 5', prereqs:['winter-soldier','civil-war','wakanda-forever'], leadsTo:['thunderbolts','avengers-doomsday'], realms:['warzone','savage-land'],
+    summary:'Sam Wilson steps up globally as Captain America amidst rising adamantium tensions and a new world order.',
+    spoiler:'Rebuilding the Avengers becomes Sam’s urgent mandate right before Doomsday.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/captain-america-brave-new-world'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Captain_America:_Brave_New_World'}] },
+  { id:'thunderbolts', title:'Thunderbolts*', year:2025, type:'Movie', tracks:['fast','saga'], phase:'Phase 5', prereqs:['winter-soldier','brave-new-world'], leadsTo:['fantastic-four','avengers-doomsday'], realms:['warzone','the-city'],
+    summary:'A misfits strike team is forged into a new official squad right as Earth faces a multiverse-scale threat.',
+    spoiler:'Sets up key team dynamics heading directly into the Fantastic Four’s arrival and Doomsday.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/thunderbolts'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Thunderbolts*'}] },
+  { id:'fantastic-four', title:'The Fantastic Four: First Steps', year:2025, type:'Movie', tracks:['fast','saga'], phase:'Phase 6', prereqs:['thunderbolts','ds-mom'], leadsTo:['avengers-doomsday','avengers-secret-wars'], realms:['doomstadt','technopolis','regency'],
+    summary:'MANDATORY CORE: Introduces Reed, Sue, Johnny & Ben in a retro-futuristic alternate universe — setting the stage for Doctor Doom.',
+    spoiler:'Bridges the Fantastic Four directly into Earth-616’s coming collision in Avengers: Doomsday.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/the-fantastic-four-first-steps'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/The_Fantastic_Four:_First_Steps'}] },
+  { id:'avengers-doomsday', title:'Avengers: Doomsday', year:2026, type:'Movie', tracks:['fast','saga'], phase:'Phase 6', prereqs:['endgame','loki-2','ds-mom','the-marvels','deadpool-wolverine','fantastic-four'], leadsTo:['avengers-secret-wars'], realms:['doomstadt','higher-avalon','manhattan'],
+    summary:'THE COLLISION: Doctor Doom enters the Multiverse Saga as surviving universes collide toward Battleworld.',
+    spoiler:'Leads directly into the grand finale — Avengers: Secret Wars.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/avengers-doomsday'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Avengers:_Doomsday'}] },
+  { id:'avengers-secret-wars', title:'Avengers: Secret Wars', year:2027, type:'Movie', tracks:['fast','saga'], phase:'Phase 6', prereqs:['avengers-doomsday','loki-2','deadpool-wolverine','fantastic-four'], leadsTo:['c-sw-2015'], realms:['doomstadt','the-shield','manhattan','the-void'],
+    summary:'THE FINALE: Surviving fragments of the Multiverse collapse into Battleworld — Earth-15513.',
+    spoiler:'Culminates 20 years of MCU & legacy Marvel cinema.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/movies/avengers-secret-wars'},{label:'Wiki',url:'https://marvelcinematicuniverse.fandom.com/wiki/Avengers:_Secret_Wars'}] },
+
+  // --- COMICS ROAD TO BATTLEWORLD ---
+  { id:'c-ff-5', title:'Fantastic Four #5–6', year:1961, type:'Comic', tracks:['comics'], phase:'Origin', prereqs:[], leadsTo:['c-books-of-doom','c-triumph'], realms:['doomstadt'],
+    summary:'The debut of Doctor Victor von Doom — the brilliant rival of Reed Richards who would one day remake reality.',
+    spoiler:'Introduces Doom’s armor, Latveria, and the time platform.',
+    links:[{label:'Marvel Unlimited',url:'https://www.marvel.com/comics/issue/12904/fantastic_four_1961_5'},{label:'Wiki',url:'https://marvel.fandom.com/wiki/Fantastic_Four_Vol_1_5'}] },
+  { id:'c-sw-1984', title:'Marvel Super Heroes Secret Wars #1–12', year:1984, type:'Comic', tracks:['comics','fast'], phase:'Classic', prereqs:['c-ff-5'], leadsTo:['c-hickman-av','c-sw-2015'], realms:['beyonder-1984','manhattan'],
+    summary:'The original Battleworld: The Beyonder snatches heroes and villains to fight on a stitched alien planet.',
+    spoiler:'Doom steals the Beyonder’s power — foreshadowing his godhood in 2015.',
+    links:[{label:'Marvel Unlimited',url:'https://www.marvel.com/comics/series/2063/secret_wars_1984_-_1985'},{label:'Wiki',url:'https://marvel.fandom.com/wiki/Battleworld_(Beyonder)'}] },
+  { id:'c-triumph', title:'Doctor Strange & Doctor Doom: Triumph and Torment', year:1989, type:'Comic', tracks:['comics'], phase:'Origin', prereqs:['c-ff-5'], leadsTo:['c-books-of-doom','c-sw-2015'], realms:['doomstadt','eye-of-agamotto'],
+    summary:'The defining bond between Doctor Doom and Doctor Strange — explaining why Sheriff Strange sits beside God Emperor Doom.',
+    spoiler:'Doom’s ruthless intelligence and mystic mastery rival the Sorcerer Supreme himself.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/comics'},{label:'Wiki',url:'https://marvel.fandom.com/wiki/Doctor_Strange_%26_Doctor_Doom:_Triumph_and_Torment_Vol_1_1'}] },
+  { id:'c-books-of-doom', title:'Books of Doom #1–6', year:2005, type:'Comic', tracks:['comics'], phase:'Origin', prereqs:['c-ff-5'], leadsTo:['c-hickman-ff','c-sw-2015'], realms:['doomstadt'],
+    summary:'The definitive modern origin of Victor von Doom’s childhood, scar, and conquest of Latveria.',
+    spoiler:'Essential character study explaining Doom’s absolute conviction that only he can save existence.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/comics/series/1006/books_of_doom_2005_-_2006'},{label:'Wiki',url:'https://marvel.fandom.com/wiki/Books_of_Doom_Vol_1_1'}] },
+  { id:'c-hickman-ff', title:'Hickman’s Fantastic Four & FF', year:2009, type:'Comic', tracks:['comics'], phase:'Hickman Era', prereqs:['c-books-of-doom'], leadsTo:['c-hickman-av'], realms:['doomstadt','regency'],
+    summary:'Jonathan Hickman lays the philosophical foundation of Reed Richards, the Council of Reeds, and Future Foundation.',
+    spoiler:'Introduces Franklin & Valeria Richards’ cosmic stakes and Doom’s hidden empathy.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/comics/creators/11743/jonathan_hickman'},{label:'Wiki',url:'https://marvel.fandom.com/wiki/Fantastic_Four_Vol_1_570'}] },
+  { id:'c-hickman-av', title:'Avengers & New Avengers (Incursions)', year:2012, type:'Comic', tracks:['comics','fast'], phase:'Hickman Era', prereqs:['c-hickman-ff'], leadsTo:['c-time-runs-out'], realms:['eye-of-agamotto','doomstadt','the-shield'],
+    summary:'MANDATORY COMIC: Two Earths collide in the sky — the Illuminati have 8 hours to destroy one Earth or both die.',
+    spoiler:'Doctor Strange, Reed, Tony, Black Panther & Namor face impossible moral compromises.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/comics/series/16452/avengers_2012_-_2015'},{label:'Wiki',url:'https://marvel.fandom.com/wiki/Incursion'}] },
+  { id:'c-time-runs-out', title:'Avengers: Time Runs Out', year:2014, type:'Comic', tracks:['comics'], phase:'Hickman Era', prereqs:['c-hickman-av'], leadsTo:['c-sw-2015'], realms:['the-void','doomstadt'],
+    summary:'The final countdown before Earth-616 and Earth-1610 collide while Doctor Doom confronts the Beyonders directly.',
+    spoiler:'Doom uses Molecule Man as a cosmic bomb to steal the Beyonders’ omnipotence.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/comics/events/323/secret_wars'},{label:'Wiki',url:'https://marvel.fandom.com/wiki/Time_Runs_Out'}] },
+  { id:'c-sw-2015', title:'Secret Wars #1–9 (2015)', year:2015, type:'Comic', tracks:['comics','fast'], phase:'Battleworld', prereqs:['c-time-runs-out','c-sw-1984'], leadsTo:['c-tie-thors','c-tie-siege'], realms:['doomstadt','doomgard','the-shield','manhattan'],
+    summary:'THE BLUEPRINT: 41 surviving realities stitched into Battleworld under God Emperor Doom and Sheriff Strange.',
+    spoiler:'Reed Richards confronts Doom inside Molecule Man’s chamber to rebuild the Prime Multiverse.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/comics/series/19648/secret_wars_2015'},{label:'Wiki',url:'https://marvel.fandom.com/wiki/Battleworld_(Latverion)'}] },
+  { id:'c-tie-thors', title:'Thors #1–4 (Secret Wars Tie-In)', year:2015, type:'Comic', tracks:['comics'], phase:'Tie-Ins', prereqs:['c-sw-2015'], leadsTo:[], realms:['doomgard','manhattan'],
+    summary:'A noir murder mystery starring Battleworld’s multiverse police force — the Thor Corps out of Doomgard.',
+    spoiler:'Every dead Jane Foster victim points toward an unravelling truth about God Emperor Doom.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/comics/series/19874/thors_2015'},{label:'Wiki',url:'https://marvel.fandom.com/wiki/Thor_Corps_(Battleworld)'}] },
+  { id:'c-tie-siege', title:'Siege #1–4 (The Shield)', year:2015, type:'Comic', tracks:['comics'], phase:'Tie-Ins', prereqs:['c-sw-2015'], leadsTo:[], realms:['the-shield','deadlands','perfection'],
+    summary:'Abigail Brand’s garrison defends the 32°S Shield Wall against Annihilation waves, Zombies, and Ultron hordes.',
+    spoiler:'Explores why the Deadlands, Perfection & New Xandar were exiled beyond the Shield.',
+    links:[{label:'Marvel.com',url:'https://www.marvel.com/comics/series/19655/siege_2015'},{label:'Wiki',url:'https://marvel.fandom.com/wiki/Siege_Vol_2_1'}] },
+];
+const GUIDE_BY_ID = new Map(GUIDE_ITEMS.map(x => [x.id, x]));
+
+// Expand Passport Card Frames
+const CARD_FRAMES = [
+  { id:'standard', label:'Standard', req:'Unlocked', unlocked:()=>true, cls:'' },
+  { id:'doom-gold', label:'Doom Gold', req:'3d Streak or 500 XP', unlocked:()=>Registry.state.streak>=3||Registry.state.xp>=500, cls:'frame-doom-gold' },
+  { id:'void-violet', label:'Void Violet', req:'7d Streak or 1000 XP', unlocked:()=>Registry.state.streak>=7||Registry.state.xp>=1000, cls:'frame-void-violet' },
+  { id:'prism', label:'Multiverse Prism', req:'2000 XP or 5 Relics', unlocked:()=>Registry.state.xp>=2000||Registry.state.relics.length>=5, cls:'frame-prism' },
+];
+
+// Live backend state caches
+let liveWarData = null;
+let liveIncursionData = null;
+let gTrack = 'fast', gSelectedId = null, gShowSpoiler = false;
+let currentAppView = 'globe';
+let homeBeaconGroup = null, incursionRingGroup = null;
+
+async function fetchLiveWar() {
+  try {
+    const r = await fetch('/api/war');
+    const j = await r.json();
+    if (j.ok) {
+      liveWarData = j;
+      const ds = document.getElementById('desk-season');
+      if (ds) {
+        const hrs = Math.max(0, Math.floor((j.endsAt - Date.now()) / 3600000));
+        const days = Math.floor(hrs / 24);
+        const top = j.standings?.[0];
+        const tf = top ? FACTION_BY_ID.get(top.factionId) : null;
+        ds.textContent = `${j.seasonKey} · ${tf?tf.short+' Leads':'War Live'} · ${days}d ${hrs%24}h left`;
+      }
+    }
+  } catch (e) {}
+}
+
+async function fetchLiveIncursion() {
+  try {
+    const headers = {};
+    const tok = Registry.getToken?.();
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+    const r = await fetch('/api/incursion', { headers });
+    const j = await r.json();
+    if (j.ok) {
+      liveIncursionData = j;
+      const dom = DOMAIN_BY_ID.get(j.domainId);
+      const lbl = document.getElementById('ic-chip-label');
+      const pct = document.getElementById('ic-chip-pct');
+      if (lbl) lbl.textContent = j.solvedByMe ? `Incursion Stabilized · ${dom?dom.name:j.domainId}` : `Incursion: ${dom?dom.name:j.domainId}`;
+      if (pct) pct.textContent = `${j.pct}%`;
+      buildLiveGlobeBeacons();
+    }
+  } catch (e) {}
+}
+
+async function contributeWar(points = 25, domainId = null) {
+  const tok = Registry.getToken?.();
+  if (!tok) return;
+  try {
+    await fetch('/api/war/contribute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+      body: JSON.stringify({ points, domainId: domainId || Registry.state.homeDomain || 'doomstadt' }),
+    });
+    fetchLiveWar();
+  } catch (e) {}
+}
+
+async function solveDailyIncursion() {
+  const tok = Registry.getToken?.();
+  if (!tok) { showToast('Sign in with your PIN first to join the global defense!'); setAppView('passport'); return; }
+  const r = await fetch('/api/incursion/solve', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { showToast(j.error || 'Could not record defense.'); return; }
+  if (!j.alreadySolved) {
+    Registry.state.xp += 120;
+    Registry.save();
+    SFX.playChord();
+    showToast('★ Global Incursion Stabilized! +120 XP & +100 War Pts', true);
+  } else {
+    showToast('Already stabilized today — return tomorrow UTC!');
+  }
+  await fetchLiveIncursion();
+  await fetchLiveWar();
+  updateAvatarUI();
+  if (document.getElementById('play-hub').classList.contains('open')) renderPlayHub();
+}
+
+function buildLiveGlobeBeacons() {
+  if (!scene) return;
+  if (homeBeaconGroup) scene.remove(homeBeaconGroup);
+  if (incursionRingGroup) scene.remove(incursionRingGroup);
+  homeBeaconGroup = new THREE.Group();
+  incursionRingGroup = new THREE.Group();
+
+  // Personal golden Home Beacon
+  const homeId = Registry.state.homeDomain || Registry.state.hometownDomain;
+  if (homeId && DOMAIN_BY_ID.has(homeId)) {
+    const hd = DOMAIN_BY_ID.get(homeId);
+    const pos = latLonToVec3(hd.lat, hd.lon, getPinRadius(hd.lat, hd.lon) + 0.012);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.042, 0.056, 32),
+      new THREE.MeshBasicMaterial({ color: '#fde047', side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false })
+    );
+    ring.position.copy(pos); ring.lookAt(pos.clone().multiplyScalar(2));
+    homeBeaconGroup.add(ring);
+  }
+
+  // Daily Global Incursion flaring crimson ring
+  if (liveIncursionData?.domainId && DOMAIN_BY_ID.has(liveIncursionData.domainId)) {
+    const idm = DOMAIN_BY_ID.get(liveIncursionData.domainId);
+    const pos = latLonToVec3(idm.lat, idm.lon, getPinRadius(idm.lat, idm.lon) + 0.014);
+    const col = liveIncursionData.solvedByMe ? '#34d399' : '#fb7185';
+    const r1 = new THREE.Mesh(
+      new THREE.RingGeometry(0.058, 0.072, 36),
+      new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })
+    );
+    r1.position.copy(pos); r1.lookAt(pos.clone().multiplyScalar(2));
+    incursionRingGroup.add(r1);
+  }
+  scene.add(homeBeaconGroup, incursionRingGroup);
+}
+
+function updateAvatarUI() {
+  const st = Registry.state;
+  const initEl = document.getElementById('app-avatar-initials');
+  const dotEl = document.getElementById('app-avatar-dot');
+  if (initEl) {
+    if (st.onboarded && st.citizenId) initEl.textContent = st.citizenId.slice(0, 2).toUpperCase();
+    else initEl.innerHTML = '<svg class="w-4 h-4 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+  }
+  if (dotEl) {
+    const fac = FACTION_BY_ID.get(st.confirmedFaction);
+    dotEl.style.background = st.onboarded && fac ? fac.color : '#fde047';
+  }
+}
+
+function closeAllSheets() {
+  ['passport-hub','voyager-card','guide-drawer','play-hub'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.classList.replace('open','closed');
+  });
+  document.getElementById('controls-drawer')?.classList.add('hidden');
+  document.getElementById('explore-drawer')?.classList.add('hidden');
+  document.getElementById('expedition-card')?.classList.add('hidden');
+  document.getElementById('fab-layers')?.classList.remove('active');
+}
+
+function setAppView(view) {
+  currentAppView = view;
+  document.querySelectorAll('[data-appview]').forEach(b => b.classList.toggle('active', b.dataset.appview === view));
+  closeAllSheets();
+  if (view === 'guide') {
+    document.getElementById('guide-drawer').classList.replace('closed','open');
+    renderGuideSheet();
+  } else if (view === 'play') {
+    document.getElementById('play-hub').classList.replace('closed','open');
+    renderPlayHub();
+    fetchLiveWar(); fetchLiveIncursion();
+  } else if (view === 'passport') {
+    openPassportHub('card');
+  }
+}
+
+/* --- Watch & Read Order Resource Directory --- */
+function collectPrereqChain(itemId, seen = new Set(), out = []) {
+  const it = GUIDE_BY_ID.get(itemId);
+  if (!it || seen.has(itemId)) return out;
+  seen.add(itemId);
+  (it.prereqs || []).forEach(pid => collectPrereqChain(pid, seen, out));
+  out.push(it);
+  return out;
+}
+
+function isGuideWatched(id) {
+  const arr = Registry.state.guideWatched || [];
+  return Array.isArray(arr) && arr.includes(id);
+}
+function toggleGuideWatched(id) {
+  if (!Array.isArray(Registry.state.guideWatched)) Registry.state.guideWatched = [];
+  const has = Registry.state.guideWatched.includes(id);
+  if (has) Registry.state.guideWatched = Registry.state.guideWatched.filter(x => x !== id);
+  else {
+    Registry.state.guideWatched.push(id);
+    Registry.state.xp += 15;
+    showToast('✓ Progress synced (+15 XP)', true);
+    contributeWar(15);
+  }
+  Registry.save();
+  renderGuideSheet();
+}
+
+function renderGuideSheet() {
+  const bar = document.getElementById('guide-track-bar');
+  const prog = document.getElementById('guide-progress-wrap');
+  const body = document.getElementById('guide-body');
+  const titleEl = document.getElementById('guide-header-title');
+  if (!body) return;
+
+  if (gSelectedId && GUIDE_BY_ID.has(gSelectedId)) {
+    const item = GUIDE_BY_ID.get(gSelectedId);
+    bar.classList.add('hidden');
+    titleEl.textContent = item.title;
+    const chain = collectPrereqChain(item.id);
+    const watched = isGuideWatched(item.id);
+    const nexts = (item.leadsTo || []).map(id => GUIDE_BY_ID.get(id)).filter(Boolean);
+    const realms = (item.realms || []).map(id => DOMAIN_BY_ID.get(id)).filter(Boolean);
+    const typeColor = item.type==='Movie'?'text-emerald-300 border-emerald-400/40 bg-emerald-500/15':(item.type==='Series'?'text-sky-300 border-sky-400/40 bg-sky-500/15':'text-amber-300 border-amber-400/40 bg-amber-500/15');
+    prog.innerHTML = `<div class="flex items-center justify-between gap-2">
+      <button id="btn-guide-back" class="text-[11px] font-semibold text-emerald-300 hover:text-white flex items-center gap-1">← Back to List</button>
+      <button id="btn-guide-toggle-watch" class="px-3 py-1.5 rounded-xl text-[11px] font-bold border ${watched?'bg-emerald-500/25 border-emerald-400 text-emerald-200':'bg-white/8 border-white/20 text-slate-200'}">${watched?'✓ Completed':'Mark Watched / Read'}</button>
+    </div>`;
+    body.innerHTML = `
+      <div class="ge-card rounded-2xl p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[9.5px] font-mono-tech font-bold px-2 py-0.5 rounded-full border ${typeColor}">${item.type.toUpperCase()}</span>
+          <span class="text-[9.5px] font-mono-tech px-2 py-0.5 rounded-full bg-white/8 text-slate-300">${item.year}</span>
+          <span class="text-[9.5px] font-mono-tech px-2 py-0.5 rounded-full bg-white/8 text-amber-200">${item.phase}</span>
+        </div>
+        <h3 class="font-display text-lg font-bold text-white leading-tight">${escapeHTML(item.title)}</h3>
+        <p class="text-[12px] text-slate-200 leading-relaxed">${escapeHTML(item.summary)}</p>
+        <button id="btn-guide-spoiler" class="text-[10.5px] font-semibold text-amber-300 hover:text-amber-200 underline">${gShowSpoiler?'Hide Spoiler Connection':'Show Spoiler Connection'}</button>
+        ${gShowSpoiler?`<div class="rounded-xl p-2.5 bg-amber-950/35 border border-amber-400/35 text-[11px] text-amber-100 leading-relaxed">${escapeHTML(item.spoiler)}</div>`:''}
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          ${(item.links||[]).map(l=>`<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 text-[10.5px] font-semibold text-slate-100">${escapeHTML(l.label)} ↗</a>`).join('')}
+        </div>
+      </div>
+
+      <div class="ge-card rounded-2xl p-4 space-y-2">
+        <div class="text-[10px] font-mono-tech uppercase tracking-wider text-sky-300 font-bold">Watch / Read Before This — Exact Order (${chain.length})</div>
+        <div class="space-y-2 pt-1">
+          ${chain.map((step, i) => {
+            const isCur = step.id === item.id;
+            const stDone = isGuideWatched(step.id);
+            return `<button data-gopen="${step.id}" class="prereq-step w-full text-left block pb-1 group">
+              <span class="prereq-dot ${isCur?'current':(stDone?'done':'')}"></span>
+              <div class="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 border ${isCur?'bg-amber-500/12 border-amber-400/45':'bg-black/35 border-white/8 group-hover:border-sky-400/50'}">
+                <div class="min-w-0">
+                  <div class="text-[11.5px] font-semibold ${isCur?'text-amber-200':'text-white'} truncate">${i+1}. ${escapeHTML(step.title)}</div>
+                  <div class="text-[9.5px] font-mono-tech text-slate-400">${step.year} · ${step.type} · ${step.phase}</div>
+                </div>
+                <span class="text-[10px] font-mono-tech shrink-0 ${stDone?'text-emerald-300':'text-slate-500'}">${isCur?'THIS':(stDone?'✓':'→')}</span>
+              </div>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      ${nexts.length ? `<div class="ge-card rounded-2xl p-3.5 space-y-2">
+        <div class="text-[10px] font-mono-tech uppercase tracking-wider text-emerald-300 font-bold">Leads Into Next</div>
+        <div class="flex flex-wrap gap-1.5">
+          ${nexts.map(n=>`<button data-gopen="${n.id}" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/25 border border-emerald-400/40 text-[11px] font-semibold text-emerald-100">${escapeHTML(n.title)} (${n.year}) →</button>`).join('')}
+        </div>
+      </div>` : ''}
+
+      ${realms.length ? `<div class="ge-card rounded-2xl p-3.5 space-y-2">
+        <div class="text-[10px] font-mono-tech uppercase tracking-wider text-violet-300 font-bold">Connected Realms on the 3D Globe</div>
+        <div class="flex flex-wrap gap-1.5">
+          ${realms.map(d=>`<button data-gfly="${d.id}" class="px-2.5 py-1.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/30 border border-violet-400/45 text-[11px] font-semibold text-violet-100">Fly to #${d.num} ${escapeHTML(d.name)}</button>`).join('')}
+        </div>
+      </div>` : ''}
+    `;
+    document.getElementById('btn-guide-back').onclick = () => { gSelectedId = null; gShowSpoiler = false; renderGuideSheet(); };
+    document.getElementById('btn-guide-toggle-watch').onclick = () => toggleGuideWatched(item.id);
+    document.getElementById('btn-guide-spoiler').onclick = () => { gShowSpoiler = !gShowSpoiler; renderGuideSheet(); };
+    body.querySelectorAll('[data-gopen]').forEach(b => b.onclick = () => { gSelectedId = b.dataset.gopen; gShowSpoiler = false; renderGuideSheet(); });
+    body.querySelectorAll('[data-gfly]').forEach(b => b.onclick = () => {
+      const dm = DOMAIN_BY_ID.get(b.dataset.gfly);
+      if (dm) { setAppView('globe'); selectDomain(dm, true); }
+    });
+    return;
+  }
+
+  bar.classList.remove('hidden');
+  bar.querySelectorAll('[data-gtrack]').forEach(b => b.classList.toggle('active', b.dataset.gtrack === gTrack));
+  titleEl.textContent = gTrack==='fast'?'Fast Track to Secret Wars':(gTrack==='comics'?'Comics Road to Battleworld':'Full Infinity + Multiverse Saga');
+  const list = GUIDE_ITEMS.filter(x => x.tracks.includes(gTrack));
+  const doneCount = list.filter(x => isGuideWatched(x.id)).length;
+  const pct = list.length ? Math.round((doneCount / list.length) * 100) : 0;
+
+  prog.innerHTML = `<div class="flex items-center justify-between text-[10px] font-mono-tech mb-1.5">
+    <span class="text-slate-300">${doneCount} / ${list.length} completed</span>
+    <span class="text-emerald-300 font-bold">${pct}% Ready for Secret Wars</span>
+  </div>
+  <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-amber-300 transition-all" style="width:${pct}%"></div></div>`;
+
+  body.innerHTML = `<div class="text-[11px] text-slate-400 pb-1">Tap any movie, series, or comic to see its full watch/read prerequisite order before it.</div>` +
+    list.map((it, idx) => {
+      const done = isGuideWatched(it.id);
+      const tBadge = it.type==='Movie'?'bg-emerald-500/15 text-emerald-300 border-emerald-400/35':(it.type==='Series'?'bg-sky-500/15 text-sky-300 border-sky-400/35':'bg-amber-500/15 text-amber-300 border-amber-400/35');
+      return `<div class="guide-card ge-card rounded-2xl p-3 flex items-center gap-3 cursor-pointer" data-gopen="${it.id}">
+        <button data-gcheck="${it.id}" class="w-7 h-7 rounded-full border shrink-0 flex items-center justify-center text-xs font-bold ${done?'bg-emerald-500 border-emerald-300 text-slate-950':'border-white/25 bg-black/40 text-transparent hover:border-emerald-400'}" aria-label="Toggle completed">✓</button>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span class="text-[9px] font-mono-tech text-slate-500 font-bold">#${idx+1}</span>
+            <span class="text-[8.5px] font-mono-tech font-bold px-1.5 py-0.5 rounded border ${tBadge}">${it.type.toUpperCase()}</span>
+            <span class="text-[9.5px] font-mono-tech text-slate-400">${it.year}</span>
+          </div>
+          <div class="font-display font-bold text-[13px] text-white truncate">${escapeHTML(it.title)}</div>
+          <div class="text-[10.5px] text-slate-400 truncate">${it.prereqs.length?`${it.prereqs.length} prerequisite${it.prereqs.length>1?'s':''} · Tap for order`:'Starting point · No prerequisites'}</div>
+        </div>
+        <span class="text-slate-500 text-sm shrink-0">›</span>
+      </div>`;
+    }).join('');
+
+  body.querySelectorAll('[data-gcheck]').forEach(b => b.onclick = (e) => { e.stopPropagation(); toggleGuideWatched(b.dataset.gcheck); });
+  body.querySelectorAll('[data-gopen]').forEach(c => c.onclick = () => { gSelectedId = c.dataset.gopen; gShowSpoiler = false; renderGuideSheet(); });
+}
+
+/* --- Unified Play & Live Events Hub --- */
+function renderPlayHub() {
+  const body = document.getElementById('play-body');
+  if (!body) return;
+  const incDom = liveIncursionData?.domainId ? DOMAIN_BY_ID.get(liveIncursionData.domainId) : null;
+  const incPct = liveIncursionData?.pct || 0;
+  const incSolves = liveIncursionData?.solves || 0;
+  const incTarget = liveIncursionData?.target || 25;
+  const warTop = (liveWarData?.standings || []).slice(0, 4);
+  const warMax = Math.max(1, ...(warTop.map(w => w.totalScore)));
+
+  body.innerHTML = `
+    <div class="rounded-2xl p-4 border border-rose-400/45 bg-gradient-to-br from-rose-950/55 via-slate-950/80 to-slate-900/90 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[9.5px] font-mono-tech uppercase text-rose-300 font-bold tracking-wider">Daily Global Incursion</div>
+          <div class="font-display text-base font-bold text-white">${incDom?'#'+incDom.num+' '+escapeHTML(incDom.name):'Scanning rift...'}</div>
+        </div>
+        <span class="font-mono-tech text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/40">${incPct}%</span>
+      </div>
+      <div class="w-full h-2 bg-black/55 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all" style="width:${incPct}%"></div></div>
+      <div class="text-[10.5px] text-slate-300">${incSolves}/${incTarget} citizens stabilized today’s rift worldwide.</div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-play-inc-fly" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-semibold text-white">Fly to Rift</button>
+        <button id="btn-play-inc-solve" class="py-2 rounded-xl ${liveIncursionData?.solvedByMe?'bg-emerald-500/20 border border-emerald-400/45 text-emerald-200':'btn-primary text-white'} text-[11px] font-bold">${liveIncursionData?.solvedByMe?'✓ Stabilized':'Stabilize (+120 XP)'}</button>
+      </div>
+    </div>
+
+    <div class="ge-card rounded-2xl p-4 space-y-2.5 border border-amber-400/30">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-[9.5px] font-mono-tech uppercase text-amber-300 font-bold tracking-wider">Live Faction War Season</div>
+          <div class="font-display text-sm font-bold text-white">${liveWarData?.seasonKey||'Current Season'}</div>
+        </div>
+        <button id="btn-play-open-census" class="text-[10.5px] font-semibold text-emerald-300 hover:text-white">Full Census →</button>
+      </div>
+      <div class="space-y-2">
+        ${warTop.length ? warTop.map((w,i)=>{
+          const f = FACTION_BY_ID.get(w.factionId); if (!f) return '';
+          const p = Math.max(4, Math.round((w.totalScore / warMax) * 100));
+          return `<div class="space-y-0.5"><div class="flex justify-between text-[10.5px]"><span class="font-semibold text-slate-100">#${i+1} ${escapeHTML(f.short)}</span><span class="font-mono-tech text-amber-300">${w.totalScore} pts</span></div><div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${p}%;background:${f.color}"></div></div></div>`;
+        }).join('') : '<div class="text-[11px] text-slate-400">Loading live faction standings...</div>'}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5">
+      <button id="btn-ph-lore" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-sky-400/50 transition">
+        <div class="font-display font-bold text-white text-sm">Lore Quiz</div>
+        <div class="text-[10.5px] text-slate-400">5 daily Marvel Qs + XP</div>
+      </button>
+      <button id="btn-ph-world" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-emerald-400/50 transition">
+        <div class="font-display font-bold text-white text-sm">World Atlas</div>
+        <div class="text-[10.5px] text-slate-400">Real-world geography Qs</div>
+      </button>
+      <button id="btn-ph-mystery" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-rose-400/50 transition">
+        <div class="font-display font-bold text-white text-sm">Daily Mystery</div>
+        <div class="text-[10.5px] text-slate-400">Guess the hidden realm</div>
+      </button>
+      <button id="btn-ph-dilemma" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-amber-400/50 transition">
+        <div class="font-display font-bold text-white text-sm">Daily Dilemma</div>
+        <div class="text-[10.5px] text-slate-400">15-sec survival choice</div>
+      </button>
+      <button id="btn-ph-story" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-violet-400/50 transition">
+        <div class="font-display font-bold text-white text-sm">Lore Chronicle</div>
+        <div class="text-[10.5px] text-slate-400">8-chapter Secret Wars story</div>
+      </button>
+      <button id="btn-ph-exp" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-rose-400/50 transition">
+        <div class="font-display font-bold text-white text-sm">Expedition</div>
+        <div class="text-[10.5px] text-slate-400">3-stop daily relay</div>
+      </button>
+      <button id="btn-ph-tour" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-amber-400/50 transition">
+        <div class="font-display font-bold text-white text-sm">Guided Tour</div>
+        <div class="text-[10.5px] text-slate-400">Auto-fly 5 key landmarks</div>
+      </button>
+      <button id="btn-ph-radar" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-purple-400/50 transition">
+        <div class="font-display font-bold text-white text-sm">Relic Radar</div>
+        <div class="text-[10.5px] text-slate-400">Track 5 relics + anomaly</div>
+      </button>
+    </div>
+
+    <div class="ge-card rounded-2xl p-3.5 flex items-center justify-between gap-3 border border-sky-400/30">
+      <div class="min-w-0">
+        <div class="font-display font-bold text-white text-sm">Challenge a Friend</div>
+        <div class="text-[10.5px] text-slate-400">Share a live 5-question duel link</div>
+      </div>
+      <button id="btn-ph-duel" class="px-3.5 py-2 rounded-xl btn-primary text-white text-[11px] font-bold shrink-0">Create Link</button>
+    </div>
+  `;
+
+  document.getElementById('btn-play-inc-fly').onclick = () => { if (incDom) { setAppView('globe'); selectDomain(incDom, true); } };
+  document.getElementById('btn-play-inc-solve').onclick = () => solveDailyIncursion();
+  document.getElementById('btn-play-open-census').onclick = () => openCensusModal('overview');
+  document.getElementById('btn-ph-lore').onclick = () => openQuizModal('marvel');
+  document.getElementById('btn-ph-world').onclick = () => openQuizModal('world');
+  document.getElementById('btn-ph-mystery').onclick = () => openQuizModal('mystery');
+  document.getElementById('btn-ph-dilemma').onclick = () => openDilemmaModal();
+  document.getElementById('btn-ph-story').onclick = () => { setAppView('globe'); openChronicle(); };
+  document.getElementById('btn-ph-exp').onclick = () => { setAppView('globe'); openExpeditionCard(); };
+  document.getElementById('btn-ph-tour').onclick = () => { setAppView('globe'); startTour(); };
+  document.getElementById('btn-ph-radar').onclick = () => { setAppView('globe'); document.getElementById('btn-radar-toggle')?.click(); };
+  document.getElementById('btn-ph-duel').onclick = () => createFriendDuel();
+}
+
+async function createFriendDuel() {
+  const tok = Registry.getToken?.();
+  if (!tok) { showToast('Sign in with your PIN to create a friend duel!'); setAppView('passport'); return; }
+  const d = Registry.ensureDay();
+  const qids = d.intel?.qIds || INTEL_MARVEL_BANK.slice(0, 5).map(x => x.id);
+  const score = d.intel?.score || Math.min(500, Math.max(100, Registry.state.xp % 600));
+  const r = await fetch('/api/duel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+    body: JSON.stringify({ track: 'marvel', qids, score }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { showToast(j.error || 'Could not create duel link.'); return; }
+  const shareUrl = `${location.origin}/?duel=${j.duelId}`;
+  try { await navigator.clipboard.writeText(shareUrl); showToast(`Duel link copied! (${j.duelId})`, true); }
+  catch { prompt('Share this Duel Link with a friend:', shareUrl); }
+}
+
+async function openDuelByCode(code) {
+  const modal = document.getElementById('duel-modal');
+  const body = document.getElementById('duel-body');
+  modal.classList.remove('hidden');
+  body.innerHTML = '<div class="text-slate-400 text-center py-6">Loading duel challenge...</div>';
+  const r = await fetch('/api/duel?id=' + encodeURIComponent(code));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.duel) { body.innerHTML = `<div class="text-rose-300 text-center py-6">${escapeHTML(j.error||'Duel not found.')}</div>`; return; }
+  const d = j.duel;
+  document.getElementById('duel-title').textContent = `vs ${d.creatorId}`;
+  const qs = d.qids.map(id => INTEL_MARVEL_BANK.find(x => x.id === id) || INTEL_WORLD_BANK.find(x => x.id === id)).filter(Boolean);
+  let qi = 0, score = 0;
+  const renderStep = () => {
+    if (qi >= qs.length) {
+      body.innerHTML = '<div class="text-center py-4 text-slate-300">Submitting score...</div>';
+      const tok = Registry.getToken?.();
+      fetch('/api/duel/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(tok?{Authorization:'Bearer '+tok}:{}) },
+        body: JSON.stringify({ duelId: d.duelId, challengerId: Registry.state.citizenId || 'Challenger', score }),
+      }).then(x => x.json()).then(res => {
+        body.innerHTML = `<div class="text-center space-y-3">
+          <div class="text-2xl font-display font-bold ${res.won?'text-emerald-300':'text-amber-300'}">${res.won?'VICTORY!':'GOOD RUN!'}</div>
+          <div class="grid grid-cols-2 gap-2 font-mono-tech">
+            <div class="ge-card rounded-xl p-3"><div class="text-[9.5px] text-slate-400">YOU</div><div class="text-lg font-bold text-white">${score}</div></div>
+            <div class="ge-card rounded-xl p-3"><div class="text-[9.5px] text-slate-400">${escapeHTML(d.creatorId)}</div><div class="text-lg font-bold text-amber-300">${d.creatorScore}</div></div>
+          </div>
+          <button id="btn-duel-done" class="btn-primary w-full py-2.5 rounded-xl text-white font-bold text-xs">Explore Battleworld</button>
+        </div>`;
+        document.getElementById('btn-duel-done').onclick = () => modal.classList.add('hidden');
+      });
+      return;
+    }
+    const q = qs[qi];
+    body.innerHTML = `<div class="space-y-3">
+      <div class="flex justify-between text-[10px] font-mono-tech text-amber-300"><span>Q${qi+1}/${qs.length}</span><span>Target: ${d.creatorScore} pts</span></div>
+      <div class="font-display font-bold text-sm text-white leading-snug">${escapeHTML(q.q)}</div>
+      <div class="space-y-2">${q.opts.map((o,i)=>`<button data-dans="${i}" class="quiz-option w-full text-left p-3 rounded-xl bg-black/45 border border-white/15 text-xs text-slate-100">${escapeHTML(o)}</button>`).join('')}</div>
+    </div>`;
+    body.querySelectorAll('[data-dans]').forEach(b => b.onclick = () => {
+      if (Number(b.dataset.dans) === q.ans) score += 100;
+      qi++; renderStep();
+    });
+  };
+  renderStep();
+}
+
+// Drag-to-expand / swipe-down-to-close on all mobile bottom sheets
+function bindSheetDragGestures() {
+  document.querySelectorAll('[data-sheet-handle]').forEach(handle => {
+    const id = handle.dataset.sheetHandle;
+    const sheet = document.getElementById(id);
+    if (!sheet) return;
+    let startY = 0, curDelta = 0, dragging = false;
+    handle.addEventListener('touchstart', e => { startY = e.touches[0].clientY; curDelta = 0; dragging = true; }, { passive: true });
+    handle.addEventListener('touchmove', e => {
+      if (!dragging) return;
+      curDelta = e.touches[0].clientY - startY;
+      if (curDelta > 0) sheet.style.transform = `translateY(${Math.min(curDelta, 320)}px)`;
+    }, { passive: true });
+    handle.addEventListener('touchend', () => {
+      if (!dragging) return; dragging = false; sheet.style.transform = '';
+      if (curDelta > 95) { sheet.classList.replace('open','closed'); setAppView('globe'); }
+      else if (curDelta < -50 && sheet.classList.contains('sheet-half')) { sheet.classList.replace('sheet-half','sheet-full'); }
+      else if (curDelta > 35 && sheet.classList.contains('sheet-full')) { sheet.classList.replace('sheet-full','sheet-half'); }
+    });
+    handle.addEventListener('click', () => {
+      if (sheet.classList.contains('sheet-half')) sheet.classList.replace('sheet-half','sheet-full');
+      else if (sheet.classList.contains('sheet-full')) sheet.classList.replace('sheet-full','sheet-half');
+    });
+  });
+}
+
+function bindFlagshipUI() {
+  document.querySelectorAll('[data-appview]').forEach(b => b.onclick = () => setAppView(b.dataset.appview));
+  document.getElementById('app-search-pill').onclick = () => openCmdPalette();
+  document.getElementById('app-avatar-btn').onclick = () => setAppView('passport');
+  document.getElementById('fab-layers').onclick = () => {
+    const cd = document.getElementById('controls-drawer');
+    const wasHidden = cd.classList.contains('hidden');
+    closeAllSheets();
+    if (wasHidden) { cd.classList.remove('hidden'); document.getElementById('fab-layers').classList.add('active'); }
+  };
+  document.getElementById('fab-north').onclick = () => document.getElementById('btn-compass')?.click();
+  document.getElementById('fab-mycity').onclick = () => { closeAllSheets(); openHometownModal(); };
+  document.getElementById('app-incursion-chip').onclick = () => setAppView('play');
+  document.getElementById('btn-guide-close').onclick = () => setAppView('globe');
+  document.getElementById('btn-play-close').onclick = () => setAppView('globe');
+  document.getElementById('btn-close-duel').onclick = () => document.getElementById('duel-modal').classList.add('hidden');
+  document.querySelectorAll('[data-gtrack]').forEach(b => b.onclick = () => { gTrack = b.dataset.gtrack; gSelectedId = null; gShowSpoiler = false; renderGuideSheet(); });
+  bindSheetDragGestures();
+  updateAvatarUI();
+
+  // Mirror live coords into desktop telemetry pill
+  setInterval(() => {
+    const src = document.getElementById('telemetry-coords'), dst = document.getElementById('desk-coords');
+    if (src && dst) dst.textContent = src.textContent;
+  }, 600);
+
+  // Check for ?duel=CODE deep link
+  const dp = new URLSearchParams(location.search).get('duel');
+  if (dp) setTimeout(() => openDuelByCode(dp), 1200);
+
+  // Load live D1 events
+  fetchLiveWar(); fetchLiveIncursion();
+  setTimeout(buildLiveGlobeBeacons, 1500);
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { stopLoop(); } else { startLoop(); }
 });
@@ -4823,8 +5900,8 @@ window.addEventListener('load', async () => {
   const watchdog=setTimeout(()=>dismissLoading(false), 14000);
   try {
     const tex=await buildBattleworldMaps(currentQuality, (pct,msg)=>{const b=document.getElementById('loading-bar'),s=document.getElementById('loading-status');if(b)b.style.width=`${pct}%`;if(s)s.textContent=msg;});
-    initScene(tex); bindUI(); clearTimeout(watchdog); dismissLoading(true); startLoop();
-    Registry.hydrateFromCloud().then(r => { if (r.ok) { updateNavStatus(); if (isPassportOpen()) renderPassportHub(); paintFactionHeatmap(textures); updatePinVisuals(); buildEasterEggRelics(); renderMysteryRingsOnGlobe(); } }).catch(() => {});
+    initScene(tex); bindUI(); bindFlagshipUI(); clearTimeout(watchdog); dismissLoading(true); startLoop();
+    Registry.hydrateFromCloud().then(r => { if (r.ok) { updateNavStatus(); updateAvatarUI(); buildLiveGlobeBeacons(); if (isPassportOpen()) renderPassportHub(); paintFactionHeatmap(textures); updatePinVisuals(); buildEasterEggRelics(); renderMysteryRingsOnGlobe(); } }).catch(() => {});
   } catch(err){ clearTimeout(watchdog); console.error('Init error:',err); try{bindUI();}catch(e2){} dismissLoading(false); showToast('Fallback active — Passport & Quizzes ready.'); }
 });
   </script>
