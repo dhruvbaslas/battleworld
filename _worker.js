@@ -651,6 +651,25 @@ async function handleApi(request, env, ctx, url) {
     return json({ ok: true, duelId, challengerId, score, creatorId: row.creator_id, creatorScore: row.creator_score, won });
   }
 
+  if (m === 'POST' && p === '/api/feedback') {
+    const body = await readJsonBody(request);
+    if (!body.ok) return json({ ok: false, error: body.error }, body.status);
+    const rating = clampInt(body.data.rating, 1, 5, 0);
+    if (rating < 1 || rating > 5) return json({ ok: false, error: 'Please pick a 1–5 star rating.' }, 400);
+    const allowedCats = new Set(['general', 'idea', 'bug', 'game', 'ui']);
+    const category = allowedCats.has(body.data.category) ? body.data.category : 'general';
+    const message = String(body.data.message || '').replace(/[<>]/g, '').trim().slice(0, 600);
+    if (message.length < 3) return json({ ok: false, error: 'Please write a short note (at least 3 characters).' }, 400);
+    const sess = await getSessionCitizen(request, env);
+    const citizenId = sess ? sess.row.citizen_id : 'Guest';
+    const device = String(body.data.device || '').replace(/[<>]/g, '').trim().slice(0, 48) || 'unknown';
+    const res = await env.DB.prepare(
+      'INSERT INTO feedback (rating, category, message, citizen_id, device, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).bind(rating, category, message, citizenId, device, Date.now()).run();
+    console.log(JSON.stringify({ level: 'info', event: 'feedback', rating, category, citizenId }));
+    return json({ ok: true, id: res.meta?.last_row_id || null }, 201);
+  }
+
   return json({ ok: false, error: 'API route not found.' }, 404);
 }
 
