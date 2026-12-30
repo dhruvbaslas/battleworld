@@ -13,6 +13,30 @@ const PBKDF2_ITERS = 100000;
 const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 days
 const MAX_FAILS = 5;
 const LOCK_MS = 5 * 60 * 1000; // 5 minutes
+const RATE_BUCKETS = new Map();
+
+function checkRateLimit(key, maxHits = 30, windowMs = 60000) {
+  const now = Date.now();
+  let b = RATE_BUCKETS.get(key);
+  if (!b || now > b.resetAt) { b = { count: 0, resetAt: now + windowMs }; RATE_BUCKETS.set(key, b); }
+  b.count++;
+  if (RATE_BUCKETS.size > 5000) {
+    for (const [k, v] of RATE_BUCKETS) if (now > v.resetAt) RATE_BUCKETS.delete(k);
+  }
+  return b.count <= maxHits;
+}
+
+function isAllowedOrigin(request, url) {
+  const origin = request.headers.get('Origin');
+  if (!origin) return true; // same-origin navigation / non-browser client
+  try {
+    const o = new URL(origin);
+    if (o.origin === url.origin) return true;
+    if (o.hostname === 'localhost' || o.hostname === '127.0.0.1') return true;
+    if (o.hostname === 'battle-world.pages.dev' || o.hostname.endsWith('.battle-world.pages.dev')) return true;
+    return false;
+  } catch { return false; }
+}
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -213,6 +237,14 @@ async function handleApi(request, env, ctx, url) {
   if (!env.DB) {
     console.error(JSON.stringify({ level: 'error', msg: 'missing_d1_binding', path: url.pathname }));
     return json({ ok: false, error: 'Database binding unavailable.' }, 503);
+  }
+  if (!isAllowedOrigin(request, url)) {
+    return json({ ok: false, error: 'Origin not allowed.' }, 403);
+  }
+  const ip = request.headers.get('CF-Connecting-IP') || 'local';
+  const mutating = request.method !== 'GET' && request.method !== 'HEAD';
+  if (mutating && !checkRateLimit(`ip:${ip}:${url.pathname}`, url.pathname === '/api/feedback' ? 6 : 25, 60000)) {
+    return json({ ok: false, error: 'Too many requests — slow down and try again shortly.' }, 429);
   }
 
   const p = url.pathname;

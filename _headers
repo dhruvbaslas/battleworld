@@ -2,9 +2,20 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' wss: https://en.wikipedia.org https://*.wikipedia.org https://cdn.jsdelivr.net; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'
 
 /index.html
   Cache-Control: no-cache
+
+/sw.js
+  Cache-Control: no-cache
+
+/data/releases.json
+  Cache-Control: no-cache
+
+/styles/*.css
+  Cache-Control: public, max-age=300
 
 /og-preview.png
   Cache-Control: public, max-age=86400

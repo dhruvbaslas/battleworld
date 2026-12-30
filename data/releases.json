@@ -1,0 +1,32 @@
+{
+  "latest": "2.0.0-p1",
+  "releases": [
+    {
+      "version": "2.0.0-p1",
+      "date": "2026-12-30",
+      "title": "Battleworld v2.0 — Clean 4-Pillar Atlas & Unified Relic Hunt",
+      "bullets": [
+        "Modular zero-build ES architecture with cleaner Explore · Play · War Room · Passport dock",
+        "Non-blocking 3-detent mobile Investigation Sheet with A–Z, Nearest & Region sorting + neighbor chips",
+        "Unified 3-Stop Relic Hunt with 3D signal rings and intuitive 3-clue Artifact Decode puzzle",
+        "Fixed Trivia Hub: 60+ Lore questions, 150+ procedural Atlas questions, Fisher-Yates shuffling & no-repeat queue"
+      ],
+      "ctaLabel": "Explore Play Hub",
+      "ctaDeepLink": "/?play=daily",
+      "sendPush": false
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-24",
+      "title": "Biometric Passport, Hero-dle, Connections & Feedback",
+      "bullets": [
+        "Single unified Biometric Multiverse Passport with gold chip, MRZ strip & 4 foil frames",
+        "Added Hero-dle (136 canon heroes), Multiverse Connections 4×4 & Incursion Interceptor 3D",
+        "Added simple 1–5 star Feedback button saved to Cloudflare D1"
+      ],
+      "ctaLabel": "Open Passport",
+      "ctaDeepLink": "/?view=passport",
+      "sendPush": false
+    }
+  ]
+}

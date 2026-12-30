@@ -1,41 +1,74 @@
-# BATTLEWORLD — v1.0.0 (First Public Release)
+# BATTLEWORLD — v2.0 (Phase 1 Modular Zero-Build Release)
 
-An interactive 3D planet atlas, playable lore chronicle, and citizen experience for **Earth-15513 (Battleworld)** — packaged cleanly as a zero-build, 100% free static web app ready for **Cloudflare Pages**.
-
----
-
-## Production Deploy Package (`deploy/`)
-
-Everything needed to run or host live is inside [`deploy/`](file:///d:/The%20Battle%20World/deploy):
-- `index.html` — Production app (`394,043` bytes, `4,493` lines)
-- `og-preview.png` — `1200×630` clean planet hero preview for WhatsApp / Discord / X / Reddit
-- `manifest.json` & `icon.svg` — PWA install support (*Add to Home Screen* on iOS & Android)
-- `sw.js` — Lightweight offline shell service worker (registered on HTTPS production only)
-- `_headers` — Security & caching headers for Cloudflare Pages
+An interactive 3D planet atlas, playable lore chronicle, daily arcade hub, and citizen experience for **Earth-15513 (Battleworld)** — packaged as a **100% Zero-Build native ES module** web app deployed on **Cloudflare Pages** (`https://battle-world.pages.dev/`) with `_worker.js` and **Cloudflare D1** (`battleworld-db`).
 
 ---
 
-## Quick Local Test (Windows 11)
+## Architecture & Directory Map (`deploy/`)
 
-Double-click [`START_LOCAL.bat`](file:///d:/The%20Battle%20World/START_LOCAL.bat) to open:
-```text
-http://127.0.0.1:8000/deploy/index.html
+Zero Webpack / Vite / Rollup build step — Cloudflare Pages deploys straight from `deploy/` (mirrored to `dhruvbaslas/battleworld` `main`):
+
+- `index.html` — Lean HTML shell, OG/Twitter meta tags, Three.js importmap, 4-Pillar Dock, root modals/sheets
+- `styles/main.css` — Responsive glass HUD, 4-Pillar Dock, non-blocking 3-detent Investigation Sheet, Biometric Passport styles, mobile/tablet rules
+- `core/`
+  - `state.js` — Leaf reactive store (`appStore`, `bus`), safe `localStorage` helpers, `escapeHTML`, `utcDayKey`
+  - `api.js` — Leaf centralized `fetch()` wrapper (timeouts, retries on GET, Bearer token, structured errors)
+- `data/`
+  - `domains.js` — 44 Battleworld domains (coords, Baron, Threat, `regionBelt`, `affinity`, symmetric `neighbors[]`), 12 Factions, 136 Canon `#1` citizens, 12 Collectible Cards, 6 Reward Track milestones, Haversine helpers
+  - `story.js` — 8 chronological Chronicle chapters with comic/series citations & Faction POVs
+  - `guide.js` — 35-title Watch & Read Order directory (Fast Track, Full Saga, Comics)
+  - `relics.js` — 5 Relics with 3-clue plain-English lore, 3-card decode templates, `SIGNAL_BANDS`, daily 3-stop hunt generator
+  - `quizzes.js` — **60 Lore Qs**, **184 procedural World Atlas Qs**, **243 Overcharge Qs** (`<= 90` chars), 8 Connections 4×4 puzzles, Daily Dilemmas, Fisher-Yates `shuffleOptions()`, no-repeat queue, guaranteed `50/50`
+  - `releases.json` — Versioned release manifest driving Bell/Updates Inbox (and Phase 2 auto-dispatch + Web Push)
+- `engine/`
+  - `app.js` — Modular runtime orchestrator wiring globe, UI sheets, quizzes, Relic Hunt, Passport, War Room, deep links (`?patch=`, `?war=`, `?relic=`, `?play=daily`, `?dispatch=`, `?duel=`)
+  - `globe.js` — Safe anisotropy capping, `PerspectiveCamera.setViewOffset` mobile framing, 3D concentric signal rings
+  - `fxPool.js` — Pre-allocated pool (24 reusable Bezier arcs, projectiles & shockwaves)
+  - `audio.js` — Web Audio SFX synthesis with mute toggle & `document.hidden` pause
+- `ui/`
+  - `investigationSheet.js` — Non-blocking 3-detent bottom sheet (`Peek` / `Half` / `Expanded`), `A–Z | Nearest | Region` sort, anti-spoiler Mystery anchor, neighbor chips, two-way Globe↔List sync
+  - `play.js` — 4-card Play Pillar + inline Road to Secret Wars strip + Arcade row + **3-Card Artifact Decode** mini-puzzle
+  - `warRoom.js` — Daily Global Incursion, Leading Factions Tug-of-War, Active Battlefronts & MVP Citizens
+  - `passport.js` — Relic Vault & 12-Card Canon Binder markup helpers with plain unlock hints
+  - `explore.js` — Compare & Border Crossing shortest-path helpers
+  - `updates.js` — Bell / Updates Inbox reading `data/releases.json`
+  - `onboarding.js` — 6-step Spotlight Walkthrough helpers
+- `_worker.js` — Cloudflare Pages Advanced Mode API (D1 `DB` binding, session auth, Origin/CORS check, sliding-window rate limits, Census, War, Incursion, Duels, Feedback)
+- `sw.js` — Service worker (`battleworld-v2.0.0-p1`) caching app shell & ES modules while strictly bypassing `/api/*`, `/ws/*`, `/admin*`; includes `push` & `notificationclick` listeners
+- `_headers` — Hardened CSP (`wss:`, Wikipedia API, CDNs) + `no-cache` for `index.html`, `sw.js`, `data/releases.json`
+- `manifest.json`, `icon.svg`, `og-preview.png` — PWA install & rich link previews
+
+---
+
+## Core Navigation (4-Pillar Dock)
+
+1. **Explore** — Clean 3D globe, Search (`⌘K`), Story Chronicle, `⚙ Map` (4 themes, Era Scrubber, 30s Tour), Bell/Updates Inbox, Patch Peek Card (`⤢ Expand`, Lore, Earth Twin, Notes, Radio, Route), Feedback FAB.
+2. **Play** — Inline Road to Secret Wars strip + **Daily Mystery**, **Trivia Hub** (Lore + Atlas + `50/50` + `Hint` + `Spot It`), **Daily Dilemma**, **Unified Relic Hunt** (3-Stop Expedition + 3D Signal Rings + 3-Card Decode), **Incursion Interceptor 3D**, **Hero-dle**, **Connections 4×4**, **Watch & Read Order Guide**, **Friend Duels**.
+3. **War Room** — Daily Global Incursion, Leading Factions Tug-of-War, Active Battlefronts, MVP Citizens *(Crowdfunded Blueprints & Live 1v1 WebSocket Wars land in Phases 2–3)*.
+4. **Passport** — Single unified high-DPI **Biometric Multiverse Passport** (`ID Card` + `Story 9:16`, 4 foil frames, MRZ strip), Visa Stamps (44 realms), **Relic Vault**, **12-Card Canon Binder**, Census Directory, and `⚙ Edit`.
+
+---
+
+## Running Tests & Local Preview
+
+Double-click [`START_LOCAL.bat`](file:///d:/The%20Battle%20World/START_LOCAL.bat) for local static preview, or run the Phase 1 automated suites:
+
+```powershell
+# ES module syntax check across all 20 JS files
+# Unit & statistical integrity tests (shuffle spread, 50/50, no-repeat queue, zero circular imports)
+node "tests/unit/phase1.test.js"
+
+# Multi-device Playwright E2E (1440x900, 390x844, 360x800)
+node "tests/e2e/phase1-local.spec.mjs"
 ```
 
 ---
 
-## Features in v1.0.0
-
-- **Vivid 3D Globe & 4 Themes:** Twin-Earth collision & explosion intro, real 4K satellite-stitched biomes, dual-layer parallax clouds, tight ocean sun glint, selective `UnrealBloomPass`, `InstancedMesh` megacities & canopies, 420 zero-allocation particle currents, orbiting Thor Corps / Quinjet / Bifrost patrols, **44 lore-accurate 3D landmarks**, and **4 switchable themes** (*Photoreal Vivid*, *Doom Emerald*, *Gold Atlas*, *Stark Holo*).
-- **Compact Patch Peek Card:** Floating `322×375px` bottom-right card (compact ~40% peek sheet on mobile) with **`⤢ Expand`** for full lore, Earth Twin, Sector Radio, personal notes, and patch Wiki link.
-- **Playable Lore Chronicle (`Story`):** 8 chronological chapters with comic/series citations (*Secret Wars #1–#12 (1984)*, *Secret Wars #1–#9 (2015)*, *Thors #1–#4*, *Siege #1–#4*, *Loki S2 → 2026–27*), live 3D canon character arcs, pulsing battle rings, Faction POV choices, and timed audio cues.
-- **All-Ages Daily Play Loops:** **Find My City**, **Daily Mystery Realm (Globle)** with spoiler-free emoji share grid, **Lore Quiz** (20 Qs) & **World Atlas** (15 Qs) with combo multipliers/`50/50`/`Hint`/`15s` timer/**Spot It on the Globe**, **Daily 15-Sec Dilemma**, **12-Card Canon Binder**, **Road to Secret Wars Reward Track**, **Daily 3-Stop Expedition**, **Relic Radar + Artifact Decode**, **30s Tour**, and **Interactive Era Scrubber**.
-- **Unified `Name#Number` Passport & Live Census:** Protects all **136 Canon `#1`** citizens, renders `1200×700` ID & `1080×1920` Story PNG cards (with Hometown, Mystery stats, & 8 trophy seals), Census Directory, Compare, Faction Tug-of-War, and **Reset Test Data** inside `⚙ Edit`.
-- **Launch Polish:** Open Graph / Twitter Card metadata, PWA manifest & service worker, `prefers-reduced-motion` support, `document.hidden` timer pause, and unofficial fan-project disclaimer.
-
-## Documentation
-- [`QA_REPORT.md`](file:///d:/The%20Battle%20World/QA_REPORT.md) — Complete v1.0.0 static, unit, and Playwright E2E test results (`0` errors, `0` 404s).
-- [`SECURITY_ARCHITECTURE.md`](file:///d:/The%20Battle%20World/SECURITY_ARCHITECTURE.md) — Optional future multi-user Firebase backend plan.
+## Roadmap
+- **Phase 1 (Complete):** Zero-build ES module refactor, 4-Pillar Dock, Investigation Sheet, Unified Relic Hunt, Trivia Hub fix, `_worker.js` & `sw.js` hardening.
+- **Phase 2 (Next):** Additive D1 migrations (preserving all live citizens), Iso-8 economy, Top-3 population-balanced territory assignment, crowdfunded blueprints & attrition, zero-touch auto-bootstrapped VAPID Web Push & Dispatch pop-ups, `/admin` portal.
+- **Phase 3:** `war-worker` Durable Object (`WarRoomDO` WebSocket Hibernation API), live 1v1 territory wars (Active Intercept, Affinity `1.5×`, 5s Overcharge `2×`), scheduled Cron nudges & weekly recaps.
+- **Phase 4:** Full cross-browser matrix Playwright suite, Web Push/security fuzzing, read-only live smoke tests, updated `QA_REPORT.md`.
 
 ---
 
