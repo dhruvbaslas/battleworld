@@ -786,6 +786,56 @@ body:has(#interceptor-hud:not(.hidden)) #toast { top: calc(var(--safe-top) + 122
 }
 .inv-sheet.detent-peek .inv-list, .inv-sheet.detent-peek #inv-banner { opacity: 0.15; pointer-events: none; }
 
+/* v2.1 Play-Mode Click-Lock: never pop open city labels during Interceptor / Spot / Investigation Sheet */
+body.interceptor-active .globe-label,
+body.spot-active .globe-label,
+body.inv-open .globe-label {
+  pointer-events: none !important;
+  opacity: 0.25 !important;
+}
+
+/* v2.1 Minimal Apple-Maps-style City Info Card (#voyager-card) */
+@media (max-width: 1023px) {
+  #voyager-card.compact {
+    max-height: calc(114px + var(--safe-bottom) + 64px) !important;
+    min-height: 0 !important;
+    height: auto !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding-bottom: calc(var(--safe-bottom) + 64px) !important;
+  }
+  #voyager-card.compact .vcard-hero {
+    display: none !important;
+  }
+  #voyager-card.compact .vcard-mini-bar {
+    display: flex !important;
+  }
+  #voyager-card.compact .vcard-full-body,
+  #voyager-card.compact .vcard-footer {
+    display: none !important;
+  }
+  #voyager-card:not(.compact) .vcard-mini-bar {
+    display: none !important;
+  }
+  #voyager-card:not(.compact) .vcard-hero {
+    height: 148px !important;
+  }
+  #voyager-card:not(.compact) {
+    height: calc(100dvh - var(--safe-top) - 70px) !important;
+    max-height: calc(100dvh - var(--safe-top) - 70px) !important;
+  }
+}
+@media (min-width: 1024px) {
+  #voyager-card.compact .vcard-mini-bar { display: none !important; }
+  #voyager-card:not(.compact) .vcard-mini-bar { display: none !important; }
+}
+.vcard-mini-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 12px 10px;
+}
+
 /* Header compact pill adjustments for Explore · Play · War Room · Passport */
 #app-topbar { gap: 6px; }
 .top-icon-btn {

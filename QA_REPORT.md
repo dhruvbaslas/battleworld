@@ -81,3 +81,16 @@
   3. **XP & Iso-8 War Currency Visibility:** Clear dual-currency wallet displays added in **Passport** (above Biometric card), **Play Hub** (top strip), and **War Room** (`War Currency`, `Total XP`, `MVP Score`).
   4. **Alerts & Test Notification Diagnostics:** Removed `.ready` hang when no SW is registered (`if (!reg) return null;`), added live status box (`Permission`, `Service Worker`, `Cloud Push`), and immediate on-device `reg.showNotification()` fallback with explicit inline feedback.
 - **Screenshots:** [`fix-mob390-war.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-war.png) · [`fix-mob390-play.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-play.png) · [`fix-mob390-relic-stop3.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-relic-stop3.png) · [`fix-mob390-decode.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-decode.png) · [`fix-mob390-passport.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-passport.png) · [`fix-mob390-alerts.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-alerts.png)
+
+
+---
+
+## 6. v2.1.0 Live War Arena, Minimal City Card & Play-Mode Click-Lock (`9/9 PASSED`)
+
+- **Script:** [`tests/e2e/verify-v21.spec.mjs`](file:///d:/The%20Battle%20World/tests/e2e/verify-v21.spec.mjs) (Mobile `390×844`)
+- **Result:** **`9/9 PASSED, 0 FAILED`**
+  - Minimal City Info Card opens compact (`142px` total including bottom dock clearance, hero & footer hidden, **`~83%` of 3D globe open**), expands cleanly via `Info ↑`, includes `⚔ Attack` contextual button.
+  - Incursion Interceptor 3D sets `body.interceptor-active` click-lock (blocks accidental City Info & floating labels) + enlarged `0.185` invisible rift hit-spheres.
+  - Live 1v1 War Arena verified end-to-end: Declare War → Spectator pill → Fire Armed Weapon → Incoming Intercept (`-45%`) → Overcharge (`2×`) → Settle → `1200×700` War Victory PNG.
+  - Tier 1 blueprint costs lowered in live D1 (`patrol_drone` & `wall_repair`: `100`, `hex_bolt`: `125`, `dome_shield`: `150`).
+- **Screenshots:** [`v21-mob390-city-mini.png`](file:///d:/The%20Battle%20World/tests/screenshots/v21-mob390-city-mini.png) · [`v21-mob390-city-expanded.png`](file:///d:/The%20Battle%20World/tests/screenshots/v21-mob390-city-expanded.png) · [`v21-mob390-war-declare.png`](file:///d:/The%20Battle%20World/tests/screenshots/v21-mob390-war-declare.png) · [`v21-mob390-war-active.png`](file:///d:/The%20Battle%20World/tests/screenshots/v21-mob390-war-active.png) · [`v21-mob390-war-victory.png`](file:///d:/The%20Battle%20World/tests/screenshots/v21-mob390-war-victory.png)

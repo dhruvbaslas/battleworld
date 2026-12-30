@@ -113,7 +113,7 @@ export function renderWarRoomView(container, {
           </div>`;
         }).join('') : '<div class="text-[11px] text-slate-400">Sign in with your Citizen ID to load &amp; fund territory blueprints.</div>'}
       </div>
-      ${onDeclareWar ? `<button type="button" id="wr-open-live-war" class="w-full min-h-[44px] rounded-xl bg-rose-500/18 hover:bg-rose-500/28 border border-rose-400/45 text-rose-200 text-[11px] font-bold">⚔ Live 1v1 War Arena (${wsStatus === 'open' ? 'Connected' : 'Ready'})</button>` : ''}
+      ${onDeclareWar ? `<button type="button" id="wr-open-live-war" class="btn-primary w-full min-h-[46px] rounded-xl text-white text-xs font-bold shadow-md">⚔ Attack Another City (Live 1v1 Arena)</button>` : ''}
     </div>
 
     <div class="rounded-2xl p-4 border border-rose-400/45 bg-gradient-to-br from-rose-950/55 via-slate-950/80 to-slate-900/90 space-y-2.5">

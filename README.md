@@ -1,4 +1,4 @@
-# BATTLEWORLD — v2.0.1 (Modular Zero-Build Live Release)
+# BATTLEWORLD — v2.1.0 (Live 1v1 War Arena & Minimal UI Release)
 
 An interactive 3D planet atlas, playable lore chronicle, daily arcade hub, Iso-8 War Room, and citizen experience for **Earth-15513 (Battleworld)** — packaged as a **100% Zero-Build native ES module** web app deployed on **Cloudflare Pages** (`https://battle-world.pages.dev/`) with `_worker.js` and **Cloudflare D1** (`battleworld-db`).
 

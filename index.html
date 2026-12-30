@@ -542,6 +542,19 @@
   <!-- VOYAGER KNOWLEDGE CARD (Compact Floating Peek by default -> Full Dossier on click!) -->
   <aside id="voyager-card" class="bw-sheet sheet-half side-drawer compact closed hud-chrome ge-glass">
     <div class="sheet-handle-bar" data-sheet-handle="voyager-card"><div class="sheet-handle-pill"></div></div>
+    <div class="vcard-mini-bar">
+      <div id="vc-mini-tap" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+        <span id="vc-mini-dot" class="w-3 h-3 rounded-full bg-emerald-400 shrink-0 ring-2 ring-white/20"></span>
+        <div class="min-w-0">
+          <div id="vc-mini-title" class="font-display font-bold text-white text-[15px] leading-tight truncate">Realm</div>
+          <div id="vc-mini-meta" class="text-[10.5px] font-mono-tech text-slate-400 truncate mt-0.5">Baron · Threat</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-vc-mini-expand" class="min-h-[44px] px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-100 text-[11px] font-bold whitespace-nowrap" aria-label="Expand city info">Info ↑</button>
+        <button type="button" id="btn-vc-mini-close" class="w-11 h-11 rounded-full bg-white/10 border border-white/15 text-slate-200 flex items-center justify-center text-sm" aria-label="Close city info">✕</button>
+      </div>
+    </div>
     <div class="vcard-hero relative h-44 w-full shrink-0 overflow-hidden bg-slate-950 transition-all">
       <canvas id="card-hero-canvas" width="800" height="384" class="absolute inset-0 w-full h-full object-cover"></canvas>
       <img id="card-hero-photo" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-500" />
@@ -567,13 +580,16 @@
         </div>
       </div>
     </div>
-    <div class="p-4 overflow-y-auto space-y-3 flex-1">
+    <div class="vcard-full-body p-4 overflow-y-auto space-y-3 flex-1">
       <div class="ge-card rounded-xl p-3 flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-[9px] font-mono-tech uppercase text-slate-400">Controlling Faction &amp; Census</div>
           <div id="card-control-faction" class="text-xs font-bold text-white truncate mt-0.5"></div>
         </div>
-        <button id="btn-stamp-passport" class="px-2.5 py-1.5 rounded-lg border text-[10px] font-semibold shrink-0 transition"></button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btn-vc-attack" class="min-h-[38px] px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 text-[10px] font-bold">⚔ Attack</button>
+          <button id="btn-stamp-passport" class="min-h-[38px] px-2.5 py-1.5 rounded-lg border text-[10px] font-semibold shrink-0 transition"></button>
+        </div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-[1.35fr_0.65fr] gap-2.5">
         <div class="ge-card rounded-xl p-3">
@@ -639,7 +655,7 @@
         <a id="card-patch-wiki-link" href="https://marvel.fandom.com/wiki/Battleworld_(Latverion)" target="_blank" rel="noopener noreferrer" class="block py-1.5 px-2.5 rounded-lg bg-rose-500/15 border border-rose-400/35 text-rose-200 text-center text-[10.5px] font-semibold hover:bg-rose-500/25">Search This Realm on Marvel Wiki ↗</a>
       </div>
     </div>
-    <div class="p-3 border-t border-white/10 bg-black/45 grid grid-cols-2 gap-1.5">
+    <div class="vcard-footer p-3 border-t border-white/10 bg-black/45 grid grid-cols-2 gap-1.5">
       <button id="btn-flyover" class="py-2 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 text-sky-200 text-[11px] font-semibold">Low-Orbit Flyover</button>
       <button id="btn-fly-connected" class="py-2 px-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/45 text-emerald-200 text-[11px] font-semibold truncate"><span id="btn-fly-connected-text" class="truncate">Connected</span> →</button>
       <a id="card-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="py-1.5 px-2.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 text-[10.5px] font-semibold text-center">Google Maps ↗</a>

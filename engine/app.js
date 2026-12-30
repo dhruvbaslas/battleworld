@@ -12,6 +12,7 @@ import { getSafeAnisotropy, applyMobileViewOffset, createSignalRings } from './g
 import { createInvestigationSheet } from '../ui/investigationSheet.js';
 import { createUpdatesInbox, getPushStatus, subscribeToWebPush, updatePushPrefs, unsubscribeWebPush, sendTestPush } from '../ui/updates.js';
 import { renderWarRoomView } from '../ui/warRoom.js';
+import { createWarArena } from '../ui/warArena.js';
 import { renderPlayPillarView, openRelicDecodePuzzle } from '../ui/play.js';
 import { renderRelicVaultMarkup, renderBinderMarkup } from '../ui/passport.js';
 import { buildCompareMarkup, findShortestDomainPath } from '../ui/explore.js';
@@ -2230,7 +2231,10 @@ function onPointerUp(e) {
   if (!isPointerDown) return; isPointerDown=false;
   if (Math.hypot(e.clientX-pointerDownPos.x, e.clientY-pointerDownPos.y) < 10) {
     const hit = getHit(e);
-    if (hit && hit.riftId && typeof hitInterceptorRift === 'function') { hitInterceptorRift(hit.riftId); return; }
+    if (interceptorActive) {
+      if (hit && hit.riftId && typeof hitInterceptorRift === 'function') hitInterceptorRift(hit.riftId);
+      return; // HARD LOCK: never open City Info or Relics while playing Incursion Interceptor!
+    }
     if (hit && hit.relic) { openDecodeModal(hit.relic); return; }
     if (hit && hit.domain) handleDomainClick(hit.domain);
   }
@@ -3588,6 +3592,12 @@ function selectDomain(d, fly=true) {
   document.getElementById('btn-fly-connected-text').textContent=nxt.name; document.getElementById('btn-fly-connected').onclick=()=>selectDomain(nxt,true); document.getElementById('btn-flyover').onclick=()=>startFlyover(d);
   closeAllDrawers();
   const vc = document.getElementById('voyager-card');
+  const mDot = document.getElementById('vc-mini-dot');
+  const mTit = document.getElementById('vc-mini-title');
+  const mMeta = document.getElementById('vc-mini-meta');
+  if (mDot) mDot.style.backgroundColor = d.color || '#34d399';
+  if (mTit) mTit.textContent = `#${d.num} ${d.name}`;
+  if (mMeta) mMeta.textContent = `${d.baron || 'Unknown Baron'} · Threat ${d.threat}/5`;
   vc.classList.add('compact');
   const szBtn = document.getElementById('btn-toggle-card-size');
   if (szBtn) szBtn.textContent = '⤢ Expand';
@@ -3794,6 +3804,10 @@ function bindUI() {
   document.getElementById('btn-controls-toggle').onclick=()=>{const dr=document.getElementById('controls-drawer'),open=dr.classList.contains('hidden');closeAllDrawers();if(open)dr.classList.remove('hidden');};
   document.getElementById('btn-close-controls').onclick=()=>{document.getElementById('controls-drawer').classList.add('hidden');document.getElementById('fab-layers')?.classList.remove('active');};
   document.getElementById('btn-close-card').onclick=()=>document.getElementById('voyager-card').classList.replace('open','closed');
+  const mExp=document.getElementById('btn-vc-mini-expand'); if(mExp) mExp.onclick=()=>{ const vc=document.getElementById('voyager-card'); vc.classList.remove('compact'); const sb=document.getElementById('btn-toggle-card-size'); if(sb) sb.textContent='⤡ Compact'; };
+  const mTap=document.getElementById('vc-mini-tap'); if(mTap) mTap.onclick=()=>{ const vc=document.getElementById('voyager-card'); vc.classList.remove('compact'); const sb=document.getElementById('btn-toggle-card-size'); if(sb) sb.textContent='⤡ Compact'; };
+  const mCls=document.getElementById('btn-vc-mini-close'); if(mCls) mCls.onclick=()=>document.getElementById('voyager-card').classList.replace('open','closed');
+  const mAtk=document.getElementById('btn-vc-attack'); if(mAtk) mAtk.onclick=()=>{ const tid=selectedDomain?.id; document.getElementById('voyager-card').classList.replace('open','closed'); warArena?.open(tid); };
   document.getElementById('tab-twin').onclick=()=>{if(selectedDomain)updateCardHero(selectedDomain,'twin');};
   document.getElementById('tab-lore').onclick=()=>{if(selectedDomain)updateCardHero(selectedDomain,'lore');};
   document.getElementById('btn-card-sub').onclick=()=>setSubterranean(!showSubterranean);
@@ -3895,7 +3909,7 @@ let liveWarData = null;
 let liveIncursionData = null;
 let gTrack = 'fast', gSelectedId = null, gShowSpoiler = false;
 let currentAppView = 'globe';
-let homeBeaconGroup = null, incursionRingGroup = null, fxPool = null, signalRings = null, invSheet = null, updatesInbox = null;
+let homeBeaconGroup = null, incursionRingGroup = null, fxPool = null, signalRings = null, invSheet = null, updatesInbox = null, warArena = null;
 
 async function fetchLiveWar() {
   try {
@@ -4404,7 +4418,7 @@ function renderWarHub() {
       showToast(r.data.newlyArmed ? '★ Blueprint Armed to 100%!' : `Funded +${r.data.amountFunded} Iso-8!`, r.data.newlyArmed);
       renderWarHub();
     },
-    onDeclareWar: () => { showToast('Live 1v1 WebSocket War Arena connects in Phase 3!'); }
+    onDeclareWar: () => { warArena?.open(); }
   });
   if (!_p2Blueprints.length) loadPhase2WarData().then(() => { if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub(); });
 }
@@ -4719,6 +4733,41 @@ function bindFlagshipUI() {
     },
     onClose: () => { signalRings?.hide(); }
   });
+  function spawnWarMissileArc(strike) {
+    if (!scene) return;
+    const fromDom = DOMAIN_BY_ID.get(strike.from_id);
+    const toDom = DOMAIN_BY_ID.get(strike.to_id);
+    if (!fromDom || !toDom) return;
+    const a = latLonToVec3(fromDom.lat, fromDom.lon, GLOBE_RADIUS + 0.04);
+    const b = latLonToVec3(toDom.lat, toDom.lon, GLOBE_RADIUS + 0.04);
+    const mid = a.clone().add(b).multiplyScalar(0.5).normalize().multiplyScalar(GLOBE_RADIUS + 0.42);
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+    const col = strike.affinity === 'mystic' ? 0xc084fc : (strike.affinity === 'cosmic' ? 0xfbbf24 : 0x38bdf8);
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9 }));
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    scene.add(line, orb);
+    const start = performance.now(), dur = 3500;
+    function anim(now) {
+      const t = Math.min(1, (now - start) / dur);
+      curve.getPoint(t, orb.position);
+      if (t < 1) requestAnimationFrame(anim);
+      else { scene.remove(line); scene.remove(orb); line.geometry.dispose(); line.material.dispose(); orb.geometry.dispose(); orb.material.dispose(); }
+    }
+    requestAnimationFrame(anim);
+  }
+  warArena = createWarArena({
+    getHomeDomainId: () => Registry.state.homeDomain || 'arachnia',
+    getBlueprints: () => _p2Blueprints,
+    getCitizenKey: () => Registry.state.citizenKey || '',
+    onFlyBattlefront: (aId, bId) => {
+      const dm = DOMAIN_BY_ID.get(aId) || DOMAIN_BY_ID.get(bId);
+      if (dm) { setAppView('globe'); flyToDomain(dm, 2.75); }
+    },
+    onSpawnMissileArc: (s) => spawnWarMissileArc(s),
+    onToast: (msg, gold) => showToast(msg, gold),
+    onWarEndedRefresh: () => { loadPhase2WarData().then(() => { if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub(); }); },
+  });
+  warArena.init();
   updatesInbox = createUpdatesInbox({
     isBusyFn: () => {
       if (isTourOrWelcomeOpen()) return true;
@@ -5201,6 +5250,7 @@ function startInterceptor() {
   while (interceptorGroup.children.length) interceptorGroup.remove(interceptorGroup.children[0]);
   intRifts = []; intScore = 0; intCombo = 0; intMaxCombo = 0; intHits = 0; intHearts = 3;
   interceptorActive = true;
+  document.body.classList.add('interceptor-active');
   intEndTime = performance.now() + 45000;
   intNextSpawn = performance.now() + 300;
   autoRotate = false;
@@ -5228,7 +5278,7 @@ function spawnInterceptorRift(frontHemisphere = false) {
   g.userData.riftId = id;
   const core = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), new THREE.MeshBasicMaterial({ color: 0xff2e63 }));
   core.userData.riftId = id;
-  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.185, 10, 10), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
   hit.userData.riftId = id;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.095, 24), new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.92 }));
   ring.userData.riftId = id;
@@ -5283,6 +5333,7 @@ function updateInterceptorFrame(nowMs) {
 }
 function stopInterceptor(showSummary = true) {
   interceptorActive = false;
+  document.body.classList.remove('interceptor-active');
   document.getElementById('interceptor-hud').classList.add('hidden');
   if (interceptorGroup) { while (interceptorGroup.children.length) interceptorGroup.remove(interceptorGroup.children[0]); }
   intRifts = [];

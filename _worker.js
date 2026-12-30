@@ -18,15 +18,24 @@ const ISO8_REWARDS = {
 };
 
 const BLUEPRINT_TEMPLATES = [
-  { key: 'patrol_drone', label: 'Iron Patrol Drone', category: 'offense', tier: 1, affinity: 'tech', cost: 200, power: 30, hpBonus: 0 },
-  { key: 'hex_bolt', label: 'Darkhold Hex Bolt', category: 'offense', tier: 1, affinity: 'mystic', cost: 250, power: 35, hpBonus: 0 },
-  { key: 'repulsor_barrage', label: 'Repulsor Barrage', category: 'offense', tier: 2, affinity: 'tech', cost: 400, power: 60, hpBonus: 0 },
-  { key: 'bifrost_strike', label: 'Bifrost Orbital Strike', category: 'offense', tier: 2, affinity: 'mystic', cost: 450, power: 65, hpBonus: 0 },
-  { key: 'helicarrier_volley', label: 'Helicarrier Volley', category: 'offense', tier: 3, affinity: 'tech', cost: 750, power: 110, hpBonus: 0 },
-  { key: 'gamma_cataclysm', label: 'Gamma Cataclysm', category: 'offense', tier: 3, affinity: 'cosmic', cost: 800, power: 120, hpBonus: 0 },
-  { key: 'dome_shield', label: 'Dome Shield Upgrade', category: 'defense', tier: 1, affinity: 'tech', cost: 250, power: 0, hpBonus: 200 },
-  { key: 'canon_boost', label: 'Canon Defender Boost', category: 'defense', tier: 2, affinity: 'mystic', cost: 400, power: 0, hpBonus: 320 },
-  { key: 'wall_repair', label: 'Wall Repair Kit', category: 'defense', tier: 1, affinity: 'cosmic', cost: 150, power: 0, hpBonus: 180 },
+  { key: 'patrol_drone', label: 'Iron Patrol Drone', category: 'offense', tier: 1, affinity: 'tech', cost: 100, power: 40, hpBonus: 0 },
+  { key: 'hex_bolt', label: 'Darkhold Hex Bolt', category: 'offense', tier: 1, affinity: 'mystic', cost: 125, power: 48, hpBonus: 0 },
+  { key: 'repulsor_barrage', label: 'Repulsor Barrage', category: 'offense', tier: 2, affinity: 'tech', cost: 400, power: 75, hpBonus: 0 },
+  { key: 'bifrost_strike', label: 'Bifrost Orbital Strike', category: 'offense', tier: 2, affinity: 'mystic', cost: 450, power: 85, hpBonus: 0 },
+  { key: 'helicarrier_volley', label: 'Helicarrier Volley', category: 'offense', tier: 3, affinity: 'tech', cost: 750, power: 130, hpBonus: 0 },
+  { key: 'gamma_cataclysm', label: 'Gamma Cataclysm', category: 'offense', tier: 3, affinity: 'cosmic', cost: 800, power: 145, hpBonus: 0 },
+  { key: 'dome_shield', label: 'Dome Shield Upgrade', category: 'defense', tier: 1, affinity: 'tech', cost: 150, power: 0, hpBonus: 220 },
+  { key: 'canon_boost', label: 'Canon Defender Boost', category: 'defense', tier: 2, affinity: 'mystic', cost: 400, power: 0, hpBonus: 360 },
+  { key: 'wall_repair', label: 'Wall Repair Kit', category: 'defense', tier: 1, affinity: 'cosmic', cost: 100, power: 0, hpBonus: 180 },
+];
+const AFFINITY_BEATS = { tech: 'mystic', mystic: 'cosmic', cosmic: 'tech' };
+const DOMAIN_AFFINITY = { technopolis:'tech','2099':'tech','the-city':'tech','sentinel-territories':'tech','hydra-empire':'tech', doomstadt:'mystic','eye-of-agamotto':'mystic',limbo:'mystic',weirdworld:'mystic','kun-lun':'mystic', 'new-xandar':'cosmic','hala-field':'cosmic',greenland:'cosmic',dystopia:'cosmic','savage-land':'cosmic' };
+const OC_QUESTIONS = [
+  { id:'oc1', q:'Who rules Battleworld from Castle Doom?', opts:['God Emperor Doom','Thanos','Kang','Ultron'], ans:0 },
+  { id:'oc2', q:'Which wall separates north from south?', opts:['The Shield','The Divide','The Rift','The Arc'], ans:0 },
+  { id:'oc3', q:'What corps enforces Doom’s law?', opts:['Thor Corps','Nova Corps','X-Corps','Iron Guard'], ans:0 },
+  { id:'oc4', q:'Who built Battleworld in 1984?', opts:['The Beyonder','Reed Richards','Loki','Galactus'], ans:0 },
+  { id:'oc5', q:'Who anchors Battleworld’s power for Doom?', opts:['Molecule Man','Silver Surfer','Wanda','Vision'], ans:0 },
 ];
 
 const MAX_BODY_BYTES = 80 * 1024;
@@ -574,6 +583,148 @@ async function handleApi(request, env, ctx, url) {
     await env.DB.batch(stmts);
     const fresh = await env.DB.prepare('SELECT iso8_balance, xp FROM citizens WHERE citizen_key = ?').bind(sess.row.citizen_key).first();
     return json({ ok: true, alreadyClaimed: false, iso8Awarded: cfg.iso8, xpAwarded: cfg.xp, iso8Balance: fresh?.iso8_balance ?? 0, xp: fresh?.xp ?? 0 });
+  }
+
+  // --- Live 1v1 Territory War Arena (D1-backed, zero-DO required, same-origin!) ---
+  async function settleLiveWarIfNeeded(w) {
+    if (!w || w.status !== 'active') return w;
+    const now = Date.now();
+    if (w.attacker_hp > 0 && w.defender_hp > 0 && now < w.ends_at) return w;
+    const winner = w.defender_hp <= 0 || w.attacker_hp > w.defender_hp ? w.attacker_id : w.defender_id;
+    const loser = winner === w.attacker_id ? w.defender_id : w.attacker_id;
+    let dmgMap = {}; try { dmgMap = JSON.parse(w.damage_json || '{}'); } catch {}
+    const topMvp = Object.entries(dmgMap).sort((a, b) => b[1] - a[1])[0]?.[0] || w.declared_by;
+    const salvage = winner === w.attacker_id ? '30% Iso-8 Salvage' : '25% Salvage + Streak';
+    await env.DB.batch([
+      env.DB.prepare("UPDATE live_wars SET status='ended', winner_id=?, salvage_summary=?, mvp_citizen_key=? WHERE id=? AND status='active'").bind(winner, salvage, topMvp, w.id),
+      env.DB.prepare("INSERT OR IGNORE INTO war_history (idempotency_key, attacker_id, defender_id, winner_id, attacker_hp_end, defender_hp_end, damage_dealt, salvage_summary, mvp_citizen_key, started_at, ended_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(w.id, w.attacker_id, w.defender_id, winner, w.attacker_hp, w.defender_hp, w.total_damage, salvage, topMvp, w.started_at, now),
+      env.DB.prepare("INSERT INTO territory_state (territory_id, dominance_points, peace_shield_until, updated_at) VALUES (?,150,0,?) ON CONFLICT(territory_id) DO UPDATE SET dominance_points=dominance_points+150, updated_at=excluded.updated_at").bind(winner, now),
+      env.DB.prepare("INSERT INTO territory_state (territory_id, peace_shield_until, damaged_until, updated_at) VALUES (?,?,?,?) ON CONFLICT(territory_id) DO UPDATE SET peace_shield_until=excluded.peace_shield_until, damaged_until=excluded.damaged_until, updated_at=excluded.updated_at").bind(loser, now + 3 * 3600000, now + 3600000, now),
+      env.DB.prepare("UPDATE citizens SET mvp_score=mvp_score+100 WHERE citizen_key=?").bind(topMvp),
+    ]);
+    return { ...w, status: 'ended', winner_id: winner, loser_id: loser, salvage_summary: salvage, mvp_citizen_key: topMvp, attacker_hp_end: w.attacker_hp, defender_hp_end: w.defender_hp };
+  }
+
+  if (m === 'GET' && p === '/api/war/live') {
+    let w = await env.DB.prepare("SELECT * FROM live_wars WHERE status='active' ORDER BY started_at DESC LIMIT 1").first();
+    let lastEnded = null;
+    if (w) {
+      // Auto-resolve expired in-flight strikes
+      const now = Date.now();
+      const pending = await env.DB.prepare("SELECT * FROM live_war_strikes WHERE war_id=? AND resolved=0 AND impact_at<=?").bind(w.id, now).all();
+      for (const st of pending.results || []) {
+        const dmg = st.intercepted ? Math.max(1, Math.round(st.power * 0.55)) : st.power;
+        const isToDef = st.to_id === w.defender_id;
+        const canonDmg = isToDef ? 18 : 0;
+        let dmgMap = {}; try { dmgMap = JSON.parse(w.damage_json || '{}'); } catch {}
+        dmgMap[st.actor_key] = (dmgMap[st.actor_key] || 0) + dmg;
+        w.total_damage = (w.total_damage || 0) + dmg;
+        if (isToDef) { w.defender_hp = Math.max(0, w.defender_hp - dmg); w.attacker_hp = Math.max(0, w.attacker_hp - canonDmg); }
+        else { w.attacker_hp = Math.max(0, w.attacker_hp - dmg); }
+        w.damage_json = JSON.stringify(dmgMap);
+        await env.DB.batch([
+          env.DB.prepare("UPDATE live_war_strikes SET resolved=1, canon_counter=? WHERE id=?").bind(canonDmg, st.id),
+          env.DB.prepare("UPDATE live_wars SET attacker_hp=?, defender_hp=?, damage_json=?, total_damage=? WHERE id=?").bind(w.attacker_hp, w.defender_hp, w.damage_json, w.total_damage, w.id),
+        ]);
+      }
+      const checked = await settleLiveWarIfNeeded(w);
+      if (checked.status === 'ended') { lastEnded = checked; w = null; } else w = checked;
+    }
+    const strikes = w ? ((await env.DB.prepare("SELECT * FROM live_war_strikes WHERE war_id=? ORDER BY fired_at DESC LIMIT 12").bind(w.id).all()).results || []) : [];
+    const history = (await env.DB.prepare("SELECT * FROM war_history ORDER BY ended_at DESC LIMIT 8").all()).results || [];
+    return json({ ok: true, war: w, strikes, history, lastEnded });
+  }
+  if (m === 'POST' && p === '/api/war/declare') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    const attacker = s.row.home_domain, defender = String(b.data.defenderId || '').trim();
+    if (!VALID_DOMAINS.has(defender) || attacker === defender) return json({ ok: false, error: 'Pick a valid rival city.' }, 400);
+    const existing = await env.DB.prepare("SELECT * FROM live_wars WHERE status='active' LIMIT 1").first();
+    if (existing) {
+      const checked = await settleLiveWarIfNeeded(existing);
+      if (checked.status === 'active') return json({ ok: false, error: 'Another war is active right now!' }, 409);
+    }
+    const ts = await env.DB.prepare("SELECT peace_shield_until FROM territory_state WHERE territory_id=?").bind(defender).first();
+    if (ts && ts.peace_shield_until > Date.now()) return json({ ok: false, error: `Peace Shield active — unlocks in ${Math.ceil((ts.peace_shield_until - Date.now()) / 60000)}m.` }, 409);
+    const now = Date.now(), wid = `war_${now}`;
+    const atkSt = await env.DB.prepare("SELECT max_defense_hp FROM territory_state WHERE territory_id=?").bind(attacker).first();
+    const defSt = await env.DB.prepare("SELECT max_defense_hp FROM territory_state WHERE territory_id=?").bind(defender).first();
+    const atkHp = Math.max(1000, atkSt?.max_defense_hp || 1000);
+    const defHp = Math.max(1250, Math.round((defSt?.max_defense_hp || 1000) * 1.25));
+    await env.DB.prepare("INSERT INTO live_wars (id, attacker_id, defender_id, declared_by, attacker_hp, attacker_max_hp, defender_hp, defender_max_hp, status, started_at, ends_at) VALUES (?,?,?,?,?,?,?,?,'active',?,?)")
+      .bind(wid, attacker, defender, s.row.citizen_key, atkHp, atkHp, defHp, defHp, now, now + 240000).run();
+    ctx.waitUntil((async () => {
+      const sr = await env.DB.prepare("SELECT * FROM push_subscriptions WHERE territory_id=? AND pref_war_alerts=1 LIMIT 200").bind(defender).all();
+      if (sr.results?.length) await dispatchPushBatch(env, sr.results, { title: `${defender} Under Attack!`, body: `${attacker} declared war on ${defender}! Tap to intercept.`, url: '/?war=live', tag: `war_${wid}` }, { bypassCap: true });
+    })().catch(() => {}));
+    const war = await env.DB.prepare("SELECT * FROM live_wars WHERE id=?").bind(wid).first();
+    return json({ ok: true, war }, 201);
+  }
+  if (m === 'POST' && p === '/api/war/strike') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    const w = await env.DB.prepare("SELECT * FROM live_wars WHERE status='active' ORDER BY started_at DESC LIMIT 1").first();
+    if (!w) return json({ ok: false, error: 'No active war.' }, 404);
+    const now = Date.now();
+    const last = await env.DB.prepare("SELECT fired_at FROM live_war_strikes WHERE war_id=? AND actor_key=? ORDER BY fired_at DESC LIMIT 1").bind(w.id, s.row.citizen_key).first();
+    if (last && now - last.fired_at < 3000) return json({ ok: false, error: 'Weapon cooling down (3s).' }, 429);
+    const fromId = s.row.home_domain === w.defender_id ? w.defender_id : w.attacker_id;
+    const toId = fromId === w.attacker_id ? w.defender_id : w.attacker_id;
+    const bpKey = String(b.data.blueprintKey || 'standard');
+    let label = 'Standard Strike Volley', basePower = 35, atkAff = DOMAIN_AFFINITY[fromId] || 'tech';
+    if (bpKey !== 'standard') {
+      const bp = await env.DB.prepare("SELECT * FROM territory_blueprints WHERE territory_id=? AND blueprint_key=? AND status='armed'").bind(fromId, bpKey).first();
+      if (bp) { label = bp.label; basePower = bp.power || 45; atkAff = bp.affinity || atkAff; }
+    }
+    const defAff = DOMAIN_AFFINITY[toId] || 'cosmic';
+    const oc = await env.DB.prepare("SELECT * FROM live_war_overcharges WHERE war_id=? AND citizen_key=? AND won=1 AND used=0").bind(w.id, s.row.citizen_key).first();
+    const overcharged = !!oc;
+    if (overcharged) await env.DB.prepare("UPDATE live_war_overcharges SET used=1 WHERE war_id=? AND citizen_key=?").bind(w.id, s.row.citizen_key).run();
+    const mult = (AFFINITY_BEATS[atkAff] === defAff ? 1.5 : 1.0) * (overcharged ? 2.0 : 1.0);
+    const power = Math.max(10, Math.round(basePower * mult));
+    const sid = `str_${now}_${Math.floor(Math.random() * 999)}`;
+    await env.DB.prepare("INSERT INTO live_war_strikes (id, war_id, actor_key, from_id, to_id, weapon_label, affinity, power, overcharged, intercepted, resolved, fired_at, impact_at) VALUES (?,?,?,?,?,?,?,?,?,0,0,?,?)")
+      .bind(sid, w.id, s.row.citizen_key, fromId, toId, label, atkAff, power, overcharged ? 1 : 0, now, now + 3500).run();
+    await env.DB.prepare("UPDATE citizens SET mvp_score=mvp_score+? WHERE citizen_key=?").bind(Math.round(power * 0.5), s.row.citizen_key).run();
+    return json({ ok: true, strike: { id: sid, from_id: fromId, to_id: toId, weapon_label: label, affinity: atkAff, power, overcharged, impact_at: now + 3500 } }, 201);
+  }
+  if (m === 'POST' && p === '/api/war/intercept') {
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    const sid = String(b.data.strikeId || '');
+    const st = await env.DB.prepare("SELECT * FROM live_war_strikes WHERE id=?").bind(sid).first();
+    if (!st || st.resolved || st.intercepted || Date.now() > st.impact_at) return json({ ok: false, error: 'Too late to intercept.' }, 409);
+    await env.DB.prepare("UPDATE live_war_strikes SET intercepted=1 WHERE id=?").bind(sid).run();
+    return json({ ok: true, reductionPct: 45 });
+  }
+  if (m === 'POST' && p === '/api/war/overcharge/request') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const w = await env.DB.prepare("SELECT id FROM live_wars WHERE status='active' LIMIT 1").first();
+    if (!w) return json({ ok: false, error: 'No active war.' }, 404);
+    const ex = await env.DB.prepare("SELECT * FROM live_war_overcharges WHERE war_id=? AND citizen_key=?").bind(w.id, s.row.citizen_key).first();
+    if (ex) return json({ ok: false, error: 'Overcharge already used in this war.' }, 409);
+    const q = OC_QUESTIONS[Math.floor(Math.random() * OC_QUESTIONS.length)];
+    await env.DB.prepare("INSERT INTO live_war_overcharges (war_id, citizen_key, q_id, q_text, ans_idx, issued_at, used, won) VALUES (?,?,?,?,?,?,0,0)")
+      .bind(w.id, s.row.citizen_key, q.id, q.q, q.ans, Date.now()).run();
+    return json({ ok: true, prompt: { id: q.id, q: q.q, opts: q.opts } });
+  }
+  if (m === 'POST' && p === '/api/war/overcharge/answer') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    const w = await env.DB.prepare("SELECT id FROM live_wars WHERE status='active' LIMIT 1").first();
+    if (!w) return json({ ok: false, error: 'No active war.' }, 404);
+    const pr = await env.DB.prepare("SELECT * FROM live_war_overcharges WHERE war_id=? AND citizen_key=?").bind(w.id, s.row.citizen_key).first();
+    if (!pr) return json({ ok: false, error: 'No active prompt.' }, 404);
+    const inWindow = Date.now() - pr.issued_at <= 7000;
+    const correct = inWindow && Number(b.data.choiceIdx) === pr.ans_idx;
+    await env.DB.prepare("UPDATE live_war_overcharges SET won=? WHERE war_id=? AND citizen_key=?").bind(correct ? 1 : 0, w.id, s.row.citizen_key).run();
+    return json({ ok: true, correct, inWindow });
+  }
+  if (m === 'POST' && p === '/api/war/settle') {
+    const w = await env.DB.prepare("SELECT * FROM live_wars WHERE status='active' LIMIT 1").first();
+    if (!w) return json({ ok: false, error: 'No active war.' }, 404);
+    const settled = await settleLiveWarIfNeeded({ ...w, ends_at: 0 });
+    return json({ ok: true, war: settled });
   }
 
   // --- Crowdfunded Blueprints & Atomic Funding ---
