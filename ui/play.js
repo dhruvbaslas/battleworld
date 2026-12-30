@@ -4,6 +4,7 @@ import { escapeHTML } from '../core/state.js';
 
 export function renderPlayPillarView(container, {
   xp = 0,
+  iso8Balance = 100,
   dayState = {},
   relicHuntDone = false,
   relicHuntStops = 0,
@@ -32,10 +33,20 @@ export function renderPlayPillarView(container, {
   const dilDone = !!dayState?.dilemmaDone;
 
   container.innerHTML = `
-    <div class="ge-card rounded-2xl px-3.5 py-2.5 space-y-1.5 border border-emerald-400/25">
-      <div class="flex items-center justify-between gap-2 text-[10px] font-mono-tech">
-        <span class="text-emerald-300 font-bold uppercase tracking-wider">Road to Secret Wars</span>
-        <span class="text-amber-300 font-bold">${xp} XP · Next: ${escapeHTML(nextMilestone.label)}</span>
+    <div class="ge-card rounded-2xl px-3.5 py-2.5 space-y-2 border border-emerald-400/25">
+      <div class="grid grid-cols-2 gap-2">
+        <div class="rounded-xl bg-black/45 border border-emerald-400/25 px-2.5 py-1.5 flex items-center justify-between">
+          <span class="text-[9.5px] font-mono-tech uppercase text-emerald-300 font-bold">⚡ XP</span>
+          <span class="font-mono-tech text-xs font-bold text-white tabular-nums">${xp.toLocaleString()}</span>
+        </div>
+        <div class="rounded-xl bg-black/45 border border-amber-400/30 px-2.5 py-1.5 flex items-center justify-between">
+          <span class="text-[9.5px] font-mono-tech uppercase text-amber-300 font-bold">◈ Iso-8</span>
+          <span class="font-mono-tech text-xs font-bold text-amber-200 tabular-nums">${Number(iso8Balance).toLocaleString()}</span>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2 text-[9.5px] font-mono-tech">
+        <span class="text-slate-300 font-semibold uppercase tracking-wider">Road to Secret Wars</span>
+        <span class="text-emerald-300 font-bold">Next: ${escapeHTML(nextMilestone.label)}</span>
       </div>
       <div class="w-full h-1.5 bg-black/55 rounded-full overflow-hidden">
         <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-sky-400 to-amber-300 transition-all" style="width:${pct}%"></div>
@@ -210,6 +221,7 @@ export function openRelicDecodePuzzle(relic, { alreadyClaimed = false, onSolved 
           </div>
           ${(relic.clues || [relic.hint]).slice(0, cluesShown).map((c, i) => `<div class="text-[11px] text-slate-200 leading-snug"><strong class="text-amber-200">${i + 1}.</strong> ${escapeHTML(c)}</div>`).join('')}
         </div>
+        <div class="text-[10.5px] text-emerald-200 font-medium text-center">Pick <strong>1 matching card in each row</strong> below (Origin, Realm &amp; Power), then tap Decode.</div>
 
         ${['origin', 'realm', 'power'].map(cat => {
           const title = cat === 'origin' ? '1. Origin' : (cat === 'realm' ? '2. Realm' : '3. Power Source');

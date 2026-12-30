@@ -12,6 +12,8 @@ export function renderWarRoomView(container, {
   liveWarData,
   liveIncursionData,
   census,
+  xp = 0,
+  mvpScore = 0,
   iso8Balance = 0,
   homeDomainId = 'manhattan',
   blueprints = [],
@@ -21,6 +23,7 @@ export function renderWarRoomView(container, {
   onFlyDomain,
   onSolveIncursion,
   onOpenCensus,
+  onOpenPlay,
   onFundBlueprint,
   onDeclareWar,
 }) {
@@ -48,15 +51,32 @@ export function renderWarRoomView(container, {
   const shieldMin = shieldActive ? Math.ceil((territoryState.peace_shield_until - Date.now()) / 60000) : 0;
 
   container.innerHTML = `
-    <div class="rounded-2xl px-3.5 py-2.5 border border-amber-400/35 bg-amber-500/10 flex items-center justify-between gap-2 text-xs">
-      <div class="min-w-0">
-        <div class="text-[9px] font-mono-tech uppercase text-amber-300 font-bold">Your War Wallet</div>
-        <div class="font-display font-bold text-white truncate">${escapeHTML(homeDom.name)}</div>
+    <div class="rounded-2xl p-3.5 border border-amber-400/35 bg-gradient-to-br from-amber-500/12 via-black/40 to-emerald-500/10 space-y-2.5 text-xs">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[9px] font-mono-tech uppercase text-amber-300 font-bold tracking-wider">Your Wallet &amp; Home Realm</div>
+          <div class="font-display font-bold text-white truncate">${escapeHTML(homeDom.name)}</div>
+        </div>
+        <span class="text-[9.5px] font-mono-tech px-2 py-0.5 rounded-full border shrink-0 ${shieldActive ? 'border-sky-400/45 bg-sky-500/15 text-sky-200' : 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200'}">${shieldActive ? `🛡 Shield ${shieldMin}m` : '● Ready'}</span>
       </div>
-      <div class="text-right shrink-0">
-        <div class="font-mono-tech text-sm font-bold text-amber-200">${iso8Balance} Iso-8</div>
-        <div class="text-[9px] font-mono-tech ${shieldActive ? 'text-sky-300' : 'text-emerald-300'}">${shieldActive ? `Shield ${shieldMin}m` : 'Ready'}</div>
+      <div class="grid grid-cols-3 gap-1.5 text-center">
+        <div class="rounded-xl bg-black/50 border border-amber-400/35 py-2 px-1">
+          <div class="text-[8.5px] font-mono-tech text-amber-300 uppercase">War Currency</div>
+          <div class="font-mono-tech text-sm font-bold text-amber-200 tabular-nums mt-0.5">◈ ${Number(iso8Balance).toLocaleString()}</div>
+          <div class="text-[8px] text-slate-400">Iso-8</div>
+        </div>
+        <div class="rounded-xl bg-black/50 border border-emerald-400/30 py-2 px-1">
+          <div class="text-[8.5px] font-mono-tech text-emerald-300 uppercase">Total XP</div>
+          <div class="font-mono-tech text-sm font-bold text-white tabular-nums mt-0.5">⚡ ${Number(xp).toLocaleString()}</div>
+          <div class="text-[8px] text-slate-400">Lv ${Math.floor(Number(xp) / 200) + 1}</div>
+        </div>
+        <div class="rounded-xl bg-black/50 border border-sky-400/30 py-2 px-1">
+          <div class="text-[8.5px] font-mono-tech text-sky-300 uppercase">MVP Score</div>
+          <div class="font-mono-tech text-sm font-bold text-sky-200 tabular-nums mt-0.5">★ ${Number(mvpScore).toLocaleString()}</div>
+          <div class="text-[8px] text-slate-400">War Rank</div>
+        </div>
       </div>
+      ${iso8Balance < 50 && onOpenPlay ? `<button type="button" id="wr-earn-iso8" class="w-full min-h-[38px] rounded-xl bg-amber-500/18 hover:bg-amber-500/28 border border-amber-400/45 text-amber-200 text-[10.5px] font-bold">Need more Iso-8? Earn in Play Hub →</button>` : ''}
     </div>
 
     <div class="ge-card rounded-2xl p-4 space-y-2.5 border border-sky-400/30">
@@ -152,6 +172,7 @@ export function renderWarRoomView(container, {
   container.querySelector('#wr-inc-solve')?.addEventListener('click', () => onSolveIncursion?.());
   container.querySelector('#wr-open-census')?.addEventListener('click', () => onOpenCensus?.());
   container.querySelector('#wr-open-live-war')?.addEventListener('click', () => onDeclareWar?.());
+  container.querySelector('#wr-earn-iso8')?.addEventListener('click', () => onOpenPlay?.());
   container.querySelectorAll('[data-fundbp]').forEach(btn => {
     btn.onclick = () => onFundBlueprint?.(btn.dataset.fundbp);
   });

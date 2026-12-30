@@ -1,16 +1,24 @@
 // Leaf module — zero imports. Centralized fetch() wrapper for _worker.js.
 // Enforces timeouts, retry on idempotent GETs, structured errors & zero fake local success.
 
-export const AUTH_TOKEN_KEY = 'bw_session_token_v1';
+export const AUTH_TOKEN_KEY = 'bw_auth_token_v1';
+const LEGACY_TOKEN_KEY = 'bw_session_token_v1';
 
 export function getAuthToken() {
-  try { return globalThis.localStorage?.getItem(AUTH_TOKEN_KEY) || ''; } catch { return ''; }
+  try {
+    return globalThis.localStorage?.getItem(AUTH_TOKEN_KEY)
+      || globalThis.localStorage?.getItem(LEGACY_TOKEN_KEY)
+      || '';
+  } catch { return ''; }
 }
 
 export function setAuthToken(token) {
   try {
     if (token) globalThis.localStorage?.setItem(AUTH_TOKEN_KEY, token);
-    else globalThis.localStorage?.removeItem(AUTH_TOKEN_KEY);
+    else {
+      globalThis.localStorage?.removeItem(AUTH_TOKEN_KEY);
+      globalThis.localStorage?.removeItem(LEGACY_TOKEN_KEY);
+    }
   } catch {}
 }
 

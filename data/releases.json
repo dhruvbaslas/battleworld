@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "2.0.1",
+      "date": "2026-12-30",
+      "title": "Wallet Clarity, Auth Fix, Clear Relic Hunt & Verified Alerts",
+      "bullets": [
+        "Fixed War Room funding so signed-in citizens are recognized instantly (unified auth token)",
+        "Added clear XP, Level & Iso-8 War Currency displays in Passport, Play Hub & War Room",
+        "Simplified Relic Hunt with plain-English steps and a direct Open Decode Puzzle button on Stop 3",
+        "Upgraded Alerts & Notifications with live diagnostic status and instant on-device Test Alert feedback"
+      ],
+      "ctaLabel": "Open War Room",
+      "ctaDeepLink": "/?war=rankings",
+      "sendPush": true
+    },
+    {
       "version": "2.0.0-p2",
       "date": "2026-12-30",
       "title": "Iso-8 Economy, Crowdfunded Blueprints & Auto Alerts",
@@ -12,7 +26,7 @@
       ],
       "ctaLabel": "Open War Room",
       "ctaDeepLink": "/?war=rankings",
-      "sendPush": true
+      "sendPush": false
     },
     {
       "version": "2.0.0-p1",

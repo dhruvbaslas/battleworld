@@ -1,6 +1,6 @@
-# BATTLEWORLD — v2.0 (Phase 1 Modular Zero-Build Release)
+# BATTLEWORLD — v2.0.1 (Modular Zero-Build Live Release)
 
-An interactive 3D planet atlas, playable lore chronicle, daily arcade hub, and citizen experience for **Earth-15513 (Battleworld)** — packaged as a **100% Zero-Build native ES module** web app deployed on **Cloudflare Pages** (`https://battle-world.pages.dev/`) with `_worker.js` and **Cloudflare D1** (`battleworld-db`).
+An interactive 3D planet atlas, playable lore chronicle, daily arcade hub, Iso-8 War Room, and citizen experience for **Earth-15513 (Battleworld)** — packaged as a **100% Zero-Build native ES module** web app deployed on **Cloudflare Pages** (`https://battle-world.pages.dev/`) with `_worker.js` and **Cloudflare D1** (`battleworld-db`).
 
 ---
 
@@ -64,11 +64,11 @@ node "tests/e2e/phase1-local.spec.mjs"
 
 ---
 
-## Roadmap
-- **Phase 1 (Complete):** Zero-build ES module refactor, 4-Pillar Dock, Investigation Sheet, Unified Relic Hunt, Trivia Hub fix, `_worker.js` & `sw.js` hardening.
-- **Phase 2 (Next):** Additive D1 migrations (preserving all live citizens), Iso-8 economy, Top-3 population-balanced territory assignment, crowdfunded blueprints & attrition, zero-touch auto-bootstrapped VAPID Web Push & Dispatch pop-ups, `/admin` portal.
-- **Phase 3:** `war-worker` Durable Object (`WarRoomDO` WebSocket Hibernation API), live 1v1 territory wars (Active Intercept, Affinity `1.5×`, 5s Overcharge `2×`), scheduled Cron nudges & weekly recaps.
-- **Phase 4:** Full cross-browser matrix Playwright suite, Web Push/security fuzzing, read-only live smoke tests, updated `QA_REPORT.md`.
+## Release Status
+- **v2.0.1 (Live):** Unified auth token (`bw_auth_token_v1`) fixing War Room blueprint funding, Iso-8 & XP wallet strips across Passport/Play/War Room, plain-English Relic Hunt Stop 3 + direct **Open Decode Puzzle** button, and instant notification diagnostics with on-device Test Alert feedback.
+- **Phase 2 (Live):** Additive D1 migrations (19 tables, all live citizens preserved), Iso-8 dual-currency economy, crowdfunded Tier 1–3 blueprints, zero-touch auto-bootstrapped VAPID Web Push & Dispatch pop-ups, `/admin` portal (Zero Trust).
+- **Phase 3 (`war-worker/` Ready to Bind):** `WarRoomDO` WebSocket Hibernation API, live 1v1 territory wars (Active Intercept, Affinity `1.5×`, 5s Overcharge `2×`), scheduled Cron nudges & weekly recaps.
+- **Tests:** Run `node tests/unit/phase1.test.js`, `node tests/unit/phase2.test.js`, `node tests/unit/webpush.test.js`, `node tests/unit/phase3-war.test.js`, `node tests/e2e/verify-4-fixes.spec.mjs`, and `node tests/e2e/live-smoke.spec.mjs`.
 
 ---
 

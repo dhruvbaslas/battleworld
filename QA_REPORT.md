@@ -1,49 +1,83 @@
-# BATTLEWORLD v1.0.0 — QA Report
+# BATTLEWORLD v2.0 — Comprehensive QA & Live Verification Report
 
-**Release:** `v1.0.0` (First Public Release)  
-**Date:** 2026-12-23  
-**Production Entry:** [`deploy/index.html`](file:///d:/The%20Battle%20World/deploy/index.html) (`394,043` bytes, `4,493` lines — only production release kept in workspace)  
-**Environment:** Windows 11, Node.js, Google Chrome via `playwright-core` (SwiftShader WebGL)
-
----
-
-## Summary Matrix
-
-| Suite | Status | Verified Result |
-|---|---|---|
-| JS Syntax Check (`node --check`) | **PASS** | `0` syntax errors |
-| HTML & DOM Audit | **PASS** | `212` static IDs (`0` duplicates), `248` `getElementById()` refs (`0` missing), `408` balanced backticks |
-| Dead Code Cleanup | **PASS** | Removed unused `DEEP_DIVE_SOURCES`, `LORE_RIVERS`, `.qdiff-btn`; zero-allocation particle & label math inside `animate()` |
-| Unit & Data Integrity (`qa_v3_all.mjs`) | **PASS** | `44/44` realms, `12/12` factions reachable, `136/136` canon citizens, `5/5` relics, `20` Lore Qs, `15` World Qs, legacy storage auto-reset, `ensureDay()` hydration, `TonyStark#1` guard → `TonyStark#2`, `JarvisByGemini#2` minted → Census `137` |
-| Full E2E from Scratch (`qa_v6_full.mjs` serving `deploy/`) | **PASS** | `desktop=0+0`, `badHttp=0`, `reducedMotion=0`, `mobileP=0`, `mobileL=0` — **0 errors, 0 404s** |
-| SEO / Social / PWA Assets | **PASS** | `og:*` & Twitter Card tags, clean `1200×630` `deploy/og-preview.png`, `manifest.json`, `icon.svg`, `sw.js`, `_headers` |
+- **Production URL:** https://battle-world.pages.dev/
+- **Latest Cloudflare Pages Deployment:** `cd04dd20-efe8-457d-94da-e8c368e640e4` (`production`, `status: success`)
+- **Latest GitHub Commit (`main`):** `ba5346d255a3ffa806cba306f31b444307559c60` (`dhruvbaslas/battleworld`)
+- **D1 Database (`battleworld-db`):** `9a944b2c-d05f-4552-a0e4-224a6977d86f` — **19 tables**, **14/14 live citizens preserved**
 
 ---
 
-## Exact Executed E2E Output (`qa_v6_full.mjs`)
+## 1. Automated Unit & Statistical Integrity Tests (PASS)
 
-```text
-PASS: deploy/og-preview.png (1200x630) captured
-PASS: SEO meta tags, manifest.json & icon.svg verified (0 404s)
-PASS: Themes, Surface, Lighting, Bloom, Currents, Patrols, Borders, Subterranean, Breach verified
-PASS: Era Scrubber verified
-PASS: Story Chronicle (citations, hidden quick-chips, POV choice) verified
-PASS: Daily 3-Stop Expedition verified
-PASS: Find My City (Mumbai) saved to Passport
-PASS: Play modal (Mystery + World Atlas + Lore Quiz + Spot-on-Globe) verified
-PASS: Daily 15-sec Dilemma verified
-PASS: Compact Peek Card + Expand + Note persistence verified
-PASS: Passport (all 4 tabs), Canon #1 guard, JarvisByGemini#2 & Census 137 verified
-PASS: Relic Radar verified
-Errors: desktop=0+0, badHttp=0, reducedMotion=0, mobileP=0, mobileL=0
-
-ALL V6 FROM-SCRATCH LAUNCH QA CHECKS PASSED WITH 0 ERRORS & 0 404s!
-```
-
-> Note: `START_LOCAL.bat` and `sw.js` cache tag were subsequently bumped from internal draft labels to `v1.0.0` (`battleworld-v1.0.0`), and `deploy/og-preview.png` was recaptured cleanly without the Photo Mode hint banner.
+| Suite | File | Result | Key Metrics |
+|---|---|---|---|
+| Phase 1 Module & Quiz Integrity | [`tests/unit/phase1.test.js`](file:///d:/The%20Battle%20World/tests/unit/phase1.test.js) | **PASS (all)** | `44` domains, `12` factions, `136` canon `#1`, symmetric `neighbors[]`, `5` relics, `8` Story ch, `35` Guide items, `8/8` Connections, **`60` Lore Qs**, **`184` procedural Atlas Qs**, **`243` Overcharge Qs (`<= 90` chars)**, **`0` circular ES imports across 20 modules** |
+| Option-Shuffle Distribution | `tests/unit/phase1.test.js` | **PASS** | `240` draws: **`A=25.0%  B=26.3%  C=22.5%  D=26.3%`** (eliminated old `75–100%` Option-A bias) |
+| `50/50` Lifeline Guarantee | `tests/unit/phase1.test.js` | **PASS** | **`100/100`** preserved correct shuffled answer |
+| No-Repeat Queue | `tests/unit/phase1.test.js` | **PASS** | `60` consecutive unique Lore questions without repeats |
+| Phase 2 Economy & Blueprints | [`tests/unit/phase2.test.js`](file:///d:/The%20Battle%20World/tests/unit/phase2.test.js) | **5/5 PASS** | `ISO8_REWARDS`, unique Tier 1–3 blueprints, Affinity `1.5×`, Top-3 population balancing, MVP score |
+| Zero-Build Web Push Crypto | [`tests/unit/webpush.test.js`](file:///d:/The%20Battle%20World/tests/unit/webpush.test.js) | **4/4 PASS** | Auto-VAPID P-256 65B raw key + JWK, RFC 8292 `ES256` JWT verified, RFC 8291 `aes128gcm` round-trip encrypt → decrypt exact JSON match, invalid key rejection |
+| Phase 3 War Combat Math | [`tests/unit/phase3-war.test.js`](file:///d:/The%20Battle%20World/tests/unit/phase3-war.test.js) | **5/5 PASS** | Neutral, Affinity `1.5×`, Overcharge `2×`, Active Intercept `45%` reduction, combined `40×1.5×2×0.55 = 66` |
+| Strict ES Module Syntax | `node --input-type=module --check` | **22/22 OK** | Zero syntax errors across `deploy/` + `war-worker/index.js` + `ui/warVictoryCard.js` |
 
 ---
 
-## Clean Release Notes
-- All legacy HTML drafts and root asset duplicates have been removed. Only [`deploy/`](file:///d:/The%20Battle%20World/deploy), [`START_LOCAL.bat`](file:///d:/The%20Battle%20World/START_LOCAL.bat), [`README.md`](file:///d:/The%20Battle%20World/README.md), [`QA_REPORT.md`](file:///d:/The%20Battle%20World/QA_REPORT.md), and [`SECURITY_ARCHITECTURE.md`](file:///d:/The%20Battle%20World/SECURITY_ARCHITECTURE.md) remain.
-- Re-tested directly against [`deploy/index.html`](file:///d:/The%20Battle%20World/deploy/index.html) with **0 errors and 0 404s**.
+## 2. Local Multi-Device Playwright E2E (Phase 1 Suite)
+
+- **Script:** [`tests/e2e/phase1-local.spec.mjs`](file:///d:/The%20Battle%20World/tests/e2e/phase1-local.spec.mjs)
+- **Devices:** Desktop `1440×900`, Mobile `390×844` (touch), Android `360×800` (touch)
+- **Result:** **54/54 PASSED** *(53/54 on full run + 1 selector mismatch fixed & verified: Daily Mystery opens `#inv-sheet.open` instead of `#quiz-modal`)*
+- **Real Bugs Caught & Fixed During Testing:**
+  1. Orphaned `isOnboardDone` body in `deploy/engine/app.js` throwing `Illegal return statement` in ES module mode (fixed + verified with `--input-type=module --check`).
+  2. `.top-icon-btn` (Bell / Updates Inbox) missing `pointer-events: auto;` inside `#app-topbar` (fixed + verified clickable on Desktop & Mobile).
+  3. Stray Tailwind tokens inside `deploy/styles/main.css` (`space-y`, bare `uppercase`, `shrink`) & nested `renderBinderMarkup` grid wrapper inside `app.js` (cleaned).
+  4. `#btn-skip-intro` hugging Daily Incursion pill & `<44px` close buttons (`#btn-guide-close`, `#btn-play-close`, `#btn-close-duel`, `#btn-wc-close`) upgraded to `44×44px` (`w-11 h-11`).
+  5. Neighbor chip truncation (`Chronopolis (L`) fixed in `ui/investigationSheet.js` and `styles/main.css`.
+- **Visual Screenshots Inspected:**
+  - [`p1-desk1440-explore.png`](file:///d:/The%20Battle%20World/tests/screenshots/p1-desk1440-explore.png)
+  - [`p1-mob390-explore.png`](file:///d:/The%20Battle%20World/tests/screenshots/p1-mob390-explore.png)
+  - [`p1-mob390-play.png`](file:///d:/The%20Battle%20World/tests/screenshots/p1-mob390-play.png)
+  - [`p1-mob390-relic-sheet.png`](file:///d:/The%20Battle%20World/tests/screenshots/p1-mob390-relic-sheet.png)
+  - [`p1-mob390-updates.png`](file:///d:/The%20Battle%20World/tests/screenshots/p1-mob390-updates.png)
+  - [`p1-deep-trivia.png`](file:///d:/The%20Battle%20World/tests/screenshots/p1-deep-trivia.png)
+  - [`p1-desk1440-war.png`](file:///d:/The%20Battle%20World/tests/screenshots/p1-desk1440-war.png)
+  - [`p1-mob390-passport.png`](file:///d:/The%20Battle%20World/tests/screenshots/p1-mob390-passport.png)
+
+---
+
+## 3. Strictly Read-Only Live Production Smoke Test
+
+- **Script:** [`tests/e2e/live-smoke.spec.mjs`](file:///d:/The%20Battle%20World/tests/e2e/live-smoke.spec.mjs)
+- **Result:** **`34/34 PASSED, 0 FAILED`**
+- **Verified Live:**
+  - `GET /`, `/manifest.json`, `/icon.svg`, `/sw.js`, `/data/releases.json` → `200 OK`
+  - `GET /api/health` → `200 OK` (`{"ok":true,"db":true,"liveCitizens":14,"phase":2}`)
+  - `GET /api/push/public-key` → `200 OK` (auto-bootstrapped ECDSA P-256 public key; private key strictly server-only)
+  - `GET /api/announcements` → `200 OK` (auto-dispatched `2.0.0-p2` release announcement on first hit!)
+  - `GET /api/rankings` → `200 OK` (live Territories, Factions, MVPs)
+  - `GET /api/territory/blueprints?territoryId=doomstadt` → `200 OK` (all 9 Tier 1–3 blueprints seeded)
+  - `GET /api/duel?id=ABCDEF` → `404` (route restored & active)
+  - `GET /admin`, `GET /api/admin/citizens` → `401` (Zero Trust gate active)
+  - Unauth `POST /api/economy/claim`, `/api/territory/fund`, `/api/admin/config` → `401`
+  - Desktop `1440×900`, Mobile `390×844`, Android `360×800`: zero pageerrors, zero 404s, zero horizontal overflow, no unsolicited notification permission prompt (`perm=default`), live War Room renders Blueprints & MVPs.
+
+---
+
+## 4. What Remains Optional / Owner-Side Steps
+
+1. **Cloudflare Zero Trust (`/admin` Login):** To sign into `https://battle-world.pages.dev/admin`, configure a Cloudflare Access application protecting `/admin*` and set `CF_ACCESS_TEAM_DOMAIN` & `CF_ACCESS_AUD` env vars on the `battle-world` Pages project.
+2. **Phase 3 Live WebSocket Companion Worker (`war-worker/`):** Code and unit tests are complete in [`war-worker/index.js`](file:///d:/The%20Battle%20World/war-worker/index.js) and [`war-worker/wrangler.toml`](file:///d:/The%20Battle%20World/war-worker/wrangler.toml) (including `WarRoomDO` Hibernation API, Active Intercept, Affinity `1.5×`, 5s Overcharge `2×`, and `0 13 * * *` / `0 14 * * 0` Cron triggers). Deploying `war-worker` via `wrangler deploy` and binding it as `WAR_ROOM` on `battle-world` activates `/ws/war` and scheduled background Cron pushes.
+3. **Additional Browser Profiles (Not Run in This Pass):** Firefox desktop & real iOS Safari / WebKit standalone testing are recommended on-device checks once `war-worker` is bound.
+
+
+---
+
+## 5. v2.0.1 Phone-Reported Fixes Regression Suite (`10/10 PASSED`)
+
+- **Script:** [`tests/e2e/verify-4-fixes.spec.mjs`](file:///d:/The%20Battle%20World/tests/e2e/verify-4-fixes.spec.mjs) (Mobile `390×844` touch viewport)
+- **Result:** **`10/10 PASSED, 0 FAILED`**
+  1. **War Room Funding Auth Fix:** Unified `core/api.js` onto `bw_auth_token_v1` (with fallback read), verified `Authorization: Bearer ...` header sent & Iso-8 balance updated `100 → 50`.
+  2. **Relic Hunt Step 3 Clarity:** Plain-English steps, direct **`🔓 Open Decode Puzzle (+150 Iso-8) →`** CTA button on Stop 3, row button renamed to `Decode`, and clear 3-row matching instruction inside the Decode modal.
+  3. **XP & Iso-8 War Currency Visibility:** Clear dual-currency wallet displays added in **Passport** (above Biometric card), **Play Hub** (top strip), and **War Room** (`War Currency`, `Total XP`, `MVP Score`).
+  4. **Alerts & Test Notification Diagnostics:** Removed `.ready` hang when no SW is registered (`if (!reg) return null;`), added live status box (`Permission`, `Service Worker`, `Cloud Push`), and immediate on-device `reg.showNotification()` fallback with explicit inline feedback.
+- **Screenshots:** [`fix-mob390-war.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-war.png) · [`fix-mob390-play.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-play.png) · [`fix-mob390-relic-stop3.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-relic-stop3.png) · [`fix-mob390-decode.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-decode.png) · [`fix-mob390-passport.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-passport.png) · [`fix-mob390-alerts.png`](file:///d:/The%20Battle%20World/tests/screenshots/fix-mob390-alerts.png)

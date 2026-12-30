@@ -25,21 +25,72 @@ export function isWebPushSupported() {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
+async function getSwRegistrationSafe(timeoutMs = 5000) {
+  if (!('serviceWorker' in navigator)) return null;
+  try {
+    let reg = await navigator.serviceWorker.getRegistration('./sw.js');
+    if (!reg) reg = await navigator.serviceWorker.getRegistration();
+    if (!reg && location.protocol === 'https:') {
+      reg = await navigator.serviceWorker.register('./sw.js').catch(() => null);
+    }
+    if (reg?.active) return reg;
+    if (!reg) return null;
+    return await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise(res => setTimeout(() => res(reg || null), timeoutMs)),
+    ]);
+  } catch { return null; }
+}
+
+export async function getPushStatus() {
+  if (isIosNonStandalone()) return { supported: false, iosA2hs: true, permission: 'unsupported', swReady: false, subscribed: false, label: 'iPhone: Tap Share → Add to Home Screen first' };
+  if (!('Notification' in window)) return { supported: false, iosA2hs: false, permission: 'unsupported', swReady: false, subscribed: false, label: 'Notifications not supported in this browser' };
+  const perm = Notification.permission;
+  const reg = await getSwRegistrationSafe(2500);
+  const sub = await reg?.pushManager?.getSubscription?.().catch(() => null);
+  return {
+    supported: isWebPushSupported(),
+    iosA2hs: false,
+    permission: perm,
+    swReady: Boolean(reg?.active),
+    subscribed: Boolean(sub),
+    endpoint: sub?.endpoint || '',
+    label: perm === 'denied'
+      ? 'Blocked in browser settings — allow alerts for this site'
+      : sub
+        ? 'Active ✓ (Cloud Web Push enabled)'
+        : perm === 'granted'
+          ? 'Permission granted — tap Enable / Save to register'
+          : 'Not enabled yet — tap Enable / Save below',
+  };
+}
+
 export async function subscribeToWebPush(prefs = { updates: true, daily: true, warAlerts: true }) {
-  if (!isWebPushSupported()) return { ok: false, reason: isIosNonStandalone() ? 'ios_a2hs' : 'unsupported' };
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') return { ok: false, reason: 'denied' };
+  if (isIosNonStandalone()) return { ok: false, reason: 'On iPhone, tap Share → Add to Home Screen first.' };
+  if (!('Notification' in window)) return { ok: false, reason: 'This browser does not support notifications.' };
+
+  let perm = Notification.permission;
+  if (perm === 'default') perm = await Notification.requestPermission();
+  if (perm !== 'granted') return { ok: false, reason: perm === 'denied' ? 'Blocked in browser settings — allow notifications for battle-world.pages.dev.' : 'Permission dismissed.' };
+
+  const reg = await getSwRegistrationSafe(5000);
+  if (!reg) return { ok: false, reason: 'Service worker unavailable (open over HTTPS).' };
+  if (!('pushManager' in reg)) return { ok: false, reason: 'PushManager not available on this device.' };
 
   const keyRes = await apiFetch('/api/push/public-key');
-  if (!keyRes.ok || !keyRes.data?.publicKey) return { ok: false, reason: 'no_vapid_key' };
+  if (!keyRes.ok || !keyRes.data?.publicKey) return { ok: false, reason: 'Could not reach push key server.' };
 
-  const reg = await navigator.serviceWorker.ready;
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: b64urlToUint8Array(keyRes.data.publicKey),
-    });
+  let sub = null;
+  try {
+    sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: b64urlToUint8Array(keyRes.data.publicKey),
+      });
+    }
+  } catch (e) {
+    return { ok: false, reason: `Push subscribe failed: ${e?.message || 'unknown error'}` };
   }
   const j = sub.toJSON();
   const saveRes = await apiFetch('/api/push/subscribe', {
@@ -53,14 +104,14 @@ export async function subscribeToWebPush(prefs = { updates: true, daily: true, w
       prefWarAlerts: prefs.warAlerts ? 1 : 0,
     },
   });
-  return { ok: saveRes.ok, subscription: j, error: saveRes.error };
+  return { ok: saveRes.ok, subscription: j, reason: saveRes.ok ? 'Enabled & synced to cloud!' : (saveRes.error || 'Could not save subscription') };
 }
 
 export async function updatePushPrefs(prefs) {
-  const reg = await navigator.serviceWorker?.ready?.catch(() => null);
+  const reg = await getSwRegistrationSafe(3000);
   const sub = await reg?.pushManager?.getSubscription?.().catch(() => null);
   if (!sub) return { ok: false, error: 'No active push subscription.' };
-  const r = await apiFetch('/api/push/prefs', {
+  return apiFetch('/api/push/prefs', {
     method: 'PATCH',
     body: {
       endpoint: sub.endpoint,
@@ -69,11 +120,10 @@ export async function updatePushPrefs(prefs) {
       prefWarAlerts: prefs.warAlerts ? 1 : 0,
     },
   });
-  return r;
 }
 
 export async function unsubscribeWebPush() {
-  const reg = await navigator.serviceWorker?.ready?.catch(() => null);
+  const reg = await getSwRegistrationSafe(3000);
   const sub = await reg?.pushManager?.getSubscription?.().catch(() => null);
   if (sub) {
     await apiFetch('/api/push/subscribe', { method: 'DELETE', body: { endpoint: sub.endpoint } }).catch(() => {});
@@ -83,10 +133,47 @@ export async function unsubscribeWebPush() {
 }
 
 export async function sendTestPush() {
-  const reg = await navigator.serviceWorker?.ready?.catch(() => null);
+  if (isIosNonStandalone()) return { ok: false, error: 'iPhone requires Add to Home Screen first (Share → Add to Home Screen).' };
+  if (!('Notification' in window)) return { ok: false, error: 'Notifications are not supported in this browser.' };
+  if (Notification.permission === 'denied') return { ok: false, error: 'Notifications are blocked in your phone/browser settings for battle-world.pages.dev.' };
+  if (Notification.permission !== 'granted') {
+    const subRes = await subscribeToWebPush();
+    if (!subRes.ok) return { ok: false, error: subRes.reason || 'Tap Enable / Save first.' };
+  }
+
+  const reg = await getSwRegistrationSafe(5000);
   const sub = await reg?.pushManager?.getSubscription?.().catch(() => null);
-  if (!sub) return { ok: false, error: 'Enable alerts first to test notifications.' };
-  return apiFetch('/api/push/test', { method: 'POST', body: { endpoint: sub.endpoint } });
+  let serverOk = false, serverMsg = '';
+  if (sub) {
+    const r = await apiFetch('/api/push/test', { method: 'POST', body: { endpoint: sub.endpoint } });
+    serverOk = Boolean(r.ok && r.data?.sent > 0);
+    serverMsg = serverOk ? 'Server Web Push delivered ✓' : (r.error || `Server push status ${r.status || 'failed'}`);
+  }
+
+  // Always show an immediate verified local OS notification when permission is granted
+  // so phone testers see instant feedback even if carrier/FCM delays the background push.
+  let localOk = false;
+  if (reg?.showNotification) {
+    try {
+      await reg.showNotification('Battleworld Test Alert', {
+        body: serverOk
+          ? 'Both Cloud Web Push & on-device alerts are working!'
+          : 'On-device alerts work! (Enable / Save to sync Cloud Push.)',
+        icon: './icon.svg',
+        badge: './icon.svg',
+        tag: `bw_test_${Date.now()}`,
+        data: { url: '/?play=daily' },
+      });
+      localOk = true;
+    } catch {}
+  } else if (Notification.permission === 'granted') {
+    try { new Notification('Battleworld Test Alert', { body: 'On-device alerts are working!', icon: './icon.svg' }); localOk = true; } catch {}
+  }
+
+  if (serverOk || localOk) {
+    return { ok: true, mode: serverOk ? 'cloud+local' : 'local', message: serverOk ? 'Cloud Push + on-device alert sent! Check your notification tray.' : 'On-device alert sent! ' + (serverMsg || 'Tap Enable / Save to register Cloud Push.') };
+  }
+  return { ok: false, error: serverMsg || 'Could not display test notification. Check phone Do Not Disturb / browser site settings.' };
 }
 
 export function createUpdatesInbox({ onDeepLink, isBusyFn } = {}) {

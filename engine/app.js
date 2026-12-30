@@ -10,7 +10,7 @@ import { createAudioEngine } from './audio.js';
 import { createFxPool } from './fxPool.js';
 import { getSafeAnisotropy, applyMobileViewOffset, createSignalRings } from './globe.js';
 import { createInvestigationSheet } from '../ui/investigationSheet.js';
-import { createUpdatesInbox, subscribeToWebPush, updatePushPrefs, unsubscribeWebPush, sendTestPush } from '../ui/updates.js';
+import { createUpdatesInbox, getPushStatus, subscribeToWebPush, updatePushPrefs, unsubscribeWebPush, sendTestPush } from '../ui/updates.js';
 import { renderWarRoomView } from '../ui/warRoom.js';
 import { renderPlayPillarView, openRelicDecodePuzzle } from '../ui/play.js';
 import { renderRelicVaultMarkup, renderBinderMarkup } from '../ui/passport.js';
@@ -337,8 +337,16 @@ const Registry = (() => {
     if (r.status === 401) { setToken(''); syncStatus = 'local'; return { ok: false, expired: true }; }
     if (!r.ok || !r.state) { syncStatus = 'offline'; return { ok: false }; }
     const cloudSt = { ...defaultState(), ...r.state, version: 5, onboarded: true };
+    if (r.citizen) {
+      if (typeof r.citizen.iso8Balance === 'number') cloudSt.iso8Balance = r.citizen.iso8Balance;
+      if (typeof r.citizen.mvpScore === 'number') cloudSt.mvpScore = r.citizen.mvpScore;
+      if (typeof r.citizen.xp === 'number') cloudSt.xp = Math.max(cloudSt.xp || 0, r.citizen.xp);
+    }
     // Keep richer progress if local device earned XP while offline
     if (state.onboarded && state.citizenKey === cloudSt.citizenKey && (state.xp > cloudSt.xp || state.passportStamps.length > cloudSt.passportStamps.length || state.relics.length > cloudSt.relics.length)) {
+      state.iso8Balance = cloudSt.iso8Balance ?? state.iso8Balance ?? 100;
+      state.mvpScore = cloudSt.mvpScore ?? state.mvpScore ?? 0;
+      localSaveOnly(state);
       await pushStateNow();
     } else {
       state = cloudSt;
@@ -369,7 +377,14 @@ const Registry = (() => {
     });
     if (r.ok && r.token) {
       setToken(r.token); pendingPin = '';
-      if (r.state) { state = { ...defaultState(), ...r.state, version: 5, onboarded: true }; localSaveOnly(state); }
+      if (r.state) {
+        state = { ...defaultState(), ...r.state, version: 5, onboarded: true };
+        if (r.citizen) {
+          if (typeof r.citizen.iso8Balance === 'number') state.iso8Balance = r.citizen.iso8Balance;
+          if (typeof r.citizen.mvpScore === 'number') state.mvpScore = r.citizen.mvpScore;
+        }
+        localSaveOnly(state);
+      }
       syncStatus = 'synced';
       refreshCensus().catch(() => {});
     }
@@ -386,6 +401,11 @@ const Registry = (() => {
     if (r.ok && r.token && r.state) {
       setToken(r.token);
       state = { ...defaultState(), ...r.state, version: 5, onboarded: true };
+      if (r.citizen) {
+        if (typeof r.citizen.iso8Balance === 'number') state.iso8Balance = r.citizen.iso8Balance;
+        if (typeof r.citizen.mvpScore === 'number') state.mvpScore = r.citizen.mvpScore;
+        if (typeof r.citizen.xp === 'number') state.xp = Math.max(state.xp || 0, r.citizen.xp);
+      }
       localSaveOnly(state);
       syncStatus = 'synced';
       refreshCensus().catch(() => {});
@@ -395,7 +415,7 @@ const Registry = (() => {
 
   async function logoutRemote() {
     if (apiEnabled() && getToken()) await apiFetch('/api/logout', { method: 'POST' }).catch(() => {});
-    setToken(''); pendingPin = ''; syncStatus = 'local';
+    setToken(''); try { localStorage.removeItem('bw_session_token_v1'); } catch (e) {} pendingPin = ''; syncStatus = 'local';
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     state = defaultState();
     localSaveOnly(state);
@@ -2923,6 +2943,21 @@ function renderPassportHub() {
     ];
     const frameCls = (CARD_FRAMES.find(f=>f.id===(st.cardFrame||'standard')&&f.unlocked())?.cls)||tier.css;
     body.innerHTML = `
+      <div class="rounded-2xl p-3 border border-emerald-400/25 bg-black/45 space-y-2 mb-2.5">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-xl bg-black/55 border border-emerald-400/35 px-3 py-2">
+            <div class="text-[8.5px] font-mono-tech uppercase text-emerald-300 font-bold">Total XP · Lv ${lvl}</div>
+            <div class="font-mono-tech text-base font-bold text-white tabular-nums mt-0.5">⚡ ${Number(st.xp || 0).toLocaleString()}</div>
+            <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mt-1.5"><div class="h-full bg-emerald-400 rounded-full" style="width:${xpPct}%"></div></div>
+            <div class="text-[8px] font-mono-tech text-slate-400 mt-1">${200 - xpInLvl} XP to Lv ${lvl + 1}</div>
+          </div>
+          <div class="rounded-xl bg-black/55 border border-amber-400/40 px-3 py-2">
+            <div class="text-[8.5px] font-mono-tech uppercase text-amber-300 font-bold">War Currency</div>
+            <div class="font-mono-tech text-base font-bold text-amber-200 tabular-nums mt-0.5">◈ ${Number(st.iso8Balance ?? 100).toLocaleString()} Iso-8</div>
+            <div class="text-[8px] text-slate-400 mt-1.5 leading-tight">Spend in <strong class="text-amber-200">War Room</strong> to arm blueprints</div>
+          </div>
+        </div>
+      </div>
       <div class="bw-passport-shell ${frameCls}" style="${frameCls?'':'background:linear-gradient(135deg,'+tier.border+','+fac.color+'99,#fbbf24)'}">
         <div class="rounded-[15.5px] bg-[#060d1c] p-2.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-0.5">
@@ -2956,16 +2991,17 @@ function renderPassportHub() {
                 </div>` : ''}
               <div class="rounded-xl p-2.5 bg-black/35 border border-white/10 space-y-2">
                 <div class="text-[9.5px] font-mono-tech uppercase text-sky-300 font-bold">Alerts &amp; Notifications</div>
+                <div id="push-status-box" class="rounded-lg px-2.5 py-1.5 bg-black/50 border border-white/10 text-[10px] text-slate-300 leading-snug">Checking notification status...</div>
                 <div class="grid grid-cols-3 gap-1 text-[9.5px]">
                   <label class="flex items-center gap-1 text-slate-200"><input id="pref-upd" type="checkbox" checked class="accent-emerald-400" />Updates</label>
                   <label class="flex items-center gap-1 text-slate-200"><input id="pref-daily" type="checkbox" checked class="accent-emerald-400" />Daily</label>
                   <label class="flex items-center gap-1 text-slate-200"><input id="pref-war" type="checkbox" checked class="accent-emerald-400" />War</label>
                 </div>
                 <div class="grid grid-cols-2 gap-1.5">
-                  <button type="button" id="btn-push-enable-save" class="min-h-[38px] rounded-xl bg-emerald-500/18 hover:bg-emerald-500/28 border border-emerald-400/45 text-emerald-200 text-[10px] font-semibold">Enable / Save</button>
-                  <button type="button" id="btn-push-test" class="min-h-[38px] rounded-xl bg-sky-500/18 hover:bg-sky-500/28 border border-sky-400/45 text-sky-200 text-[10px] font-semibold">Test Alert</button>
+                  <button type="button" id="btn-push-enable-save" class="min-h-[42px] rounded-xl bg-emerald-500/18 hover:bg-emerald-500/28 border border-emerald-400/45 text-emerald-200 text-[10.5px] font-semibold">Enable / Save</button>
+                  <button type="button" id="btn-push-test" class="min-h-[42px] rounded-xl bg-sky-500/18 hover:bg-sky-500/28 border border-sky-400/45 text-sky-200 text-[10.5px] font-semibold">Test Alert</button>
                 </div>
-                <button type="button" id="btn-push-disable" class="w-full py-1 rounded-lg bg-white/5 hover:bg-white/12 border border-white/10 text-slate-400 text-[9.5px]">Disable All Alerts</button>
+                <button type="button" id="btn-push-disable" class="w-full py-1.5 rounded-lg bg-white/5 hover:bg-white/12 border border-white/10 text-slate-400 text-[9.5px]">Disable All Alerts</button>
               </div>
               <button id="btn-reset-local-data" class="w-full py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[10px] font-semibold">${Registry.getToken()?'Clear Local Cache (Keep Cloud ID)':'Reset Test Data (Keep 136 Canon Only)'}</button>
             </div>` : ''}
@@ -2989,9 +3025,16 @@ function renderPassportHub() {
       const sy=document.getElementById('btn-sync-now'); if(sy) sy.onclick=async()=>{ showToast('Syncing...'); await Registry.pushStateNow(); await Registry.hydrateFromCloud(); updateNavStatus(); renderPassportHub(); showToast('☁ Synced!'); };
       const so=document.getElementById('btn-signout'); if(so) so.onclick=async()=>{ await Registry.logoutRemote(); pOnbStep=1; pOnbMode='login'; pShowEdit=false; updateNavStatus(); paintFactionHeatmap(textures); updatePinVisuals(); renderPassportHub(); showToast('Signed out of this device.'); };
       const rst=document.getElementById('btn-reset-local-data'); if(rst) rst.onclick=async()=>{ if(!confirm(Registry.getToken()?'Clear local session on this device? Your cloud ID stays safe and you can sign back in with your PIN.':'Reset your citizen ID, XP, stamps, notes, and quiz progress back to the 136 Canon citizens?')) return; if(Registry.getToken()){ await Registry.logoutRemote(); } else { Registry.resetAllData(); } pOnbStep=1; pOnbMode='create'; pQuizAns=[]; pRecResult=null; pShowEdit=false; pTab='card'; updateNavStatus(); paintFactionHeatmap(textures); updatePinVisuals(); buildEasterEggRelics(); renderMysteryRingsOnGlobe(); renderPassportHub(); showToast('Local state cleared.'); };
-      const pSave=document.getElementById('btn-push-enable-save'); if(pSave) pSave.onclick=async()=>{ const prefs={ updates:!!document.getElementById('pref-upd')?.checked, daily:!!document.getElementById('pref-daily')?.checked, warAlerts:!!document.getElementById('pref-war')?.checked }; const r=await subscribeToWebPush(prefs); if(!r.ok) await updatePushPrefs(prefs); showToast(r.ok?'Alerts saved!':`Alerts: ${r.reason||r.error||'blocked'}`); };
-      const pTest=document.getElementById('btn-push-test'); if(pTest) pTest.onclick=async()=>{ const r=await sendTestPush(); showToast(r.ok?'Test alert sent!':(r.error||'Enable alerts first')); };
-      const pDis=document.getElementById('btn-push-disable'); if(pDis) pDis.onclick=async()=>{ await unsubscribeWebPush(); showToast('Alerts disabled.'); };
+      const setPushBox = (msg, tone = 'slate') => {
+        const bx = document.getElementById('push-status-box');
+        if (!bx) return;
+        bx.textContent = msg;
+        bx.className = `rounded-lg px-2.5 py-1.5 bg-black/50 border text-[10px] leading-snug ${tone==='ok'?'border-emerald-400/45 text-emerald-200':tone==='err'?'border-rose-400/45 text-rose-200':tone==='warn'?'border-amber-400/45 text-amber-200':'border-white/10 text-slate-300'}`;
+      };
+      getPushStatus().then(ps => setPushBox(ps.label, ps.subscribed ? 'ok' : (ps.permission === 'denied' || ps.iosA2hs ? 'warn' : 'slate'))).catch(() => {});
+      const pSave=document.getElementById('btn-push-enable-save'); if(pSave) pSave.onclick=async()=>{ setPushBox('Registering alerts...'); const prefs={ updates:!!document.getElementById('pref-upd')?.checked, daily:!!document.getElementById('pref-daily')?.checked, warAlerts:!!document.getElementById('pref-war')?.checked }; const r=await subscribeToWebPush(prefs); if(r.ok){ setPushBox(`✓ ${r.reason}`, 'ok'); showToast('Alerts enabled & saved!'); } else { setPushBox(`⚠ ${r.reason || r.error || 'Could not enable alerts.'}`, 'warn'); showToast(r.reason || 'Alerts blocked'); } };
+      const pTest=document.getElementById('btn-push-test'); if(pTest) pTest.onclick=async()=>{ setPushBox('Sending test alert...'); const r=await sendTestPush(); if(r.ok){ setPushBox(`✓ ${r.message}`, 'ok'); showToast('Test alert sent!'); } else { setPushBox(`⚠ ${r.error || 'Test alert failed.'}`, 'err'); showToast(r.error || 'Test alert failed'); } };
+      const pDis=document.getElementById('btn-push-disable'); if(pDis) pDis.onclick=async()=>{ await unsubscribeWebPush(); setPushBox('All alerts disabled.', 'slate'); showToast('Alerts disabled.'); };
     }
     body.querySelectorAll('[data-pfmt]').forEach(b=>b.onclick=()=>{pCardFmt=b.dataset.pfmt;renderPassportHub();});
     document.getElementById('btn-phub-dl').onclick=()=>{ const a=document.createElement('a'); a.download=`battleworld-${st.citizenId.replace('#','_')}-${pCardFmt}.png`; a.href=document.getElementById('phub-card-canvas').toDataURL('image/png'); a.click(); showToast('PNG downloaded!'); };
@@ -4188,9 +4231,12 @@ function openUnifiedRelicHunt(practice = false) {
     { label: st.done && !practice ? 'Decoded' : 'Decode', state: st.done && !practice ? 'done' : 'pending' }
   ];
   const inRing = DOMAINS.filter(d => haversineDistance(activeStop, d) <= band.radiusKm + 1400).map(d => d.id);
-  const objTxt = st.stopIdx === 0
-    ? `Stop 1 of 3: Tap inside the pulsing Amber ring to trace ${hunt.relic.name}.`
-    : (st.stopIdx === 1 ? `Stop 2 of 3: Signal is HOT — scan a neighboring realm to close in.` : `Stop 3 of 3: Lock onto ${activeStop.name} to open Artifact Decode!`);
+  const isFinalStop = st.stopIdx >= 2;
+  const objTxt = isFinalStop
+    ? `Final signal in ${activeStop.name}! Tap the green "Open Decode Puzzle" button below to solve 3 clues and win +150 Iso-8.`
+    : (st.stopIdx === 0
+      ? `Tap any realm below (or inside the Amber ring on the globe), then press Scan to check how close you are.`
+      : `Signal is HOT! Tap a nearby realm chip below, then press Scan to close in on ${hunt.relic.name}.`);
 
   invSheet?.open({
     mode: 'relic',
@@ -4204,11 +4250,20 @@ function openUnifiedRelicHunt(practice = false) {
     },
     inRingIds: inRing,
     guessedIds: st.scannedIds,
-    ctaLabel: 'Scan',
+    ctaLabel: isFinalStop ? 'Decode' : 'Scan',
     showCenterBtn: true,
     detent: 'half',
-    selectedId: activeStop.id
+    selectedId: isFinalStop ? activeStop.id : null,
+    resultBannerHtml: isFinalStop
+      ? `<button type="button" id="btn-rh-open-decode" class="btn-primary w-full min-h-[46px] rounded-xl text-white font-bold text-xs shadow-lg">🔓 Open Decode Puzzle (+150 Iso-8) →</button>`
+      : ''
   });
+  if (isFinalStop) {
+    setTimeout(() => {
+      const b = document.getElementById('btn-rh-open-decode');
+      if (b) b.onclick = () => handleRelicHuntScan(activeStop);
+    }, 60);
+  }
 }
 
 function handleRelicHuntScan(domain) {
@@ -4327,6 +4382,8 @@ function renderWarHub() {
   const iso8Bal = Number(Registry.state.iso8Balance ?? 100);
   renderWarRoomView(document.getElementById('war-body'), {
     liveWarData, liveIncursionData, census: Registry.getCensus(),
+    xp: Registry.state.xp || 0,
+    mvpScore: Registry.state.mvpScore || 0,
     iso8Balance: iso8Bal,
     homeDomainId: Registry.state.homeDomain || 'manhattan',
     blueprints: _p2Blueprints,
@@ -4335,11 +4392,13 @@ function renderWarHub() {
     onFlyDomain: (dm) => { setAppView('globe'); selectDomain(dm, true); },
     onSolveIncursion: () => solveDailyIncursion(),
     onOpenCensus: () => openCensusModal('overview'),
+    onOpenPlay: () => setAppView('play'),
     onFundBlueprint: async (bpKey) => {
-      if (!getAuthToken()) { showToast('Sign in with your Citizen ID to fund blueprints.'); return; }
+      if (!getAuthToken() && !Registry.getToken()) { showToast('Sign in with your Citizen ID to fund blueprints.'); return; }
       const r = await apiFetch('/api/territory/fund', { method: 'POST', body: { blueprintKey: bpKey, amount: 50 } });
       if (!r.ok) { showToast(r.error || 'Could not fund blueprint'); return; }
       Registry.state.iso8Balance = r.data.iso8Balance;
+      Registry.state.mvpScore = r.data.mvpScore ?? Registry.state.mvpScore ?? 0;
       _p2Blueprints = r.data.blueprints || _p2Blueprints;
       Registry.save();
       showToast(r.data.newlyArmed ? '★ Blueprint Armed to 100%!' : `Funded +${r.data.amountFunded} Iso-8!`, r.data.newlyArmed);
@@ -4366,6 +4425,7 @@ function renderPlayHub() {
   const rh = loadRelicHuntState();
   renderPlayPillarView(document.getElementById('play-body'), {
     xp: Registry.state.xp || 0,
+    iso8Balance: Number(Registry.state.iso8Balance ?? 100),
     dayState: Registry.ensureDay(),
     relicHuntDone: !!rh.done,
     relicHuntStops: rh.stopIdx || 0,
@@ -4638,7 +4698,7 @@ function bindFlagshipUI() {
       else if (m === 'mystery') {
         const r = Registry.submitMysteryGuess(dm.id);
         renderMysteryRingsOnGlobe();
-        if (r.won) { SFX.playChord(); showToast('★ Mystery Solved! +100 Iso-8 / XP', true); }
+        if (r.won) { SFX.playChord(); claimIso8Server('mystery'); showToast('★ Mystery Solved! +100 Iso-8 / XP', true); }
         else SFX.playSelect();
         updateNavStatus();
         openDailyMysterySheet();
