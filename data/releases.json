@@ -1,6 +1,19 @@
 {
-  "latest": "2.0.0-p1",
   "releases": [
+    {
+      "version": "2.0.0-p2",
+      "date": "2026-12-30",
+      "title": "Iso-8 Economy, Crowdfunded Blueprints & Auto Alerts",
+      "bullets": [
+        "Earn spendable Iso-8 alongside permanent XP from Daily Mystery, Trivia Hub, Dilemma, Relic Hunt & Incursions",
+        "Pool Iso-8 inside War Room to arm Tier 1–3 Offense & Defense blueprints for your home territory",
+        "Automatic Battleworld Dispatch pop-ups and opt-in background PWA Web Push alerts with iPhone Home Screen tip",
+        "New /admin portal protected by Cloudflare Access (Zero Trust)"
+      ],
+      "ctaLabel": "Open War Room",
+      "ctaDeepLink": "/?war=rankings",
+      "sendPush": true
+    },
     {
       "version": "2.0.0-p1",
       "date": "2026-12-30",
@@ -13,19 +26,6 @@
       ],
       "ctaLabel": "Explore Play Hub",
       "ctaDeepLink": "/?play=daily",
-      "sendPush": false
-    },
-    {
-      "version": "1.2.0",
-      "date": "2026-12-24",
-      "title": "Biometric Passport, Hero-dle, Connections & Feedback",
-      "bullets": [
-        "Single unified Biometric Multiverse Passport with gold chip, MRZ strip & 4 foil frames",
-        "Added Hero-dle (136 canon heroes), Multiverse Connections 4×4 & Incursion Interceptor 3D",
-        "Added simple 1–5 star Feedback button saved to Cloudflare D1"
-      ],
-      "ctaLabel": "Open Passport",
-      "ctaDeepLink": "/?view=passport",
       "sendPush": false
     }
   ]

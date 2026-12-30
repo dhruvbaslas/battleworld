@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Battleworld Admin Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #04070f; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: rgba(12, 18, 32, 0.92); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; }
+    .tab-btn.active { background: rgba(16,185,129,0.22); border-color: rgba(52,211,153,0.65); color: #d1fae5; }
+  </style>
+</head>
+<body class="min-h-screen p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-4">
+    <header class="card p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="text-[10px] font-mono uppercase tracking-widest text-emerald-400 font-bold">Zero Trust Protected</div>
+        <h1 class="text-xl font-bold text-white">Battleworld v2.0 Admin Portal</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="auth-pill" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/35">Checking Access...</span>
+        <a href="/" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">← Back to Globe</a>
+      </div>
+    </header>
+
+    <nav class="flex flex-wrap gap-2">
+      <button data-tab="citizens" class="tab-btn active px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">1. Citizens</button>
+      <button data-tab="war" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">2. War Overrides</button>
+      <button data-tab="dispatch" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">3. Updates &amp; Dispatch</button>
+      <button data-tab="config" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">4. Live Balance Tuning</button>
+      <button data-tab="telemetry" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">5. Telemetry</button>
+    </nav>
+
+    <div id="status-bar" class="hidden card p-3 text-xs"></div>
+    <main id="panel" class="card p-5 text-sm"></main>
+  </div>
+
+  <script type="module">
+    const panel = document.getElementById('panel');
+    const authPill = document.getElementById('auth-pill');
+    const statusBar = document.getElementById('status-bar');
+    let activeTab = 'citizens';
+
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    function notify(msg, ok = true) {
+      statusBar.textContent = msg;
+      statusBar.className = `card p-3 text-xs font-semibold ${ok ? 'text-emerald-300 border-emerald-400/40' : 'text-rose-300 border-rose-400/40'}`;
+      setTimeout(() => statusBar.classList.add('hidden'), 5000);
+    }
+
+    async function api(path, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      const r = await fetch(path, { ...opts, headers });
+      const data = await r.json().catch(() => ({}));
+      return { ok: r.ok, status: r.status, data };
+    }
+
+    async function render() {
+      panel.innerHTML = '<div class="text-slate-400 text-xs py-6 text-center">Loading...</div>';
+      if (activeTab === 'citizens') {
+        const r = await api('/api/admin/citizens');
+        if (!r.ok) {
+          authPill.textContent = `Denied (${r.status})`;
+          authPill.className = 'text-[11px] font-mono px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40';
+          panel.innerHTML = `<div class="p-6 text-center space-y-2"><div class="text-rose-300 font-bold">Unauthorized (${r.status})</div><div class="text-xs text-slate-400">This portal requires Cloudflare Access (Zero Trust) email OTP authentication.</div></div>`;
+          return;
+        }
+        authPill.textContent = 'Access Verified';
+        authPill.className = 'text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        const rows = r.data.citizens || [];
+        panel.innerHTML = `
+          <div class="flex justify-between items-center mb-3">
+            <h2 class="font-bold text-white">Citizen Moderation (${rows.length})</h2>
+            <input id="cit-filter" placeholder="Search Name#Number..." class="bg-black/50 border border-white/15 rounded-xl px-3 py-1.5 text-xs" />
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-white/10"><tr><th class="py-2">Citizen ID</th><th>Realm</th><th>XP</th><th>Iso-8</th><th>Status</th><th class="text-right">Action</th></tr></thead>
+            <tbody id="cit-rows">${rows.map(c => `<tr class="border-b border-white/5" data-row="${esc(c.citizen_key)}">
+              <td class="py-2 font-mono text-emerald-300">${esc(c.citizen_id)}</td>
+              <td>${esc(c.home_domain)}</td><td>${c.xp}</td><td class="text-amber-300">${c.iso8_balance ?? 100}</td>
+              <td>${c.is_banned ? '<span class="text-rose-300">BANNED</span>' : '<span class="text-emerald-300">Active</span>'}</td>
+              <td class="text-right space-x-1">
+                <button data-ban="${esc(c.citizen_key)}" data-next="${c.is_banned ? 0 : 1}" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20">${c.is_banned ? 'Unban' : 'Ban'}</button>
+              </td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+        panel.querySelector('#cit-filter').oninput = e => {
+          const q = e.target.value.toLowerCase();
+          panel.querySelectorAll('#cit-rows tr').forEach(tr => tr.classList.toggle('hidden', !tr.dataset.row.includes(q)));
+        };
+        panel.querySelectorAll('[data-ban]').forEach(btn => btn.onclick = async () => {
+          const res = await api('/api/admin/citizen/ban', { method: 'POST', body: JSON.stringify({ citizenKey: btn.dataset.ban, banned: btn.dataset.next === '1' }) });
+          notify(res.ok ? 'Updated citizen status.' : (res.data?.error || 'Failed'), res.ok);
+          render();
+        });
+      } else if (activeTab === 'war') {
+        panel.innerHTML = `<div class="space-y-4">
+          <h2 class="font-bold text-white">War Room Overrides &amp; Global Events</h2>
+          <div class="grid sm:grid-cols-3 gap-2">
+            <button data-ev="none" class="p-3 rounded-xl bg-white/10 hover:bg-white/18 border border-white/15 text-xs font-bold">Clear Global Event</button>
+            <button data-ev="shield_breach" class="p-3 rounded-xl bg-amber-500/20 border border-amber-400/45 text-amber-200 text-xs font-bold">Trigger Shield Breach</button>
+            <button data-ev="incursion" class="p-3 rounded-xl bg-rose-500/20 border border-rose-400/45 text-rose-200 text-xs font-bold">Trigger Incursion Surge</button>
+          </div>
+          <div class="pt-2 border-t border-white/10 flex flex-wrap gap-2">
+            <input id="ov-territory" placeholder="Territory ID (e.g. doomstadt)" class="bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs" />
+            <button id="ov-clear-shield" class="px-4 py-2 rounded-xl bg-sky-500/20 border border-sky-400/45 text-sky-200 text-xs font-bold">Clear Peace Shield &amp; Cooldown</button>
+          </div>
+        </div>`;
+        panel.querySelectorAll('[data-ev]').forEach(b => b.onclick = async () => {
+          const res = await api('/api/admin/config', { method: 'POST', body: JSON.stringify({ key: 'global_event', value: b.dataset.ev }) });
+          notify(res.ok ? `Global event set: ${b.dataset.ev}` : 'Failed', res.ok);
+        });
+        panel.querySelector('#ov-clear-shield').onclick = async () => {
+          const tid = panel.querySelector('#ov-territory').value.trim();
+          const res = await api('/api/admin/war/clear-shield', { method: 'POST', body: JSON.stringify({ territoryId: tid }) });
+          notify(res.ok ? `Cleared shields for ${tid || 'all'}.` : (res.data?.error || 'Failed'), res.ok);
+        };
+      } else if (activeTab === 'dispatch') {
+        const r = await api('/api/admin/announcements');
+        const list = r.data?.announcements || [];
+        panel.innerHTML = `<div class="space-y-4">
+          <h2 class="font-bold text-white">Updates &amp; Dispatch (Auto Log + Custom Override)</h2>
+          <form id="ann-form" class="grid sm:grid-cols-2 gap-2 p-3 rounded-xl bg-black/35 border border-white/10">
+            <input name="title" required placeholder="Dispatch Title" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs" />
+            <input name="ctaDeepLink" placeholder="Deep link (e.g. /?play=daily)" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs" />
+            <textarea name="body" required placeholder="Plain-text message (HTML is stripped for safety)" class="sm:col-span-2 bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs h-20"></textarea>
+            <input name="ctaLabel" placeholder="CTA label (optional)" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">Publish Dispatch</button>
+          </form>
+          <div class="space-y-2">${list.map(a => `<div class="p-3 rounded-xl bg-black/35 border border-white/10 flex justify-between gap-2 text-xs">
+            <div><span class="font-mono text-[10px] text-amber-300">[${esc(a.source)}]</span> <strong class="text-white">${esc(a.title)}</strong><div class="text-slate-400 mt-0.5">${esc(a.body_md_plain)}</div></div>
+            <span class="text-[10px] text-slate-500 shrink-0">${a.is_active ? 'Active' : 'Expired'}</span>
+          </div>`).join('')}</div>
+        </div>`;
+        panel.querySelector('#ann-form').onsubmit = async e => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const res = await api('/api/admin/announcements', { method: 'POST', body: JSON.stringify(Object.fromEntries(fd)) });
+          notify(res.ok ? 'Dispatch published!' : (res.data?.error || 'Failed'), res.ok);
+          render();
+        };
+      } else if (activeTab === 'config') {
+        const r = await api('/api/admin/config');
+        const cfg = r.data?.config || [];
+        panel.innerHTML = `<div class="space-y-3"><h2 class="font-bold text-white">Live Balance Tuning (game_config)</h2>
+          <div class="space-y-2">${cfg.map(c => `<div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-black/35 border border-white/10 text-xs">
+            <div class="flex-1 min-w-[200px]"><div class="font-mono text-emerald-300 font-bold">${esc(c.config_key)}</div><div class="text-slate-400 text-[10.5px]">${esc(c.description)}</div></div>
+            <input data-cfg="${esc(c.config_key)}" value="${esc(c.config_value)}" class="w-32 bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
+            <button data-savecfg="${esc(c.config_key)}" class="px-3 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white font-semibold">Save</button>
+          </div>`).join('')}</div>
+        </div>`;
+        panel.querySelectorAll('[data-savecfg]').forEach(btn => btn.onclick = async () => {
+          const k = btn.dataset.savecfg;
+          const v = panel.querySelector(`[data-cfg="${k}"]`).value;
+          const res = await api('/api/admin/config', { method: 'POST', body: JSON.stringify({ key: k, value: v }) });
+          notify(res.ok ? `Saved ${k} = ${v}` : 'Failed', res.ok);
+        });
+      } else if (activeTab === 'telemetry') {
+        const r = await api('/api/admin/telemetry');
+        const t = r.data || {};
+        panel.innerHTML = `<div class="grid sm:grid-cols-3 gap-3 text-xs">
+          <div class="p-4 rounded-xl bg-black/40 border border-white/10"><div class="text-slate-400">Live Citizens</div><div class="text-2xl font-bold text-emerald-300 mt-1">${t.citizens ?? '-'}</div></div>
+          <div class="p-4 rounded-xl bg-black/40 border border-white/10"><div class="text-slate-400">Push Subscribers</div><div class="text-2xl font-bold text-sky-300 mt-1">${t.pushSubscribers ?? '-'}</div></div>
+          <div class="p-4 rounded-xl bg-black/40 border border-white/10"><div class="text-slate-400">Auto-VAPID Key</div><div class="text-lg font-bold text-amber-300 mt-1">${t.vapidReady ? 'READY (DB)' : 'MISSING'}</div></div>
+          <div class="p-4 rounded-xl bg-black/40 border border-white/10"><div class="text-slate-400">Dispatched Releases</div><div class="text-2xl font-bold text-white mt-1">${t.dispatchedReleases ?? '-'}</div></div>
+          <div class="p-4 rounded-xl bg-black/40 border border-white/10"><div class="text-slate-400">Daily Claims (Today)</div><div class="text-2xl font-bold text-white mt-1">${t.claimsToday ?? '-'}</div></div>
+          <div class="p-4 rounded-xl bg-black/40 border border-white/10"><div class="text-slate-400">Total Blueprint Iso-8</div><div class="text-2xl font-bold text-amber-300 mt-1">${t.totalIso8Pooled ?? '-'}</div></div>
+        </div>
+        <div class="mt-4"><h3 class="font-bold text-white text-xs mb-2">Recent Audit Logs</h3>
+          <div class="space-y-1 text-[11px] font-mono max-h-64 overflow-y-auto">${(t.recentAudit || []).map(l => `<div class="p-2 rounded bg-black/35 border border-white/5">[${esc(l.action)}] ${esc(l.actor)} → ${esc(l.target)} ${esc(l.detail)}</div>`).join('') || '<div class="text-slate-500">No logs yet.</div>'}</div>
+        </div>`;
+      }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeTab = btn.dataset.tab;
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

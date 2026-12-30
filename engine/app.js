@@ -10,7 +10,7 @@ import { createAudioEngine } from './audio.js';
 import { createFxPool } from './fxPool.js';
 import { getSafeAnisotropy, applyMobileViewOffset, createSignalRings } from './globe.js';
 import { createInvestigationSheet } from '../ui/investigationSheet.js';
-import { createUpdatesInbox } from '../ui/updates.js';
+import { createUpdatesInbox, subscribeToWebPush, updatePushPrefs, unsubscribeWebPush, sendTestPush } from '../ui/updates.js';
 import { renderWarRoomView } from '../ui/warRoom.js';
 import { renderPlayPillarView, openRelicDecodePuzzle } from '../ui/play.js';
 import { renderRelicVaultMarkup, renderBinderMarkup } from '../ui/passport.js';
@@ -2954,6 +2954,19 @@ function renderPassportHub() {
                   <button id="btn-sync-now" class="py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-[10px] font-semibold">☁ Sync Now</button>
                   <button id="btn-signout" class="py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-slate-200 text-[10px] font-semibold">Sign Out</button>
                 </div>` : ''}
+              <div class="rounded-xl p-2.5 bg-black/35 border border-white/10 space-y-2">
+                <div class="text-[9.5px] font-mono-tech uppercase text-sky-300 font-bold">Alerts &amp; Notifications</div>
+                <div class="grid grid-cols-3 gap-1 text-[9.5px]">
+                  <label class="flex items-center gap-1 text-slate-200"><input id="pref-upd" type="checkbox" checked class="accent-emerald-400" />Updates</label>
+                  <label class="flex items-center gap-1 text-slate-200"><input id="pref-daily" type="checkbox" checked class="accent-emerald-400" />Daily</label>
+                  <label class="flex items-center gap-1 text-slate-200"><input id="pref-war" type="checkbox" checked class="accent-emerald-400" />War</label>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button type="button" id="btn-push-enable-save" class="min-h-[38px] rounded-xl bg-emerald-500/18 hover:bg-emerald-500/28 border border-emerald-400/45 text-emerald-200 text-[10px] font-semibold">Enable / Save</button>
+                  <button type="button" id="btn-push-test" class="min-h-[38px] rounded-xl bg-sky-500/18 hover:bg-sky-500/28 border border-sky-400/45 text-sky-200 text-[10px] font-semibold">Test Alert</button>
+                </div>
+                <button type="button" id="btn-push-disable" class="w-full py-1 rounded-lg bg-white/5 hover:bg-white/12 border border-white/10 text-slate-400 text-[9.5px]">Disable All Alerts</button>
+              </div>
               <button id="btn-reset-local-data" class="w-full py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[10px] font-semibold">${Registry.getToken()?'Clear Local Cache (Keep Cloud ID)':'Reset Test Data (Keep 136 Canon Only)'}</button>
             </div>` : ''}
         </div>
@@ -2976,6 +2989,9 @@ function renderPassportHub() {
       const sy=document.getElementById('btn-sync-now'); if(sy) sy.onclick=async()=>{ showToast('Syncing...'); await Registry.pushStateNow(); await Registry.hydrateFromCloud(); updateNavStatus(); renderPassportHub(); showToast('☁ Synced!'); };
       const so=document.getElementById('btn-signout'); if(so) so.onclick=async()=>{ await Registry.logoutRemote(); pOnbStep=1; pOnbMode='login'; pShowEdit=false; updateNavStatus(); paintFactionHeatmap(textures); updatePinVisuals(); renderPassportHub(); showToast('Signed out of this device.'); };
       const rst=document.getElementById('btn-reset-local-data'); if(rst) rst.onclick=async()=>{ if(!confirm(Registry.getToken()?'Clear local session on this device? Your cloud ID stays safe and you can sign back in with your PIN.':'Reset your citizen ID, XP, stamps, notes, and quiz progress back to the 136 Canon citizens?')) return; if(Registry.getToken()){ await Registry.logoutRemote(); } else { Registry.resetAllData(); } pOnbStep=1; pOnbMode='create'; pQuizAns=[]; pRecResult=null; pShowEdit=false; pTab='card'; updateNavStatus(); paintFactionHeatmap(textures); updatePinVisuals(); buildEasterEggRelics(); renderMysteryRingsOnGlobe(); renderPassportHub(); showToast('Local state cleared.'); };
+      const pSave=document.getElementById('btn-push-enable-save'); if(pSave) pSave.onclick=async()=>{ const prefs={ updates:!!document.getElementById('pref-upd')?.checked, daily:!!document.getElementById('pref-daily')?.checked, warAlerts:!!document.getElementById('pref-war')?.checked }; const r=await subscribeToWebPush(prefs); if(!r.ok) await updatePushPrefs(prefs); showToast(r.ok?'Alerts saved!':`Alerts: ${r.reason||r.error||'blocked'}`); };
+      const pTest=document.getElementById('btn-push-test'); if(pTest) pTest.onclick=async()=>{ const r=await sendTestPush(); showToast(r.ok?'Test alert sent!':(r.error||'Enable alerts first')); };
+      const pDis=document.getElementById('btn-push-disable'); if(pDis) pDis.onclick=async()=>{ await unsubscribeWebPush(); showToast('Alerts disabled.'); };
     }
     body.querySelectorAll('[data-pfmt]').forEach(b=>b.onclick=()=>{pCardFmt=b.dataset.pfmt;renderPassportHub();});
     document.getElementById('btn-phub-dl').onclick=()=>{ const a=document.createElement('a'); a.download=`battleworld-${st.citizenId.replace('#','_')}-${pCardFmt}.png`; a.href=document.getElementById('phub-card-canvas').toDataURL('image/png'); a.click(); showToast('PNG downloaded!'); };
@@ -4225,8 +4241,10 @@ function handleRelicHuntScan(domain) {
           if (!already) {
             Registry.claimArtifact(rel);
             Registry.state.xp += 75; Registry.save(); updateNavStatus();
+            claimIso8Server('relic_hunt', { relicId: rel.id });
             contributeWar(75, rel.domain);
             showToast(`★ ${rel.name} Vaulted! +150 Iso-8 / XP`, true);
+            setTimeout(() => updatesInbox?.maybeShowPushOptInPrompt?.(), 2600);
           }
           signalRings?.hide();
         }
@@ -4281,13 +4299,55 @@ function openDailyMysterySheet() {
   }, 50);
 }
 
+let _p2Blueprints = [], _p2TerritoryState = null, _p2Rankings = null, _p2Loading = false;
+async function loadPhase2WarData() {
+  if (_p2Loading) return; _p2Loading = true;
+  try {
+    const tid = Registry.state.homeDomain || 'manhattan';
+    const [bpRes, rkRes] = await Promise.all([
+      apiFetch(`/api/territory/blueprints?territoryId=${encodeURIComponent(tid)}`),
+      apiFetch('/api/rankings')
+    ]);
+    if (bpRes.ok && bpRes.data) { _p2Blueprints = bpRes.data.blueprints || []; _p2TerritoryState = bpRes.data.territoryState || null; }
+    if (rkRes.ok && rkRes.data) { _p2Rankings = rkRes.data; }
+  } catch {} finally { _p2Loading = false; }
+}
+async function claimIso8Server(activity, extra = {}) {
+  if (!getAuthToken()) return null;
+  const r = await apiFetch('/api/economy/claim', { method: 'POST', body: { activity, ...extra } });
+  if (r.ok && r.data && typeof r.data.iso8Balance === 'number') {
+    Registry.state.iso8Balance = r.data.iso8Balance;
+    if (typeof r.data.xp === 'number') Registry.state.xp = Math.max(Registry.state.xp || 0, r.data.xp);
+    Registry.save();
+  }
+  return r;
+}
+
 function renderWarHub() {
+  const iso8Bal = Number(Registry.state.iso8Balance ?? 100);
   renderWarRoomView(document.getElementById('war-body'), {
     liveWarData, liveIncursionData, census: Registry.getCensus(),
+    iso8Balance: iso8Bal,
+    homeDomainId: Registry.state.homeDomain || 'manhattan',
+    blueprints: _p2Blueprints,
+    territoryState: _p2TerritoryState,
+    rankings: _p2Rankings,
     onFlyDomain: (dm) => { setAppView('globe'); selectDomain(dm, true); },
     onSolveIncursion: () => solveDailyIncursion(),
-    onOpenCensus: () => openCensusModal('overview')
+    onOpenCensus: () => openCensusModal('overview'),
+    onFundBlueprint: async (bpKey) => {
+      if (!getAuthToken()) { showToast('Sign in with your Citizen ID to fund blueprints.'); return; }
+      const r = await apiFetch('/api/territory/fund', { method: 'POST', body: { blueprintKey: bpKey, amount: 50 } });
+      if (!r.ok) { showToast(r.error || 'Could not fund blueprint'); return; }
+      Registry.state.iso8Balance = r.data.iso8Balance;
+      _p2Blueprints = r.data.blueprints || _p2Blueprints;
+      Registry.save();
+      showToast(r.data.newlyArmed ? '★ Blueprint Armed to 100%!' : `Funded +${r.data.amountFunded} Iso-8!`, r.data.newlyArmed);
+      renderWarHub();
+    },
+    onDeclareWar: () => { showToast('Live 1v1 WebSocket War Arena connects in Phase 3!'); }
   });
+  if (!_p2Blueprints.length) loadPhase2WarData().then(() => { if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub(); });
 }
 
 function applyDeepLinkV2() {
@@ -4600,6 +4660,13 @@ function bindFlagshipUI() {
     onClose: () => { signalRings?.hide(); }
   });
   updatesInbox = createUpdatesInbox({
+    isBusyFn: () => {
+      if (isTourOrWelcomeOpen()) return true;
+      if (!document.getElementById('quiz-modal')?.classList.contains('hidden')) return true;
+      if (!document.getElementById('relic-decode-v2')?.classList.contains('hidden')) return true;
+      if (document.getElementById('inv-sheet')?.classList.contains('open')) return true;
+      return false;
+    },
     onDeepLink: (href) => {
       try {
         const u = new URL(href, location.origin);
@@ -4608,7 +4675,8 @@ function bindFlagshipUI() {
       } catch {}
     }
   });
-  updatesInbox.load();
+  updatesInbox.load({ autoPopup: false });
+  setTimeout(() => updatesInbox?.maybeShowAutoPopup?.(), 4500);
   applyDeepLinkV2();
   document.getElementById('btn-close-duel').onclick = () => document.getElementById('duel-modal').classList.add('hidden');
   document.getElementById('btn-close-herodle').onclick = () => document.getElementById('herodle-modal').classList.add('hidden');
