@@ -1,4 +1,4 @@
-const CACHE = 'battleworld-v2.1.0';
+const CACHE = 'battleworld-v2.2.0';
 const ASSETS = [
   './',
   './index.html',
@@ -23,6 +23,7 @@ const ASSETS = [
   './ui/updates.js',
   './ui/warRoom.js',
   './ui/warArena.js',
+  './ui/siegeArena.js',
   './ui/warVictoryCard.js',
   './ui/onboarding.js',
   './ui/play.js',

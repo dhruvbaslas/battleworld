@@ -29,14 +29,94 @@ const BLUEPRINT_TEMPLATES = [
   { key: 'wall_repair', label: 'Wall Repair Kit', category: 'defense', tier: 1, affinity: 'cosmic', cost: 100, power: 0, hpBonus: 180 },
 ];
 const AFFINITY_BEATS = { tech: 'mystic', mystic: 'cosmic', cosmic: 'tech' };
-const DOMAIN_AFFINITY = { technopolis:'tech','2099':'tech','the-city':'tech','sentinel-territories':'tech','hydra-empire':'tech', doomstadt:'mystic','eye-of-agamotto':'mystic',limbo:'mystic',weirdworld:'mystic','kun-lun':'mystic', 'new-xandar':'cosmic','hala-field':'cosmic',greenland:'cosmic',dystopia:'cosmic','savage-land':'cosmic' };
-const OC_QUESTIONS = [
-  { id:'oc1', q:'Who rules Battleworld from Castle Doom?', opts:['God Emperor Doom','Thanos','Kang','Ultron'], ans:0 },
-  { id:'oc2', q:'Which wall separates north from south?', opts:['The Shield','The Divide','The Rift','The Arc'], ans:0 },
-  { id:'oc3', q:'What corps enforces Doom’s law?', opts:['Thor Corps','Nova Corps','X-Corps','Iron Guard'], ans:0 },
-  { id:'oc4', q:'Who built Battleworld in 1984?', opts:['The Beyonder','Reed Richards','Loki','Galactus'], ans:0 },
-  { id:'oc5', q:'Who anchors Battleworld’s power for Doom?', opts:['Molecule Man','Silver Surfer','Wanda','Vision'], ans:0 },
+const DOMAIN_AFFINITY = {"2099":"tech","doomstadt":"mystic","higher-avalon":"mystic","helios":"cosmic","savage-land":"cosmic","technopolis":"tech","greenland":"cosmic","dystopia":"cosmic","apocalypse":"cosmic","valley-of-doom":"cosmic","spider-island":"cosmic","regency":"tech","king-james":"mystic","weirdworld":"mystic","kun-lun":"mystic","utopolis":"cosmic","new-mars":"cosmic","doomgard":"cosmic","arachnia":"cosmic","marville":"cosmic","eye-of-agamotto":"mystic","manhattan":"cosmic","the-city":"tech","warzone":"tech","new-quack-city":"cosmic","far-east":"mystic","hydra-empire":"tech","hala-field":"tech","monarchy-of-m":"cosmic","sentinel-territories":"tech","wastelands":"cosmic","mutopia":"cosmic","westchester":"cosmic","killville":"tech","arcadia":"cosmic","bar-sinister":"tech","limbo":"mystic","deadlands":"cosmic","perfection":"tech","new-xandar":"cosmic","the-shield":"cosmic","beyonder-1984":"mystic","the-void":"mystic","chronopolis":"tech"};
+const DOMAIN_BARONS = { doomstadt:'God Emperor Doom','higher-avalon':'Captain Britain',helios:'Khonshu / Moon Knight','savage-land':'Red Hulk',technopolis:'Baron Tony Stark',greenland:'Doc Green',dystopia:'Maestro',apocalypse:'En Sabah Nur','valley-of-doom':'Sheriff Steve Rogers','spider-island':'Spider Queen',regency:'Regent','king-james':'King James',weirdworld:'Morgan le Fay','kun-lun':'Emperor Zheng Zu',utopolis:'Hyperion','new-mars':'Killraven',doomgard:'Thor Corps',arachnia:'Spider-Man Noir',marville:'Kid Iron Man','eye-of-agamotto':'Sheriff Strange',manhattan:'Medusa & Black Bolt','the-city':'The Maker',warzone:'President Stark','new-quack-city':'Howard the Human','far-east':'Baron Mordo','hydra-empire':'Baron Zemo','2099':'Miguel O’Hara','hala-field':'Carol Danvers','monarchy-of-m':'Magneto','sentinel-territories':'Master Mold',wastelands:'Red Skull',mutopia:'Cyclops',westchester:'Professor X',killville:'MODOK',arcadia:'Baroness She-Hulk','bar-sinister':'Mister Sinister',limbo:'Magik',deadlands:'Zombie Cap',perfection:'Lord Ultron','new-xandar':'Nova Prime','the-shield':'Abigail Brand','beyonder-1984':'The Beyonder','the-void':'Alioth',chronopolis:'Kang the Conqueror' };
+const ARMORY_ITEMS = [
+  { key:'patrol_drone', slot:'weapon', label:'Iron Patrol Drone', affinity:'tech', tier:1, cost:100, power:58, charges:2, hpBonus:0 },
+  { key:'hex_bolt', slot:'weapon', label:'Darkhold Hex Bolt', affinity:'mystic', tier:1, cost:125, power:68, charges:2, hpBonus:0 },
+  { key:'gamma_fist', slot:'weapon', label:'Gamma Breaker', affinity:'cosmic', tier:1, cost:150, power:78, charges:2, hpBonus:0 },
+  { key:'wall_repair', slot:'shield', label:'Vibranium Plate', affinity:'cosmic', tier:1, cost:100, power:0, charges:0, hpBonus:60, reflectBonus:10 },
+  { key:'dome_shield', slot:'shield', label:'Aegis Dome Shield', affinity:'tech', tier:1, cost:150, power:0, charges:0, hpBonus:95, reflectBonus:15 },
+  { key:'repulsor_barrage', slot:'special', label:'Repulsor Barrage', affinity:'tech', tier:2, cost:250, power:95, charges:1, hpBonus:0, pierce:true },
+  { key:'bifrost_strike', slot:'special', label:'Bifrost Strike', affinity:'mystic', tier:2, cost:275, power:105, charges:1, hpBonus:0, pierce:true },
+  { key:'gamma_cataclysm', slot:'special', label:'Gamma Cataclysm', affinity:'cosmic', tier:3, cost:400, power:125, charges:1, hpBonus:0, pierce:true, stun:true },
 ];
+const ARMORY_MAP = Object.fromEntries(ARMORY_ITEMS.map(x => [x.key, x]));
+const EASY_DOMAINS = new Set(['marville','new-quack-city','valley-of-doom','king-james','spider-island','regency','arcadia','mutopia','far-east','utopolis','new-mars','savage-land','killville','westchester','monarchy-of-m']);
+const BOSS_DOMAINS = new Set(['doomstadt','the-shield','perfection','deadlands','the-void','beyonder-1984','chronopolis']);
+
+// 40+ Verified Overcharge Trivia Questions (answer matched by text + Fisher-Yates shuffled server-side!)
+const OC_QUESTIONS = [
+  { id:'oc01', q:'Who rules Battleworld from Castle Doom?', a:'God Emperor Doom', o:['God Emperor Doom','Thanos','Kang','Ultron'] },
+  { id:'oc02', q:'Which wall separates north from south?', a:'The Shield', o:['The Shield','The Divide','The Rift','The Arc'] },
+  { id:'oc03', q:'What corps enforces Doom’s law?', a:'Thor Corps', o:['Thor Corps','Nova Corps','X-Corps','Iron Guard'] },
+  { id:'oc04', q:'Who built Battleworld in 1984?', a:'The Beyonder', o:['The Beyonder','Reed Richards','Loki','Galactus'] },
+  { id:'oc05', q:'Who anchors Battleworld’s power for Doom?', a:'Molecule Man', o:['Molecule Man','Silver Surfer','Wanda','Vision'] },
+  { id:'oc06', q:'What color is God Emperor Doom’s armor?', a:'White', o:['White','Crimson','Emerald','Black'] },
+  { id:'oc07', q:'Who serves as Sheriff of Battleworld?', a:'Stephen Strange', o:['Stephen Strange','Reed Richards','Tony Stark','Wong'] },
+  { id:'oc08', q:'Which hero became Battleworld’s sun?', a:'Johnny Storm', o:['Johnny Storm','Sentry','Sunfire','Nova'] },
+  { id:'oc09', q:'Who was fused into The Shield wall itself?', a:'Ben Grimm', o:['Ben Grimm','Colossus','Groot','Hulk'] },
+  { id:'oc10', q:'Who commands The Shield garrison?', a:'Abigail Brand', o:['Abigail Brand','Nick Fury','Maria Hill','Carol Danvers'] },
+  { id:'oc11', q:'Which metal powers Captain America’s shield?', a:'Vibranium', o:['Vibranium','Adamantium','Uru','Promethium'] },
+  { id:'oc12', q:'What metal coats Logan’s claws?', a:'Adamantium', o:['Adamantium','Vibranium','Uru','Mysterium'] },
+  { id:'oc13', q:'What ore is Mjolnir forged from?', a:'Uru', o:['Uru','Vibranium','Adamantium','Dargonite'] },
+  { id:'oc14', q:'Who rules the robotic realm Perfection?', a:'Lord Ultron', o:['Lord Ultron','Master Mold','Zola','Kang'] },
+  { id:'oc15', q:'Which beast devours timelines in The Void?', a:'Alioth', o:['Alioth','Galactus','Maestro','Annihilus'] },
+  { id:'oc16', q:'Who leads A-Force in Arcadia?', a:'She-Hulk', o:['She-Hulk','Storm','Wasp','Gamora'] },
+  { id:'oc17', q:'Who leads Carol Corps in Hala Field?', a:'Carol Danvers', o:['Carol Danvers','Monica Rambeau','Gamora','Medusa'] },
+  { id:'oc18', q:'Which evil Hulk reigns over Dystopia?', a:'Maestro', o:['Maestro','Red Hulk','Abomination','Skaar'] },
+  { id:'oc19', q:'Which domain mandates powered armor for all?', a:'Technopolis', o:['Technopolis','Marville','Limbo','Arcadia'] },
+  { id:'oc20', q:'Which sorceress governs Limbo?', a:'Magik', o:['Magik','Agatha','Clea','Morgan le Fay'] },
+  { id:'oc21', q:'Who runs the TVA archive in Loki?', a:'Ouroboros (OB)', o:['Ouroboros (OB)','Mobius','B-15','Casey'] },
+  { id:'oc22', q:'What is Mobius’s dream hobby?', a:'Riding a jet ski', o:['Riding a jet ski','Sailing ships','Racing cars','Flying jets'] },
+  { id:'oc23', q:'Who founded Bar Sinister?', a:'Mister Sinister', o:['Mister Sinister','Baron Zemo','MODOK','Osborn'] },
+  { id:'oc24', q:'Who swings through Domain 2099?', a:'Miguel O’Hara', o:['Miguel O’Hara','Miles Morales','Ben Reilly','Kaine'] },
+  { id:'oc25', q:'Who commands Domain 2099’s megacorp?', a:'Alchemax', o:['Alchemax','Oscorp','Roxxon','AIM'] },
+  { id:'oc26', q:'Which hero gave Molecule Man a burger?', a:'Miles Morales', o:['Miles Morales','Deadpool','Peter Parker','Hawkeye'] },
+  { id:'oc27', q:'Who built Chronopolis outside time?', a:'Kang', o:['Kang','Doom','Reed','Thanos'] },
+  { id:'oc28', q:'Who is Valeria Richards’s godfather?', a:'Doctor Doom', o:['Doctor Doom','Tony Stark','Reed Richards','Strange'] },
+  { id:'oc29', q:'Who plays Doom in Avengers: Doomsday?', a:'Robert Downey Jr.', o:['Robert Downey Jr.','Mads Mikkelsen','Cillian Murphy','Hugh Jackman'] },
+  { id:'oc30', q:'Which hero wielded a Gauntlet vs Doom?', a:'Black Panther', o:['Black Panther','Iron Man','Thor','Cap'] },
+  { id:'oc31', q:'What book corrupted Wanda Maximoff?', a:'The Darkhold', o:['The Darkhold','Vishanti','Necronomicon','Cask'] },
+  { id:'oc32', q:'Which eye amulet protects Strange?', a:'Eye of Agamotto', o:['Eye of Agamotto','Cosmic Cube','Nega-Bands','Tesseract'] },
+  { id:'oc33', q:'What is two colliding Earths called?', a:'An Incursion', o:['An Incursion','A Blip','A Snap','A Drift'] },
+  { id:'oc34', q:'Who rules Monarchy of M?', a:'Magneto', o:['Magneto','Apocalypse','Xavier','Cyclops'] },
+  { id:'oc35', q:'Who leads Higher Avalon’s knights?', a:'Captain Britain', o:['Captain Britain','Black Knight','Hyperion','Thor'] },
+  { id:'oc36', q:'What cursed sword does Black Knight hold?', a:'Ebony Blade', o:['Ebony Blade','Soulsword','Necrosword','Muramasa'] },
+  { id:'oc37', q:'Which quarantined realm holds Zombies?', a:'The Deadlands', o:['The Deadlands','Perfection','Arcadia','Mutopia'] },
+  { id:'oc38', q:'Who rules The City’s time dome?', a:'The Maker', o:['The Maker','Zola','MODOK','Osborn'] },
+  { id:'oc39', q:'Who fights Baron Zheng Zu in K’un-Lun?', a:'Shang-Chi', o:['Shang-Chi','Iron Fist','Moon Knight','Blade'] },
+  { id:'oc40', q:'Who floats Weirdworld above a caldera?', a:'Morgan le Fay', o:['Morgan le Fay','Clea','Magik','Enchantress'] },
+  { id:'oc41', q:'Who rebuilds the multiverse after Secret Wars?', a:'Reed Richards', o:['Reed Richards','Tony Stark','Strange','Banner'] },
+  { id:'oc42', q:'Which realm reverses Howard the Duck?', a:'New Quack City', o:['New Quack City','Marville','Killville','Weirdworld'] },
+];
+function shuffleServer(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function dailyBountyDomain(dayKey) {
+  const arr = [...VALID_DOMAINS];
+  const seed = dayKey.split('-').reduce((a, b) => (a * 37 + parseInt(b, 10)) >>> 0, 17);
+  return arr[seed % arr.length];
+}
+function cityProfile(domainId, isBounty = false) {
+  const difficulty = EASY_DOMAINS.has(domainId) ? 1 : (BOSS_DOMAINS.has(domainId) ? 3 : 2);
+  const bossMaxHp = difficulty === 1 ? 180 : (difficulty === 2 ? 240 : 320);
+  const dmgMin = difficulty === 1 ? 22 : (difficulty === 2 ? 28 : 34);
+  const dmgMax = difficulty === 1 ? 36 : (difficulty === 2 ? 44 : 54);
+  const rewardIso8 = (difficulty === 1 ? 100 : (difficulty === 2 ? 125 : 175)) + (isBounty ? 50 : 0);
+  const rewardXp = (difficulty === 1 ? 150 : (difficulty === 2 ? 185 : 250)) + (isBounty ? 75 : 0);
+  return { difficulty, bossMaxHp, dmgMin, dmgMax, rewardIso8, rewardXp };
+}
+function pickBossIntent(round, bossHp, bossMaxHp) {
+  if (round === 1) return 'quick';
+  if (round === 2) return 'heavy';
+  if (round === 3 && bossHp < bossMaxHp * 0.65) return 'shield';
+  if (round === 4) return 'heavy';
+  return 'quick';
+}
+function rollEnemyDmg(prof, intent) {
+  if (intent === 'shield') return 0;
+  const base = prof.dmgMin + Math.floor(Math.random() * (prof.dmgMax - prof.dmgMin + 1));
+  return intent === 'heavy' ? Math.round(base * 1.55) : base;
+}
 
 const MAX_BODY_BYTES = 80 * 1024;
 const PBKDF2_ITERS = 100000;
@@ -290,7 +370,7 @@ function sanitizeStateForCloud(raw, r) {
 function publicCitizen(r) {
   return {
     citizenId: r.citizen_id, displayName: r.display_name, factionId: r.faction_id, homeDomain: r.home_domain,
-    xp: r.xp, iso8Balance: r.iso8_balance ?? 100, mvpScore: r.mvp_score ?? 0,
+    xp: r.xp, iso8Balance: r.iso8_balance ?? 100, mvpScore: r.mvp_score ?? 0, conquestMedals: r.conquest_medals ?? 0,
     relicsCount: r.relics_count, stampsCount: r.stamps_count, streak: r.streak, mysteryWins: r.mystery_wins,
     renameUsed: !!r.rename_used, isBanned: !!r.is_banned, createdAt: r.created_at, updatedAt: r.updated_at,
   };
@@ -455,7 +535,427 @@ async function handleApi(request, env, ctx, url) {
   // --- Health ---
   if (m === 'GET' && p === '/api/health') {
     const c = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM citizens').first();
-    return json({ ok: true, db: true, liveCitizens: c?.cnt || 0, phase: 2 });
+    return json({ ok: true, db: true, liveCitizens: c?.cnt || 0, phase: 4, version: '2.2.0' });
+  }
+
+  // --- Cross-Device Zero-Repeat Quiz Seen-ID Sync ---
+  if (m === 'GET' && p === '/api/quiz/seen') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    let seen = {}; try { seen = JSON.parse(s.row.seen_quiz_ids_json || '{}'); } catch {}
+    return json({ ok: true, seen });
+  }
+  if (m === 'POST' && p === '/api/quiz/seen') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: true, localOnly: true });
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    let cur = {}; try { cur = JSON.parse(s.row.seen_quiz_ids_json || '{}'); } catch {}
+    const next = { ...cur };
+    for (const tr of ['intel', 'world', 'overcharge']) {
+      const a = Array.isArray(cur[tr]) ? cur[tr] : [];
+      const inc = Array.isArray(b.data.seen?.[tr]) ? b.data.seen[tr].filter(x => typeof x === 'string').map(x => x.slice(0, 48)) : [];
+      next[tr] = [...new Set([...a, ...inc])].slice(-320);
+    }
+    await env.DB.prepare('UPDATE citizens SET seen_quiz_ids_json=?, updated_at=? WHERE citizen_key=?').bind(JSON.stringify(next), Date.now(), s.row.citizen_key).run();
+    return json({ ok: true, seen: next });
+  }
+
+  // --- Personal 3-Slot Armory & Refund Partial Blueprints ---
+  if (m === 'GET' && p === '/api/armory') {
+    const s = await getSessionCitizen(request, env);
+    if (!s) return json({ ok: true, items: ARMORY_ITEMS, owned: [], loadout: {}, partialRefundable: 0, iso8Balance: 0 });
+    const [ownedRes, partialRes] = await Promise.all([
+      env.DB.prepare('SELECT item_key FROM personal_armory WHERE citizen_key=?').bind(s.row.citizen_key).all(),
+      env.DB.prepare("SELECT SUM(bc.iso8_amount) AS refund FROM blueprint_contributions bc JOIN territory_blueprints tb ON tb.territory_id=bc.territory_id AND tb.blueprint_key=bc.blueprint_key WHERE bc.citizen_key=? AND tb.status='funding'").bind(s.row.citizen_key).first(),
+    ]);
+    let loadout = {}; try { loadout = JSON.parse(s.row.loadout_json || '{}'); } catch {}
+    return json({
+      ok: true,
+      items: ARMORY_ITEMS,
+      owned: (ownedRes.results || []).map(r => r.item_key),
+      loadout,
+      partialRefundable: Number(partialRes?.refund || 0),
+      iso8Balance: s.row.iso8_balance ?? 0,
+      xp: s.row.xp ?? 0,
+      mvpScore: s.row.mvp_score ?? 0,
+      conquestMedals: s.row.conquest_medals ?? 0,
+    });
+  }
+  if (m === 'POST' && p === '/api/armory/buy') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    const item = ARMORY_MAP[String(b.data.itemKey || '')];
+    if (!item) return json({ ok: false, error: 'Item not found.' }, 404);
+    const exists = await env.DB.prepare('SELECT 1 FROM personal_armory WHERE citizen_key=? AND item_key=?').bind(s.row.citizen_key, item.key).first();
+    if (exists) return json({ ok: false, error: 'Already unlocked!' }, 409);
+    const debit = await env.DB.prepare('UPDATE citizens SET iso8_balance=iso8_balance-?, mvp_score=mvp_score+?, updated_at=? WHERE citizen_key=? AND iso8_balance>=?')
+      .bind(item.cost, item.cost, Date.now(), s.row.citizen_key, item.cost).run();
+    if (!debit?.meta?.changes) return json({ ok: false, error: `Need ${item.cost} Iso-8 — win a Siege or Quiz to earn more.` }, 409);
+    let loadout = {}; try { loadout = JSON.parse(s.row.loadout_json || '{}'); } catch {}
+    loadout[item.slot] = item.key;
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO personal_armory (citizen_key, item_key, unlocked_at) VALUES (?,?,?)').bind(s.row.citizen_key, item.key, Date.now()),
+      env.DB.prepare('UPDATE citizens SET loadout_json=?, updated_at=? WHERE citizen_key=?').bind(JSON.stringify(loadout), Date.now(), s.row.citizen_key),
+    ]);
+    const fresh = await env.DB.prepare('SELECT iso8_balance, mvp_score FROM citizens WHERE citizen_key=?').bind(s.row.citizen_key).first();
+    return json({ ok: true, item, loadout, iso8Balance: fresh?.iso8_balance ?? 0, mvpScore: fresh?.mvp_score ?? 0 }, 201);
+  }
+  if (m === 'POST' && p === '/api/armory/equip') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    const item = ARMORY_MAP[String(b.data.itemKey || '')];
+    if (!item) return json({ ok: false, error: 'Item not found.' }, 404);
+    const owned = await env.DB.prepare('SELECT 1 FROM personal_armory WHERE citizen_key=? AND item_key=?').bind(s.row.citizen_key, item.key).first();
+    if (!owned) return json({ ok: false, error: 'Unlock this item first.' }, 403);
+    let loadout = {}; try { loadout = JSON.parse(s.row.loadout_json || '{}'); } catch {}
+    loadout[item.slot] = item.key;
+    await env.DB.prepare('UPDATE citizens SET loadout_json=?, updated_at=? WHERE citizen_key=?').bind(JSON.stringify(loadout), Date.now(), s.row.citizen_key).run();
+    return json({ ok: true, loadout });
+  }
+  if (m === 'POST' && p === '/api/armory/refund-partials') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const rows = (await env.DB.prepare("SELECT bc.id, bc.territory_id, bc.blueprint_key, bc.iso8_amount FROM blueprint_contributions bc JOIN territory_blueprints tb ON tb.territory_id=bc.territory_id AND tb.blueprint_key=bc.blueprint_key WHERE bc.citizen_key=? AND tb.status='funding'").bind(s.row.citizen_key).all()).results || [];
+    if (!rows.length) return json({ ok: true, refunded: 0, iso8Balance: s.row.iso8_balance ?? 0 });
+    const totalRefund = rows.reduce((sum, r) => sum + Number(r.iso8_amount || 0), 0);
+    const byBp = new Map();
+    for (const r of rows) {
+      const k = `${r.territory_id}::${r.blueprint_key}`;
+      byBp.set(k, (byBp.get(k) || 0) + Number(r.iso8_amount || 0));
+    }
+    const stmts = [
+      env.DB.prepare('UPDATE citizens SET iso8_balance=iso8_balance+?, updated_at=? WHERE citizen_key=?').bind(totalRefund, Date.now(), s.row.citizen_key),
+    ];
+    for (const r of rows) stmts.push(env.DB.prepare('DELETE FROM blueprint_contributions WHERE id=?').bind(r.id));
+    for (const [k, amt] of byBp) {
+      const [tid, bpKey] = k.split('::');
+      stmts.push(env.DB.prepare("UPDATE territory_blueprints SET funded_iso8=MAX(0, funded_iso8-?), updated_at=? WHERE territory_id=? AND blueprint_key=?").bind(amt, Date.now(), tid, bpKey));
+    }
+    await env.DB.batch(stmts);
+    const fresh = await env.DB.prepare('SELECT iso8_balance FROM citizens WHERE citizen_key=?').bind(s.row.citizen_key).first();
+    return json({ ok: true, refunded: totalRefund, iso8Balance: fresh?.iso8_balance ?? 0 });
+  }
+
+  // --- Battleworld Siege v2.2: Solo-First 5-Round Tactical Engine + Multi-Player Shared City Liberation ---
+  if (m === 'GET' && p === '/api/siege/map') {
+    const s = await getSessionCitizen(request, env);
+    const { seasonKey } = seasonInfo();
+    const bountyId = dailyBountyDomain(utcDayKey());
+    const [libRes, active, revRes, myWinsRes] = await Promise.all([
+      env.DB.prepare('SELECT * FROM sector_liberation WHERE season_key=? ORDER BY liberation_pct DESC LIMIT 60').bind(seasonKey).all(),
+      s ? env.DB.prepare("SELECT * FROM siege_battles WHERE citizen_key=? AND status='active' ORDER BY started_at DESC LIMIT 1").bind(s.row.citizen_key).first() : null,
+      s ? env.DB.prepare('SELECT * FROM revenge_alerts WHERE victim_domain_id=? AND resolved=0 ORDER BY created_at DESC LIMIT 3').bind(s.row.home_domain).all() : null,
+      s ? env.DB.prepare('SELECT DISTINCT target_domain_id FROM siege_contributions WHERE season_key=? AND citizen_key=? AND won=1').bind(seasonKey, s.row.citizen_key).all() : null,
+    ]);
+    const clearedIds = (myWinsRes?.results || []).map(r => r.target_domain_id);
+    const cityStats = [...VALID_DOMAINS].map(id => {
+      const prof = cityProfile(id, id === bountyId);
+      const lib = (libRes.results || []).find(r => r.target_domain_id === id && (!s || r.attacking_domain_id === s.row.home_domain));
+      const captured = (libRes.results || []).find(r => r.target_domain_id === id && r.captured_by_domain);
+      return {
+        id,
+        baron: DOMAIN_BARONS[id] || 'Realm Baron',
+        affinity: DOMAIN_AFFINITY[id] || 'cosmic',
+        difficulty: prof.difficulty,
+        bossMaxHp: prof.bossMaxHp,
+        rewardIso8: prof.rewardIso8,
+        rewardXp: prof.rewardXp,
+        isBounty: id === bountyId,
+        liberationPct: lib?.liberation_pct || 0,
+        capturedBy: captured?.captured_by_domain || null,
+        clearedByMe: clearedIds.includes(id),
+      };
+    });
+    return json({
+      ok: true,
+      seasonKey,
+      bountyId,
+      clearedCount: clearedIds.length,
+      totalCities: VALID_DOMAINS.size,
+      activeSiege: active || null,
+      revengeAlerts: revRes?.results || [],
+      cities: cityStats,
+      liberationBoard: (libRes.results || []).slice(0, 12),
+    });
+  }
+
+  if (m === 'POST' && p === '/api/siege/start') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    const targetId = String(b.data.targetDomainId || '').trim();
+    const mode = b.data.mode === 'defend' ? 'defend' : 'attack';
+    if (!VALID_DOMAINS.has(targetId)) return json({ ok: false, error: 'Invalid target city.' }, 400);
+    if (mode === 'attack' && targetId === s.row.home_domain) return json({ ok: false, error: 'Pick a rival city to attack.' }, 400);
+
+    // Abandon previous stale battle cleanly so user never gets stuck
+    await env.DB.prepare("UPDATE siege_battles SET status='lost', phase='ended', updated_at=? WHERE citizen_key=? AND status='active'").bind(Date.now(), s.row.citizen_key).run();
+
+    let loadout = {}; try { loadout = JSON.parse(s.row.loadout_json || '{}'); } catch {}
+    const shieldItem = loadout.shield ? ARMORY_MAP[loadout.shield] : null;
+    const weaponItem = loadout.weapon ? ARMORY_MAP[loadout.weapon] : null;
+    const specialItem = loadout.special ? ARMORY_MAP[loadout.special] : null;
+    const cityDome = await env.DB.prepare("SELECT status FROM territory_blueprints WHERE territory_id=? AND blueprint_key='dome_shield' AND status='active'").bind(s.row.home_domain).first();
+    const playerMaxHp = 200 + (shieldItem?.hpBonus || 0) + (cityDome ? 30 : 0);
+
+    const isBounty = targetId === dailyBountyDomain(utcDayKey());
+    const prof = cityProfile(targetId, isBounty);
+    const charges = {};
+    if (weaponItem) charges[weaponItem.key] = weaponItem.charges || 2;
+    if (specialItem) charges[specialItem.key] = specialItem.charges || 1;
+    const now = Date.now(), sid = `sg_${now}_${Math.floor(Math.random() * 9999)}`;
+    const firstIntent = pickBossIntent(1, prof.bossMaxHp, prof.bossMaxHp);
+    const initLog = [`Battle started vs ${DOMAIN_BARONS[targetId] || targetId}! Goal: drop HP to 0 in 5 rounds.`];
+    await env.DB.prepare(`INSERT INTO siege_battles (id, citizen_key, home_domain_id, target_domain_id, mode, difficulty, boss_name, boss_affinity, round, max_rounds, player_hp, player_max_hp, boss_hp, boss_max_hp, boss_shield, boss_stunned, player_charge, boss_intent, pending_enemy_dmg, weapon_charges_json, loadout_json, overcharge_ready, overcharge_used, parries_hit, breaks_landed, damage_dealt, phase, status, log_json, reward_iso8, reward_xp, started_at, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,1,5,?,?,?,?,0,0,1.0,?,0,?,?,0,0,0,0,0,'player','active',?,?,?, ?,?)`)
+      .bind(sid, s.row.citizen_key, s.row.home_domain, targetId, mode, prof.difficulty, DOMAIN_BARONS[targetId] || targetId, DOMAIN_AFFINITY[targetId] || 'cosmic',
+        playerMaxHp, playerMaxHp, prof.bossMaxHp, prof.bossMaxHp, firstIntent, JSON.stringify(charges), JSON.stringify(loadout),
+        JSON.stringify(initLog), prof.rewardIso8, prof.rewardXp, now, now).run();
+    const siege = await env.DB.prepare('SELECT * FROM siege_battles WHERE id=?').bind(sid).first();
+    return json({ ok: true, siege }, 201);
+  }
+
+  async function finalizeSiege(sg, status, log) {
+    const now = Date.now();
+    const { seasonKey } = seasonInfo();
+    const won = status === 'won';
+    const rewardIso = won ? sg.reward_iso8 : 0;
+    const rewardXp = won ? sg.reward_xp : Math.round(sg.reward_xp * 0.25);
+    const mvpGain = Math.round(sg.damage_dealt * 0.5) + sg.parries_hit * 15 + sg.breaks_landed * 20 + (won ? 50 : 0);
+    let libAfter = null, capturedNow = false;
+
+    const stmts = [
+      env.DB.prepare("UPDATE siege_battles SET status=?, phase='ended', log_json=?, updated_at=? WHERE id=? AND status='active'")
+        .bind(status, JSON.stringify(log.slice(-10)), now, sg.id),
+      env.DB.prepare('UPDATE citizens SET iso8_balance=iso8_balance+?, xp=xp+?, mvp_score=mvp_score+?, updated_at=? WHERE citizen_key=?')
+        .bind(rewardIso, rewardXp, mvpGain, now, sg.citizen_key),
+      env.DB.prepare('INSERT INTO siege_contributions (season_key, target_domain_id, attacking_domain_id, citizen_key, damage_dealt, won, created_at) VALUES (?,?,?,?,?,?,?)')
+        .bind(seasonKey, sg.target_domain_id, sg.home_domain_id, sg.citizen_key, sg.damage_dealt, won ? 1 : 0, now),
+    ];
+
+    if (won && sg.mode === 'attack') {
+      const cur = await env.DB.prepare('SELECT * FROM sector_liberation WHERE season_key=? AND target_domain_id=? AND attacking_domain_id=?').bind(seasonKey, sg.target_domain_id, sg.home_domain_id).first();
+      const newPct = Math.min(100, (cur?.liberation_pct || 0) + 20);
+      const newWins = (cur?.wins_count || 0) + 1;
+      capturedNow = newPct >= 100 && !cur?.captured_by_domain;
+      libAfter = newPct;
+      stmts.push(
+        env.DB.prepare(`INSERT INTO sector_liberation (season_key, target_domain_id, attacking_domain_id, liberation_pct, wins_count, captured_by_domain, updated_at)
+          VALUES (?,?,?,?,?,?,?) ON CONFLICT(season_key, target_domain_id, attacking_domain_id) DO UPDATE SET liberation_pct=excluded.liberation_pct, wins_count=excluded.wins_count, captured_by_domain=COALESCE(sector_liberation.captured_by_domain, excluded.captured_by_domain), updated_at=excluded.updated_at`)
+          .bind(seasonKey, sg.target_domain_id, sg.home_domain_id, newPct, newWins, newPct >= 100 ? sg.home_domain_id : null, now),
+        env.DB.prepare('INSERT INTO territory_state (territory_id, dominance_points, updated_at) VALUES (?, 100, ?) ON CONFLICT(territory_id) DO UPDATE SET dominance_points=dominance_points+100, updated_at=excluded.updated_at')
+          .bind(sg.home_domain_id, now),
+        env.DB.prepare('INSERT INTO revenge_alerts (victim_domain_id, attacker_domain_id, attacker_citizen_id, resolved, created_at) VALUES (?,?,?,0,?)')
+          .bind(sg.target_domain_id, sg.home_domain_id, sg.citizen_key, now),
+      );
+      if (capturedNow) {
+        stmts.push(env.DB.prepare('UPDATE citizens SET conquest_medals=conquest_medals+1, iso8_balance=iso8_balance+100 WHERE citizen_key=?').bind(sg.citizen_key));
+      }
+      stmts.push(env.DB.prepare("INSERT OR IGNORE INTO war_history (idempotency_key, attacker_id, defender_id, winner_id, attacker_hp_end, defender_hp_end, damage_dealt, salvage_summary, mvp_citizen_key, started_at, ended_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(sg.id, sg.home_domain_id, sg.target_domain_id, sg.home_domain_id, sg.player_hp, sg.boss_hp, sg.damage_dealt, `+20% Lib (${newPct}%)`, sg.citizen_key, sg.started_at, now));
+    } else if (won && sg.mode === 'defend') {
+      stmts.push(env.DB.prepare('UPDATE revenge_alerts SET resolved=1 WHERE victim_domain_id=? AND resolved=0').bind(sg.home_domain_id));
+      stmts.push(env.DB.prepare('UPDATE sector_liberation SET liberation_pct=MAX(0, liberation_pct-20), updated_at=? WHERE season_key=? AND target_domain_id=?').bind(now, seasonKey, sg.home_domain_id));
+    }
+    await env.DB.batch(stmts);
+    const updated = await env.DB.prepare('SELECT * FROM siege_battles WHERE id=?').bind(sg.id).first();
+    const freshCit = await env.DB.prepare('SELECT iso8_balance, xp, mvp_score, conquest_medals FROM citizens WHERE citizen_key=?').bind(sg.citizen_key).first();
+    return { siege: updated, liberationPct: libAfter, capturedNow, rewardIso, rewardXp, citizen: freshCit };
+  }
+
+  if (m === 'POST' && p === '/api/siege/overcharge') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    const sg = await env.DB.prepare("SELECT * FROM siege_battles WHERE id=? AND citizen_key=? AND status='active'").bind(String(b.data.siegeId || ''), s.row.citizen_key).first();
+    if (!sg) return json({ ok: false, error: 'No active Siege.' }, 404);
+    if (sg.overcharge_used) return json({ ok: false, error: 'Overcharge already used in this Siege.' }, 409);
+    let seenObj = {}; try { seenObj = JSON.parse(s.row.seen_quiz_ids_json || '{}'); } catch {}
+    const seenOc = new Set(Array.isArray(seenObj.overcharge) ? seenObj.overcharge : []);
+    let pool = OC_QUESTIONS.filter(q => !seenOc.has(q.id));
+    if (!pool.length) { seenOc.clear(); pool = OC_QUESTIONS; }
+    const q = pool[Math.floor(Math.random() * pool.length)];
+    seenOc.add(q.id);
+    seenObj.overcharge = [...seenOc].slice(-150);
+    const opts = shuffleServer(q.o);
+    const ansIdx = opts.indexOf(q.a);
+    await env.DB.batch([
+      env.DB.prepare('UPDATE citizens SET seen_quiz_ids_json=? WHERE citizen_key=?').bind(JSON.stringify(seenObj), s.row.citizen_key),
+      env.DB.prepare('INSERT OR REPLACE INTO live_war_overcharges (war_id, citizen_key, q_id, q_text, ans_idx, issued_at, used, won) VALUES (?,?,?,?,?,?,0,0)')
+        .bind(sg.id, s.row.citizen_key, q.id, q.q, ansIdx, Date.now()),
+    ]);
+    return json({ ok: true, prompt: { id: q.id, q: q.q, opts } });
+  }
+  if (m === 'POST' && p === '/api/siege/overcharge/answer') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    const sid = String(b.data.siegeId || '');
+    const pr = await env.DB.prepare('SELECT * FROM live_war_overcharges WHERE war_id=? AND citizen_key=?').bind(sid, s.row.citizen_key).first();
+    if (!pr) return json({ ok: false, error: 'No active Overcharge question.' }, 404);
+    const inWindow = Date.now() - pr.issued_at <= 7500;
+    const correct = inWindow && Number(b.data.choiceIdx) === pr.ans_idx;
+    await env.DB.prepare('UPDATE siege_battles SET overcharge_ready=?, overcharge_used=1, updated_at=? WHERE id=? AND citizen_key=?')
+      .bind(correct ? 1 : 0, Date.now(), sid, s.row.citizen_key).run();
+    return json({ ok: true, correct, inWindow });
+  }
+
+  if (m === 'POST' && p === '/api/siege/action') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    const sg = await env.DB.prepare("SELECT * FROM siege_battles WHERE id=? AND citizen_key=? AND status='active'").bind(String(b.data.siegeId || ''), s.row.citizen_key).first();
+    if (!sg) return json({ ok: false, error: 'No active Siege.' }, 404);
+    if (sg.phase !== 'player') return json({ ok: false, error: 'Complete the incoming Parry first!' }, 409);
+
+    const action = String(b.data.action || 'strike');
+    let log = []; try { log = JSON.parse(sg.log_json || '[]'); } catch {}
+    let charges = {}; try { charges = JSON.parse(sg.weapon_charges_json || '{}'); } catch {}
+    let loadout = {}; try { loadout = JSON.parse(sg.loadout_json || '{}'); } catch {}
+    const shieldItem = loadout.shield ? ARMORY_MAP[loadout.shield] : null;
+    const homeAff = DOMAIN_AFFINITY[sg.home_domain_id] || 'tech';
+    const prof = cityProfile(sg.target_domain_id, false);
+
+    let dealt = 0, nextCharge = 1.0, nextBossShield = sg.boss_shield, nextBossStun = Math.max(0, sg.boss_stunned - 1);
+    let nextPlayerHp = sg.player_hp, breaksAdd = 0, overchargeConsumed = false, guarding = false;
+
+    const ocMult = sg.overcharge_ready ? 2.0 : 1.0;
+    const calcMult = (aff) => (AFFINITY_BEATS[aff] === sg.boss_affinity ? 1.5 : (AFFINITY_BEATS[sg.boss_affinity] === aff ? 0.85 : 1.0));
+
+    if (action === 'guard') {
+      guarding = true;
+      const heal = 18;
+      const reflect = 22 + (shieldItem?.reflectBonus || 0);
+      nextPlayerHp = Math.min(sg.player_max_hp, nextPlayerHp + heal);
+      dealt = reflect;
+      nextCharge = 1.35;
+      log.push(`R${sg.round}: 🛡 Guard & Charge! +${heal} HP, next hit +35%, reflected ${reflect} DMG.`);
+    } else if (action === 'weapon' || action === 'special') {
+      const itemKey = action === 'weapon' ? loadout.weapon : loadout.special;
+      const item = itemKey ? ARMORY_MAP[itemKey] : null;
+      if (!item || (charges[item.key] || 0) <= 0) return json({ ok: false, error: `No ${action} charges left.` }, 409);
+      charges[item.key] = (charges[item.key] || 0) - 1;
+      const mult = calcMult(item.affinity) * sg.player_charge * ocMult;
+      overchargeConsumed = sg.overcharge_ready === 1;
+      dealt = Math.round(item.power * mult);
+      if (item.pierce) { nextBossShield = 0; }
+      if (item.stun || (sg.boss_intent === 'heavy' && AFFINITY_BEATS[item.affinity] === sg.boss_affinity)) {
+        nextBossStun = 1; breaksAdd = 1;
+        log.push(`R${sg.round}: ⚡ ${item.label} BREAKS boss! ${dealt} DMG + STUNNED!`);
+      } else {
+        log.push(`R${sg.round}: 🔥 ${item.label} hits for ${dealt} DMG${overchargeConsumed ? ' (2× CRIT!)' : ''}${item.pierce ? ' (pierced shield!)' : ''}.`);
+      }
+    } else {
+      const mult = calcMult(homeAff) * sg.player_charge * ocMult;
+      overchargeConsumed = sg.overcharge_ready === 1;
+      dealt = Math.round(38 * mult);
+      if (sg.boss_intent === 'heavy' && AFFINITY_BEATS[homeAff] === sg.boss_affinity) {
+        nextBossStun = 1; breaksAdd = 1;
+        log.push(`R${sg.round}: ⚡ BREAK STRIKE! Cancelled heavy blast · ${dealt} DMG + STUN!`);
+      } else {
+        log.push(`R${sg.round}: ⚔ Strike (${homeAff.toUpperCase()}) deals ${dealt} DMG${overchargeConsumed ? ' (2× CRIT!)' : ''}.`);
+      }
+    }
+
+    // Apply damage against boss shield then HP
+    let hpDmg = dealt;
+    if (nextBossShield > 0 && action !== 'special') {
+      const absorbed = Math.min(nextBossShield, action === 'weapon' ? Math.round(hpDmg * 0.4) : hpDmg);
+      nextBossShield -= absorbed;
+      hpDmg -= absorbed;
+    }
+    const nextBossHp = Math.max(0, sg.boss_hp - hpDmg);
+    const totalDmg = sg.damage_dealt + dealt;
+
+    const updatedSg = {
+      ...sg,
+      boss_hp: nextBossHp,
+      boss_shield: nextBossShield,
+      boss_stunned: nextBossStun,
+      player_hp: nextPlayerHp,
+      player_charge: nextCharge,
+      damage_dealt: totalDmg,
+      breaks_landed: sg.breaks_landed + breaksAdd,
+      overcharge_ready: overchargeConsumed ? 0 : sg.overcharge_ready,
+    };
+
+    if (nextBossHp <= 0) {
+      log.push(`★ VICTORY! ${sg.boss_name} defeated in Round ${sg.round}!`);
+      await env.DB.prepare('UPDATE siege_battles SET boss_hp=0, boss_shield=?, boss_stunned=?, player_hp=?, player_charge=?, weapon_charges_json=?, overcharge_ready=?, breaks_landed=?, damage_dealt=? WHERE id=?')
+        .bind(nextBossShield, nextBossStun, nextPlayerHp, nextCharge, JSON.stringify(charges), updatedSg.overcharge_ready, updatedSg.breaks_landed, totalDmg, sg.id).run();
+      const fin = await finalizeSiege(updatedSg, 'won', log);
+      return json({ ok: true, ...fin });
+    }
+
+    // Boss turn: stunned or shield intent skips Parry Bar cleanly!
+    if (nextBossStun > 0 || sg.boss_intent === 'shield') {
+      let shAdd = 0;
+      if (nextBossStun > 0) log.push(`💫 ${sg.boss_name} is STUNNED — skips attack!`);
+      else { shAdd = 38; nextBossShield += shAdd; log.push(`◈ ${sg.boss_name} raises +${shAdd} Arcane Shield.`); }
+      if (sg.round >= sg.max_rounds) {
+        const won = (nextPlayerHp / sg.player_max_hp) >= (nextBossHp / sg.boss_max_hp);
+        log.push(won ? `★ Round 5 Complete — You win by HP%!` : `Defeat — ${sg.boss_name} held higher HP%.`);
+        await env.DB.prepare('UPDATE siege_battles SET boss_hp=?, boss_shield=?, player_hp=?, damage_dealt=?, breaks_landed=?, overcharge_ready=? WHERE id=?')
+          .bind(nextBossHp, nextBossShield, nextPlayerHp, totalDmg, updatedSg.breaks_landed, updatedSg.overcharge_ready, sg.id).run();
+        const fin = await finalizeSiege({ ...updatedSg, boss_shield: nextBossShield }, won ? 'won' : 'lost', log);
+        return json({ ok: true, ...fin });
+      }
+      const nextRound = sg.round + 1;
+      const nextIntent = pickBossIntent(nextRound, nextBossHp, sg.boss_max_hp);
+      await env.DB.prepare("UPDATE siege_battles SET round=?, boss_hp=?, boss_shield=?, boss_stunned=0, player_hp=?, player_charge=?, boss_intent=?, pending_enemy_dmg=0, weapon_charges_json=?, overcharge_ready=?, breaks_landed=?, damage_dealt=?, phase='player', log_json=?, updated_at=? WHERE id=?")
+        .bind(nextRound, nextBossHp, nextBossShield, nextPlayerHp, nextCharge, nextIntent, JSON.stringify(charges), updatedSg.overcharge_ready, updatedSg.breaks_landed, totalDmg, JSON.stringify(log.slice(-10)), Date.now(), sg.id).run();
+      const fresh = await env.DB.prepare('SELECT * FROM siege_battles WHERE id=?').bind(sg.id).first();
+      return json({ ok: true, siege: fresh });
+    }
+
+    // Enter Timing Parry Phase (ONLY for incoming enemy attacks!)
+    let incomingDmg = rollEnemyDmg(prof, sg.boss_intent);
+    if (guarding) incomingDmg = Math.max(6, Math.round(incomingDmg * 0.5));
+    await env.DB.prepare("UPDATE siege_battles SET boss_hp=?, boss_shield=?, boss_stunned=0, player_hp=?, player_charge=?, pending_enemy_dmg=?, weapon_charges_json=?, overcharge_ready=?, breaks_landed=?, damage_dealt=?, phase='parry', log_json=?, updated_at=? WHERE id=?")
+      .bind(nextBossHp, nextBossShield, nextPlayerHp, nextCharge, incomingDmg, JSON.stringify(charges), updatedSg.overcharge_ready, updatedSg.breaks_landed, totalDmg, JSON.stringify(log.slice(-10)), Date.now(), sg.id).run();
+    const fresh = await env.DB.prepare('SELECT * FROM siege_battles WHERE id=?').bind(sg.id).first();
+    return json({ ok: true, siege: fresh });
+  }
+
+  if (m === 'POST' && p === '/api/siege/parry') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
+    const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
+    const sg = await env.DB.prepare("SELECT * FROM siege_battles WHERE id=? AND citizen_key=? AND status='active'").bind(String(b.data.siegeId || ''), s.row.citizen_key).first();
+    if (!sg) return json({ ok: false, error: 'No active Siege.' }, 404);
+    if (sg.phase !== 'parry') return json({ ok: false, error: 'No incoming attack to parry.' }, 409);
+
+    const timing = b.data.timing === 'perfect' ? 'perfect' : (b.data.timing === 'block' ? 'block' : 'miss');
+    const raw = Math.max(1, sg.pending_enemy_dmg || 25);
+    const taken = timing === 'perfect' ? Math.max(2, Math.round(raw * 0.2)) : (timing === 'block' ? Math.max(4, Math.round(raw * 0.6)) : raw);
+    const counter = timing === 'perfect' ? 25 : 0;
+    const nextPlayerHp = Math.max(0, sg.player_hp - taken);
+    const nextBossHp = Math.max(0, sg.boss_hp - counter);
+    const parries = sg.parries_hit + (timing === 'perfect' ? 1 : 0);
+    const totalDmg = sg.damage_dealt + counter;
+    let log = []; try { log = JSON.parse(sg.log_json || '[]'); } catch {}
+    log.push(timing === 'perfect'
+      ? `★ PERFECT PARRY! Took only ${taken} DMG & countered for ${counter}!`
+      : (timing === 'block' ? `🛡 Blocked! Reduced hit to ${taken} DMG.` : `Direct hit! Took ${taken} DMG.`));
+
+    const curSg = { ...sg, player_hp: nextPlayerHp, boss_hp: nextBossHp, parries_hit: parries, damage_dealt: totalDmg };
+    await env.DB.prepare('UPDATE siege_battles SET player_hp=?, boss_hp=?, parries_hit=?, damage_dealt=?, pending_enemy_dmg=0 WHERE id=?')
+      .bind(nextPlayerHp, nextBossHp, parries, totalDmg, sg.id).run();
+
+    if (nextBossHp <= 0) {
+      log.push(`★ VICTORY via Parry Counter-Bolt!`);
+      const fin = await finalizeSiege(curSg, 'won', log);
+      return json({ ok: true, parryResult: { timing, taken, counter }, ...fin });
+    }
+    if (nextPlayerHp <= 0) {
+      log.push(`Defeat — ${sg.boss_name} broke through your defenses.`);
+      const fin = await finalizeSiege(curSg, 'lost', log);
+      return json({ ok: true, parryResult: { timing, taken, counter }, ...fin });
+    }
+    if (sg.round >= sg.max_rounds) {
+      const won = (nextPlayerHp / sg.player_max_hp) >= (nextBossHp / sg.boss_max_hp);
+      log.push(won ? `★ Round 5 Complete — You win by HP%!` : `Defeat — ${sg.boss_name} held higher HP%.`);
+      const fin = await finalizeSiege(curSg, won ? 'won' : 'lost', log);
+      return json({ ok: true, parryResult: { timing, taken, counter }, ...fin });
+    }
+    const nextRound = sg.round + 1;
+    const nextIntent = pickBossIntent(nextRound, nextBossHp, sg.boss_max_hp);
+    await env.DB.prepare("UPDATE siege_battles SET round=?, boss_intent=?, phase='player', log_json=?, updated_at=? WHERE id=?")
+      .bind(nextRound, nextIntent, JSON.stringify(log.slice(-10)), Date.now(), sg.id).run();
+    const fresh = await env.DB.prepare('SELECT * FROM siege_battles WHERE id=?').bind(sg.id).first();
+    return json({ ok: true, parryResult: { timing, taken, counter }, siege: fresh });
   }
 
   // --- Zero-Touch Web Push Endpoints ---
@@ -690,10 +1190,13 @@ async function handleApi(request, env, ctx, url) {
     return json({ ok: true, strike: { id: sid, from_id: fromId, to_id: toId, weapon_label: label, affinity: atkAff, power, overcharged, impact_at: now + 3500 } }, 201);
   }
   if (m === 'POST' && p === '/api/war/intercept') {
+    const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);
     const b = await readJsonBody(request); if (!b.ok) return json({ ok: false, error: b.error }, b.status);
     const sid = String(b.data.strikeId || '');
     const st = await env.DB.prepare("SELECT * FROM live_war_strikes WHERE id=?").bind(sid).first();
     if (!st || st.resolved || st.intercepted || Date.now() > st.impact_at) return json({ ok: false, error: 'Too late to intercept.' }, 409);
+    // FIX: Attackers can NEVER intercept their own missiles!
+    if (st.actor_key === s.row.citizen_key || st.from_id === s.row.home_domain) return json({ ok: false, error: 'Cannot intercept your own missile!' }, 403);
     await env.DB.prepare("UPDATE live_war_strikes SET intercepted=1 WHERE id=?").bind(sid).run();
     return json({ ok: true, reductionPct: 45 });
   }
@@ -703,10 +1206,11 @@ async function handleApi(request, env, ctx, url) {
     if (!w) return json({ ok: false, error: 'No active war.' }, 404);
     const ex = await env.DB.prepare("SELECT * FROM live_war_overcharges WHERE war_id=? AND citizen_key=?").bind(w.id, s.row.citizen_key).first();
     if (ex) return json({ ok: false, error: 'Overcharge already used in this war.' }, 409);
-    const q = OC_QUESTIONS[Math.floor(Math.random() * OC_QUESTIONS.length)];
+    const qRaw = OC_QUESTIONS[Math.floor(Math.random() * OC_QUESTIONS.length)];
+    const shuf = shuffleServer(qRaw.o);
     await env.DB.prepare("INSERT INTO live_war_overcharges (war_id, citizen_key, q_id, q_text, ans_idx, issued_at, used, won) VALUES (?,?,?,?,?,?,0,0)")
-      .bind(w.id, s.row.citizen_key, q.id, q.q, q.ans, Date.now()).run();
-    return json({ ok: true, prompt: { id: q.id, q: q.q, opts: q.opts } });
+      .bind(w.id, s.row.citizen_key, qRaw.id, qRaw.q, shuf.indexOf(qRaw.a), Date.now()).run();
+    return json({ ok: true, prompt: { id: qRaw.id, q: qRaw.q, opts: shuf } });
   }
   if (m === 'POST' && p === '/api/war/overcharge/answer') {
     const s = await getSessionCitizen(request, env); if (!s) return json({ ok: false, error: 'Sign in required.' }, 401);

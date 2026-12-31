@@ -78,11 +78,11 @@ export function renderPlayPillarView(container, {
               <span class="font-display font-bold text-white text-sm">Trivia Hub</span>
               ${trivDone ? '<span class="play-done-pill">✓ Done</span>' : ''}
             </div>
-            <div class="text-[11px] text-slate-300 mt-0.5">Lore + Atlas quiz with lifelines</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">Lore + Atlas quiz · zero repeats</div>
           </div>
           <div class="text-right shrink-0">
             <div class="play-reward-pill">+20 / streak</div>
-            <div class="text-[9px] font-mono-tech text-slate-400 mt-1">244 Qs</div>
+            <div class="text-[9px] font-mono-tech text-slate-400 mt-1">416 Qs</div>
           </div>
         </div>
       </button>

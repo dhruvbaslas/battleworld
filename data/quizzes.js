@@ -3,6 +3,15 @@ import { DOMAINS, DOMAIN_BY_ID } from './domains.js';
 import { safeGetJSON, safeSetJSON } from '../core/state.js';
 
 const SEEN_KEY = 'bw_quiz_seen_v2';
+let _memSeenStore = {};
+function loadSeenStore() {
+  const fromLs = safeGetJSON(SEEN_KEY, null);
+  return (fromLs && typeof fromLs === 'object') ? fromLs : _memSeenStore;
+}
+function saveSeenStore(store) {
+  _memSeenStore = store;
+  safeSetJSON(SEEN_KEY, store);
+}
 
 // Cryptographically-friendly Fisher-Yates shuffle (zero Option-A bias!)
 export function shuffleArray(arr, rng = Math.random) {
@@ -873,7 +882,69 @@ export const INTEL_MARVEL_BANK = [
     ],
     "hint": "A three-week-old burger convinces Owen Reece to rebuild the multiverse.",
     "exp": "A three-week-old burger convinces Owen Reece to rebuild the multiverse."
-  }
+  },
+  { "id": "m61", "diff": "casual", "q": "Who creates the original Battleworld in the 1984 Secret Wars comic?", "answer": "The Beyonder", "opts": ["The Beyonder", "Doctor Doom", "Galactus", "The Watcher"], "hint": "An omnipotent cosmic being from beyond the multiverse.", "exp": "The Beyonder assembled pieces of planets to pit heroes against villains." },
+  { "id": "m62", "diff": "casual", "q": "What color is Doctor Doom’s armor as God Emperor on Battleworld?", "answer": "White", "opts": ["White", "Crimson", "Emerald", "Gold"], "hint": "A regal shift from his classic green and silver.", "exp": "God Emperor Doom wears white robes and armor over Castle Doom." },
+  { "id": "m63", "diff": "casual", "q": "Which Spider-Hero leads Spider-Island’s resistance against the Spider Queen?", "answer": "Agent Venom", "opts": ["Agent Venom", "Miguel O’Hara", "Miles Morales", "Kaine"], "hint": "Flash Thompson bonded to a symbiote.", "exp": "Flash Thompson fights to free mutated citizens on Spider-Island." },
+  { "id": "m64", "diff": "casual", "q": "Who founded the Bar Sinister domain using clone armies?", "answer": "Mister Sinister", "opts": ["Mister Sinister", "Baron Zemo", "MODOK", "Norman Osborn"], "hint": "Nathaniel Essex, obsessive geneticist.", "exp": "Mister Sinister governs Bar Sinister from his gilded estate." },
+  { "id": "m65", "diff": "casual", "q": "Which cosmic metal powers Wakanda and Captain America’s shield?", "answer": "Vibranium", "opts": ["Vibranium", "Adamantium", "Uru", "Carbonadium"], "hint": "Absorbs kinetic energy.", "exp": "Vibranium arrived on Earth via a meteor in Wakanda." },
+  { "id": "m66", "diff": "casual", "q": "What metal coats Wolverine’s skeleton in Old Man Logan’s Wastelands?", "answer": "Adamantium", "opts": ["Adamantium", "Vibranium", "Promethium", "Mysterium"], "hint": "Virtually indestructible alloy.", "exp": "Weapon X bonded Adamantium to Logan’s bones." },
+  { "id": "m67", "diff": "casual", "q": "What mystical ore is Thor’s hammer Mjolnir forged from?", "answer": "Uru", "opts": ["Uru", "Vibranium", "Dargonite", "Ninth Metal"], "hint": "Forged in Nidavellir by dwarves.", "exp": "Uru metal holds enchantments like worthiness." },
+  { "id": "m68", "diff": "casual", "q": "Who is the Baron of the Monarchy of M?", "answer": "Magneto", "opts": ["Magneto", "Charles Xavier", "Apocalypse", "Quicksilver"], "hint": "Master of Magnetism.", "exp": "House of M rules Genosha under Magneto." },
+  { "id": "m69", "diff": "master", "q": "Which survivor’s life raft carried Reed Richards into 2015 Battleworld?", "answer": "Earth-616 Raft", "opts": ["Earth-616 Raft", "Time Sled", "Bifrost Ark", "Milano Pod"], "hint": "Built by the Future Foundation during the final incursion.", "exp": "Reed’s 616 life raft survived the multiverse collapse." },
+  { "id": "m70", "diff": "master", "q": "Who piloted the rival villain life raft alongside Thanos?", "answer": "The Maker", "opts": ["The Maker", "Kang", "Modok", "Mandarin"], "hint": "Evil Reed Richards from Earth-1610.", "exp": "The Maker brought the Cabal into Doom’s world." },
+  { "id": "m71", "diff": "casual", "q": "Which classic hero rules the Regency with a loving family?", "answer": "Peter Parker", "opts": ["Peter Parker", "Scott Lang", "Clint Barton", "Matt Murdock"], "hint": "Renew Your Vows features Annie May Parker.", "exp": "Spider-Man, Mary Jane, and Annie defend their neighborhood from Regent." },
+  { "id": "m72", "diff": "casual", "q": "Who is the main antagonist draining hero powers in The Regency?", "answer": "Regent", "opts": ["Regent", "Kingpin", "Kraven", "Electro"], "hint": "Shares his name with the domain.", "exp": "Augustus Roman uses power-siphoning tech to rule The Regency." },
+  { "id": "m73", "diff": "master", "q": "Which mutant sorceress governs Limbo after the Inferno crisis?", "answer": "Magik", "opts": ["Magik", "Scarlet Witch", "Agatha Harkness", "Polaris"], "hint": "Illyana Rasputin wields the Soulsword.", "exp": "Magik rules Limbo and anchors its demonic borders." },
+  { "id": "m74", "diff": "casual", "q": "Which massive dinosaur roams The Savage Land alongside Devil Dinosaur?", "answer": "Ka-Zar’s Zabu", "opts": ["Ka-Zar’s Zabu", "Fin Fang Foom", "Groot", "Lockheed"], "hint": "A loyal sabertooth tiger.", "exp": "Zabu fights beside Ka-Zar in the hidden tropical basin." },
+  { "id": "m75", "diff": "casual", "q": "Which group guards Battleworld’s southern quarantine from The Shield?", "answer": "Shield Garrison", "opts": ["Shield Garrison", "Novacorps", "X-Force", "Midnight Sons"], "hint": "Led by Commander Abigail Brand.", "exp": "Brand and Ben Grimm’s wall keep zombies and Ultron out." },
+  { "id": "m76", "diff": "master", "q": "Which classic Fantastic Four hero was fused into The Shield wall itself?", "answer": "Ben Grimm", "opts": ["Ben Grimm", "Johnny Storm", "Reed Richards", "Silver Surfer"], "hint": "Doom turned him into stone across the entire continent.", "exp": "The Thing literally formed the physical wall until awakened." },
+  { "id": "m77", "diff": "casual", "q": "Which bright flame hero served as Battleworld’s sun?", "answer": "Johnny Storm", "opts": ["Johnny Storm", "Sentry", "Sunfire", "Nova"], "hint": "The Human Torch.", "exp": "Doom placed Johnny Storm in the sky to illuminate Battleworld." },
+  { "id": "m78", "diff": "casual", "q": "Who leads the Star-Spangled aerial squadron in Hala Field?", "answer": "Carol Danvers", "opts": ["Carol Danvers", "Monica Rambeau", "Sam Wilson", "Rhodes"], "hint": "Captain Marvel.", "exp": "Carol Corps patrols the skies above Hala Field." },
+  { "id": "m79", "diff": "casual", "q": "Which AI watches over New York’s futuristic sector in 2099?", "answer": "Alchemax", "opts": ["Alchemax", "Roxxon", "Oscorp", "AIM"], "hint": "Megacorporation employing Miguel O’Hara.", "exp": "Alchemax rules the corporate skyline of Domain 2099." },
+  { "id": "m80", "diff": "casual", "q": "Which Spider-Man swings through Domain 2099?", "answer": "Miguel O’Hara", "opts": ["Miguel O’Hara", "Ben Reilly", "Cindy Moon", "Pavitr Prabhakar"], "hint": "Wears a red-and-blue futuristic suit with talons.", "exp": "Miguel O’Hara defends Nueva York in 2099." },
+  { "id": "m81", "diff": "master", "q": "Which western frontier domain has Steve Rogers as Sheriff?", "answer": "Valley of Doom", "opts": ["Valley of Doom", "Wastelands", "Killville", "New Mars"], "hint": "1872 Marvel cowboys and outlaws.", "exp": "Sheriff Steve Rogers keeps peace in Timely under Valley of Doom." },
+  { "id": "m82", "diff": "casual", "q": "Which ancient martial arts tournament decides the ruler of K’un-Lun?", "answer": "Thirteen Chambers", "opts": ["Thirteen Chambers", "Contest of Champions", "Bloodsport", "Battle of Wits"], "hint": "Shang-Chi challenges Emperor Zheng Zu.", "exp": "Shang-Chi enters the deadly trials to overthrow his father." },
+  { "id": "m83", "diff": "casual", "q": "In Loki Season 2, what massive structure holds branching timelines?", "answer": "Temporal Loom", "opts": ["Temporal Loom", "Bifrost Gate", "Cosmic Cube", "Quantum Tunnel"], "hint": "Loki eventually transforms it into a glowing green tree.", "exp": "Loki weaves the dying branches into Yggdrasil at the End of Time." },
+  { "id": "m84", "diff": "casual", "q": "Who runs the Time Variance Authority archives in Loki?", "answer": "Ouroboros (OB)", "opts": ["Ouroboros (OB)", "Mobius", "B-15", "Casey"], "hint": "Ke Huy Quan’s cheerful tech genius.", "exp": "OB wrote the entire TVA guidebook." },
+  { "id": "m85", "diff": "casual", "q": "What is Mobius’s dream hobby outside the TVA?", "answer": "Riding a jet ski", "opts": ["Riding a jet ski", "Flying planes", "Building robots", "Painting castles"], "hint": "He collects vintage magazines about it.", "exp": "Mobius longs to finally ride a jet ski on open water." },
+  { "id": "m86", "diff": "master", "q": "Which domain is inspired by Marvel’s 1602 Elizabethan world?", "answer": "King James’ England", "opts": ["King James’ England", "Higher Avalon", "Weirdworld", "Arcadia"], "hint": "Witchbreed heroes hide from Inquisition hunters.", "exp": "Angela tracks rogue monsters across 1602-era England." },
+  { "id": "m87", "diff": "casual", "q": "Which mutant school becomes a fortified battlefield in Westchester?", "answer": "Xavier’s Institute", "opts": ["Xavier’s Institute", "Avengers Tower", "Baxter Building", "Sanctum Sanctorum"], "hint": "Located in Salem Center, New York.", "exp": "X-Men ’92 defends mutants from Senator Kelly and Sentinels." },
+  { "id": "m88", "diff": "master", "q": "Which domain is dominated by giant mutant-hunting Sentinels?", "answer": "Sentinel Territories", "opts": ["Sentinel Territories", "Mutopia", "Perfection", "Dystopia"], "hint": "Inspired by Days of Future Past.", "exp": "Master Mold manufactures giant Sentinels to patrol the ruins." },
+  { "id": "m89", "diff": "casual", "q": "Who guides the cosmic heroes aboard Knowhere and New Xandar?", "answer": "Nova Prime", "opts": ["Nova Prime", "Star-Lord", "Yondu", "Mantis"], "hint": "Commands the Worldmind and Nova Force.", "exp": "The Nova Corps resists the Annihilation Wave from New Xandar." },
+  { "id": "m90", "diff": "master", "q": "Which insectoid tyrant threatens New Xandar across the Void frontier?", "answer": "Annihilus", "opts": ["Annihilus", "Mephisto", "Knull", "Gorr"], "hint": "Wields the Cosmic Control Rod.", "exp": "Annihilus leads the Annihilation Wave out of the Negative Zone." },
+  { "id": "m91", "diff": "casual", "q": "What glowing object houses the mystical wisdom of Agamotto?", "answer": "Eye of Agamotto", "opts": ["Eye of Agamotto", "Darkhold", "Nega-Bands", "Tesseract"], "hint": "Worn around Doctor Strange’s neck.", "exp": "It reveals truth and, in the MCU, held the Time Stone." },
+  { "id": "m92", "diff": "casual", "q": "Which forbidden spellbook corrupts Wanda Maximoff?", "answer": "The Darkhold", "opts": ["The Darkhold", "Book of Vishanti", "Necronomicon", "Cask of Winters"], "hint": "The Book of the Damned.", "exp": "Chthon authored the Darkhold on Mount Wundagore." },
+  { "id": "m93", "diff": "casual", "q": "Which team of alternate-universe leaders appeared in Multiverse of Madness?", "answer": "The Illuminati", "opts": ["The Illuminati", "The Defenders", "Alpha Flight", "The Eternals"], "hint": "Included Reed Richards, Professor X, and Peggy Carter.", "exp": "Earth-838’s Illuminati warned Doctor Strange about incursions." },
+  { "id": "m94", "diff": "casual", "q": "What phenomenon happens when two Earths collide and destroy universes?", "answer": "An Incursion", "opts": ["An Incursion", "A Blip", "A Convergence", "A Snap"], "hint": "Core premise of Secret Wars and Battleworld.", "exp": "Incursions erase one or both colliding realities." },
+  { "id": "m95", "diff": "master", "q": "Who founded the secret society ruling The City in Ultimate Marvel lore?", "answer": "The Maker", "opts": ["The Maker", "High Evolutionary", "Arnim Zola", "Mandarin"], "hint": "Children of Tomorrow live inside a time-accelerated dome.", "exp": "Inside The City, centuries pass while days pass outside." },
+  { "id": "m96", "diff": "casual", "q": "Which domain is famously ruled by Arnim Zola and fascist armies?", "answer": "Hydra Empire", "opts": ["Hydra Empire", "Killville", "Warzone", "Apocalypse"], "hint": "Cut off one head, two more grow.", "exp": "Baron Zemo and Zola command Hydra’s mechanized legions." },
+  { "id": "m97", "diff": "casual", "q": "Which hero trio leads the original 1984 Secret Wars comic battle?", "answer": "Avengers, X-Men & FF", "opts": ["Avengers, X-Men & FF", "Guardians & Eternals", "Defenders & Inhumans", "S.W.O.R.D. & Nova"], "hint": "Marvel’s three flagship classic teams.", "exp": "The Beyonder teleported them straight from Central Park." },
+  { "id": "m98", "diff": "casual", "q": "Where did Spider-Man first get his black symbiote suit?", "answer": "1984 Battleworld", "opts": ["1984 Battleworld", "Queens Lab", "Titan", "Kamar-Taj"], "hint": "He stepped into a strange alien repair machine.", "exp": "Secret Wars #8 introduced the alien costume that became Venom." },
+  { "id": "m99", "diff": "casual", "q": "Who famously stole the Beyonder’s power during the 1984 Secret Wars?", "answer": "Doctor Doom", "opts": ["Doctor Doom", "Magneto", "Ultron", "Loki"], "hint": "History repeated itself in 2015.", "exp": "Doom briefly seized godlike omnipotence in Secret Wars #10." },
+  { "id": "m100", "diff": "master", "q": "Which duck detective solves noir cases in New Quack City?", "answer": "Howard the Human", "opts": ["Howard the Human", "Donald Duck", "Hit-Monkey", "Rocket"], "hint": "The only human in a city of talking birds.", "exp": "A clever role reversal parody of Howard the Duck." },
+  { "id": "m101", "diff": "casual", "q": "Which Avengers film will adapt Secret Wars in the MCU?", "answer": "Avengers: Secret Wars", "opts": ["Avengers: Secret Wars", "Avengers: Endgame", "Avengers: Ultron", "Avengers: Kang"], "hint": "Follows Avengers: Doomsday.", "exp": "Secret Wars concludes the Multiverse Saga." },
+  { "id": "m102", "diff": "casual", "q": "Which actor plays Victor von Doom in Avengers: Doomsday?", "answer": "Robert Downey Jr.", "opts": ["Robert Downey Jr.", "Mads Mikkelsen", "Cillian Murphy", "Hugh Jackman"], "hint": "A stunning MCU return in green and silver.", "exp": "Announced at San Diego Comic-Con 2024." },
+  { "id": "m103", "diff": "casual", "q": "Which comic team is dubbed Marvel’s First Family?", "answer": "Fantastic Four", "opts": ["Fantastic Four", "The Avengers", "The X-Men", "The Eternals"], "hint": "Reed, Sue, Johnny, and Ben.", "exp": "Their rivalry with Doctor Doom anchors Secret Wars." },
+  { "id": "m104", "diff": "master", "q": "Who is Valeria Richards’s godfather in Marvel Comics?", "answer": "Doctor Doom", "opts": ["Doctor Doom", "Tony Stark", "Namor", "Stephen Strange"], "hint": "She is the only one Doom never lies to.", "exp": "Doom even helped deliver Valeria and treasures her intellect." },
+  { "id": "m105", "diff": "casual", "q": "Which realm contains every pruned hero and villain from Deadpool & Wolverine?", "answer": "The Void", "opts": ["The Void", "Quantumania", "Ta Lo", "Sakaar"], "hint": "Guarded by Alioth and Cassandra Nova.", "exp": "The Void sits at the End of Time." },
+  { "id": "m106", "diff": "casual", "q": "Which golden warrior leads Higher Avalon’s knights?", "answer": "Captain Britain", "opts": ["Captain Britain", "Black Knight", "Thor", "Hyperion"], "hint": "Brian Braddock guards Otherworld.", "exp": "Higher Avalon blends medieval legend and multiverse law." },
+  { "id": "m107", "diff": "master", "q": "What is the name of Black Knight’s cursed weapon?", "answer": "Ebony Blade", "opts": ["Ebony Blade", "Stormbreaker", "All-Black", "Grasscutter"], "hint": "Forged from a meteorite by Merlin.", "exp": "The Ebony Blade feeds on rage and bloodlust." },
+  { "id": "m108", "diff": "casual", "q": "Who rules the city-state of Utopolis alongside Hyperion?", "answer": "Squadron Sinister", "opts": ["Squadron Sinister", "The Thunderbolts", "West Coast Avengers", "Alpha Flight"], "hint": "Dark counterparts to classic icons.", "exp": "Nighthawk, Warrior Woman, and Hyperion hold Utopolis." },
+  { "id": "m109", "diff": "casual", "q": "Which green giant tribe battles across Greenland?", "answer": "Gamma Hulks", "opts": ["Gamma Hulks", "Skrulls", "Kree", "Frost Giants"], "hint": "Doc Green hunts Red King’s stronghold.", "exp": "Planet Hulk lore thrives inside Greenland." },
+  { "id": "m110", "diff": "casual", "q": "Which city merges Civil War’s Iron and Blue factions into a frozen stalemate?", "answer": "The Warzone", "opts": ["The Warzone", "Killville", "New Mars", "Marville"], "hint": "President Stark vs General America.", "exp": "Miriam Sharpe’s assassination left both sides locked in conflict." },
+  { "id": "m111", "diff": "master", "q": "Who rules Egyptia / Helios as a ruthless pharaoh?", "answer": "Khonshu / Moon Knight", "opts": ["Khonshu / Moon Knight", "En Sabah Nur", "Doctor Doom", "Namor"], "hint": "Sun-baked pyramids ruled under a moon god.", "exp": "Helios blends ancient Egyptian myth with mutant slaves." },
+  { "id": "m112", "diff": "casual", "q": "Which cosmic weapon lets Thanos erase half of life in Infinity War?", "answer": "Infinity Gauntlet", "opts": ["Infinity Gauntlet", "Ultimate Nullifier", "Cosmic Cube", "Amulet of Pazuzu"], "hint": "Holds six Infinity Stones.", "exp": "Also briefly wielded by Black Panther against God Emperor Doom." },
+  { "id": "m113", "diff": "master", "q": "Which hero wields an Infinity Gauntlet against Doom in Secret Wars (2015)?", "answer": "Black Panther", "opts": ["Black Panther", "Iron Man", "Doctor Strange", "Captain Marvel"], "hint": "King T’Challa saved it from the Isle of Agamotto.", "exp": "T’Challa buys Reed time in Castle Doom’s final clash." },
+  { "id": "m114", "diff": "casual", "q": "Which ancient villain leads the Four Horsemen in Domain Apocalypse?", "answer": "En Sabah Nur", "opts": ["En Sabah Nur", "Magneto", "Omega Red", "Stryfe"], "hint": "Better known as Apocalypse.", "exp": "Survival of the fittest rules his citadel." },
+  { "id": "m115", "diff": "casual", "q": "Which island hosts Baron She-Hulk’s peaceful nation of heroes?", "answer": "Arcadia", "opts": ["Arcadia", "Genosha", "Krakoa", "Attilan"], "hint": "Home base of A-Force.", "exp": "Nico Minoru and Singularity help protect Arcadia." },
+  { "id": "m116", "diff": "casual", "q": "Which childlike cosmic entity fell into Arcadia from the stars?", "answer": "Singularity", "opts": ["Singularity", "Franklin Richards", "America Chavez", "Layla"], "hint": "Her body looks like a pocket galaxy.", "exp": "Singularity unites the A-Force heroes." },
+  { "id": "m117", "diff": "master", "q": "Who serves as Sheriff Strange’s loyal ally protecting the Raft survivors?", "answer": "Wong", "opts": ["Wong", "Mordo", "Rintrah", "Dormammu"], "hint": "Keeper of Kamar-Taj’s library.", "exp": "Strange quietly helps survivors hide before Doom finds out." },
+  { "id": "m118", "diff": "casual", "q": "Which domain turns iconic X-Men and Avengers into bickering kids?", "answer": "Marville", "opts": ["Marville", "Arcadia", "Mutopia", "New Quack City"], "hint": "Home to Kid Iron Man and Kid Cyclops.", "exp": "Inspired by Skottie Young’s Giant-Size Little Marvel." },
+  { "id": "m119", "diff": "casual", "q": "Which time-traveling conqueror built Chronopolis?", "answer": "Kang the Conqueror", "opts": ["Kang the Conqueror", "Doctor Doom", "Reed Richards", "Thanos"], "hint": "Master of every century at once.", "exp": "Chronopolis stitches eras together outside normal time." },
+  { "id": "m120", "diff": "casual", "q": "Which hero famously rebuilds the multiverse alongside Molecule Man at the end?", "answer": "Reed Richards", "opts": ["Reed Richards", "Tony Stark", "Stephen Strange", "Carol Danvers"], "hint": "Mister Fantastic defeats Doom by winning Owen’s trust.", "exp": "Reed, Sue, Franklin, and Valeria begin restoring realities." },
+  { "id": "m121", "diff": "master", "q": "Which island-prison-turned-realm is filled with assassins and MODOK?", "answer": "Killville", "opts": ["Killville", "Dystopia", "Deadlands", "Bar Sinister"], "hint": "Bullseye hunts bounties across its neon skyline.", "exp": "Only killers survive in Killville." },
+  { "id": "m122", "diff": "casual", "q": "Which desert domain traps Old Man Logan alongside Red Skull’s trophies?", "answer": "The Wastelands", "opts": ["The Wastelands", "New Mars", "Greenland", "Perfection"], "hint": "Villains teamed up and defeated nearly every hero.", "exp": "Logan lives quietly until Hawkeye asks for one final ride." }
 ];
 
 // Static Earth Twins Bank (15 unique geography questions)
@@ -1172,6 +1243,41 @@ export function generateProceduralAtlasBank(domains = DOMAINS) {
         exp: `${d.name} lies in the ${d.zone} zone (${posAns}).`
       });
     }
+    // 6. Biome question (all domains -> 44 Qs)
+    const biomes = domains.map(x => x.biome).filter(Boolean);
+    const bioWrong = pickDistractors(biomes, d.biome, 3, idx + 31);
+    if (d.biome && bioWrong.length === 3) {
+      out.push({
+        id: `pa-bio-${d.id}`, diff: 'casual',
+        q: `What primary biome covers #${d.num} ${d.name}?`,
+        answer: d.biome, opts: [d.biome, ...bioWrong],
+        hint: `Region belt: ${d.regionBelt}.`,
+        exp: `${d.name} features a ${d.biome} landscape.`
+      });
+    }
+    // 7. Region Belt question (half the domains -> 22 Qs)
+    const belts = domains.map(x => x.regionBelt).filter(Boolean);
+    const beltWrong = pickDistractors(belts, d.regionBelt, 3, idx + 41);
+    if (idx % 2 === 1 && d.regionBelt && beltWrong.length === 3) {
+      out.push({
+        id: `pa-belt-${d.id}`, diff: 'master',
+        q: `Which geographic belt contains #${d.num} ${d.name}?`,
+        answer: d.regionBelt, opts: [d.regionBelt, ...beltWrong],
+        hint: `Zone: ${d.zone}.`,
+        exp: `${d.name} is located in the ${d.regionBelt} region.`
+      });
+    }
+    // 8. Reverse Baron -> Domain (all domains -> 44 Qs)
+    const domWrong = pickDistractors(names, d.name, 3, idx + 53);
+    if (d.baron && domWrong.length === 3) {
+      out.push({
+        id: `pa-revb-${d.id}`, diff: 'master',
+        q: `${d.baron} rules over which Battleworld realm?`,
+        answer: d.name, opts: [d.name, ...domWrong],
+        hint: `Title: ${d.baronTitle}.`,
+        exp: `${d.baron} governs #${d.num} ${d.name}.`
+      });
+    }
   });
   return out;
 }
@@ -1185,7 +1291,7 @@ export const OVERCHARGE_POOL = [...INTEL_MARVEL_BANK, ...INTEL_WORLD_BANK]
 // No-Repeat Question Queue persisted in localStorage
 export function drawNextQuestions(track, count = 5, rng = Math.random) {
   const bank = track === 'world' ? INTEL_WORLD_BANK : (track === 'overcharge' ? OVERCHARGE_POOL : INTEL_MARVEL_BANK);
-  const store = safeGetJSON(SEEN_KEY, {}) || {};
+  const store = loadSeenStore();
   const entry = store[track] || { seen: [], lastId: null };
   const seenSet = new Set(entry.seen || []);
   let pool = bank.filter(q => !seenSet.has(q.id));
@@ -1208,14 +1314,61 @@ export function drawNextQuestions(track, count = 5, rng = Math.random) {
     pool = bank.filter(q => !seenSet.has(q.id) && !picked.some(p => p.id === q.id));
   }
   store[track] = { seen: [...seenSet], lastId: entry.lastId };
-  safeSetJSON(SEEN_KEY, store);
+  saveSeenStore(store);
   return picked.map(q => shuffleOptions(q, rng));
+}
+
+// Cross-device Seen-ID sync helpers (merged with D1 citizens.seen_quiz_ids_json)
+export function exportSeenQuizIds() {
+  const store = loadSeenStore();
+  return {
+    intel: Array.isArray(store.intel?.seen) ? store.intel.seen.slice(-200) : [],
+    world: Array.isArray(store.world?.seen) ? store.world.seen.slice(-320) : [],
+    overcharge: Array.isArray(store.overcharge?.seen) ? store.overcharge.seen.slice(-150) : [],
+  };
+}
+
+export function mergeSeenQuizIds(remote = {}) {
+  if (!remote || typeof remote !== 'object') return;
+  const store = loadSeenStore();
+  for (const track of ['intel', 'world', 'overcharge']) {
+    const loc = Array.isArray(store[track]?.seen) ? store[track].seen : [];
+    const rem = Array.isArray(remote[track]) ? remote[track] : [];
+    const merged = [...new Set([...loc, ...rem])].slice(-320);
+    store[track] = { seen: merged, lastId: store[track]?.lastId || null };
+  }
+  saveSeenStore(store);
+}
+
+export function getSeenProgress(track) {
+  const bank = track === 'world' ? INTEL_WORLD_BANK : (track === 'overcharge' ? OVERCHARGE_POOL : INTEL_MARVEL_BANK);
+  const store = loadSeenStore();
+  const seen = new Set(store[track]?.seen || []);
+  return { seenCount: bank.filter(q => seen.has(q.id)).length, total: bank.length };
 }
 
 export const DAILY_DILEMMAS = [
   { id:'d1', title:'Rift at The Shield Wall', scenario:'A breach opens at 32°S. Thor Corps demands you reinforce the wall, while civilians beg for escape tunnels.', opts:[{k:'A',label:'Reinforce The Shield Wall',outcome:'The line holds! +50 Iso-8 & Shield respect.',loyalty:10,split:58},{k:'B',label:'Open Smuggler Tunnels',outcome:'Civilians reach safety! +50 Iso-8 & Rebel trust.',loyalty:-10,split:42}] },
   { id:'d2', title:'Stolen Cosmic Shard', scenario:'You recover a glowing Iso-8 shard outside Technopolis. Report it to Baron Stark or hide it for the Resistance?', opts:[{k:'A',label:'Hand to Baron Stark',outcome:'Armor defenses upgraded! +50 Iso-8.',loyalty:12,split:46},{k:'B',label:'Stash for the Raft',outcome:'Secret resistance boosted! +50 Iso-8.',loyalty:-12,split:54}] },
-  { id:'d3', title:'Sheriff Strange’s Summons', scenario:'Strange asks you to investigate a banned pre-Battleworld artifact inside Higher Avalon.', opts:[{k:'A',label:'Deliver it to Doomstadt',outcome:'Court prestige rises! +50 Iso-8.',loyalty:10,split:39},{k:'B',label:'Keep it Hidden with Strange',outcome:'Hidden truth preserved! +50 Iso-8.',loyalty:-10,split:61}] }
+  { id:'d3', title:'Sheriff Strange’s Summons', scenario:'Strange asks you to investigate a banned pre-Battleworld artifact inside Higher Avalon.', opts:[{k:'A',label:'Deliver it to Doomstadt',outcome:'Court prestige rises! +50 Iso-8.',loyalty:10,split:39},{k:'B',label:'Keep it Hidden with Strange',outcome:'Hidden truth preserved! +50 Iso-8.',loyalty:-10,split:61}] },
+  { id:'d4', title:'Rogue Sentinel Core', scenario:'A downed Sentinel near Westchester still broadcasts SOS signals. Salvage its tech or wipe the tracker?', opts:[{k:'A',label:'Salvage the Core',outcome:'Armory boosted! +50 Iso-8.',loyalty:8,split:52},{k:'B',label:'Wipe the Tracker',outcome:'Mutants stay hidden! +50 Iso-8.',loyalty:-8,split:48}] },
+  { id:'d5', title:'Midnight Train to Doomgard', scenario:'An unmarked Bifrost carriage carries banned books from pre-Incursion Earth. Inspect or wave it through?', opts:[{k:'A',label:'Inspect the Cargo',outcome:'Thor Corps commends you! +50 Iso-8.',loyalty:12,split:41},{k:'B',label:'Wave It Through',outcome:'Lost history survives! +50 Iso-8.',loyalty:-10,split:59}] },
+  { id:'d6', title:'Spider-Island Cure', scenario:'You found one vial of serum in Arachnia. Share it with Baron Noir’s guards or smuggle it to civilians?', opts:[{k:'A',label:'Supply the Guards',outcome:'Order restored fast! +50 Iso-8.',loyalty:8,split:44},{k:'B',label:'Give to Civilians',outcome:'Streets rally behind you! +50 Iso-8.',loyalty:-12,split:56}] },
+  { id:'d7', title:'Weirdworld Portal', scenario:'A swirling green portal offers a shortcut straight past Doom’s checkpoints. Risk the jump or take the safe road?', opts:[{k:'A',label:'Take the Portal',outcome:'Arrived hours early! +50 Iso-8.',loyalty:-6,split:64},{k:'B',label:'Patrol the Safe Road',outcome:'Zero anomalies triggered! +50 Iso-8.',loyalty:6,split:36}] },
+  { id:'d8', title:'Hala Field Ration Drop', scenario:'Storm winds blow supply crates toward Greenland’s border. Call in Carol Corps or drop them to hungry tribes?', opts:[{k:'A',label:'Alert Carol Corps',outcome:'Supply line secured! +50 Iso-8.',loyalty:10,split:43},{k:'B',label:'Drop to the Tribes',outcome:'Gamma allies thank you! +50 Iso-8.',loyalty:-8,split:57}] },
+  { id:'d9', title:'Black Market Vibranium', scenario:'A merchant in Killville offers cheap Vibranium plates for your armor. Buy or report the smuggler?', opts:[{k:'A',label:'Buy the Plates',outcome:'Armor reinforced! +50 Iso-8.',loyalty:-8,split:68},{k:'B',label:'Report to Garrison',outcome:'Bounty collected! +50 Iso-8.',loyalty:12,split:32}] },
+  { id:'d10', title:'Echoes of Earth-616', scenario:'An old radio in Manhattan picks up music from before Battleworld. Broadcast it city-wide or silence it?', opts:[{k:'A',label:'Broadcast the Signal',outcome:'Hope spreads across roofs! +50 Iso-8.',loyalty:-12,split:71},{k:'B',label:'Keep Frequency Quiet',outcome:'Doom’s sensors miss you! +50 Iso-8.',loyalty:8,split:29}] },
+  { id:'d11', title:'Ultron Drone Defector', scenario:'One Perfection drone asks for sanctuary, claiming it hates Ultron. Trust it or disassemble it?', opts:[{k:'A',label:'Grant Sanctuary',outcome:'Shared enemy blueprints! +50 Iso-8.',loyalty:-6,split:53},{k:'B',label:'Disassemble It',outcome:'Clean scrap recovered! +50 Iso-8.',loyalty:8,split:47}] },
+  { id:'d12', title:'Arcadia Lighthouse', scenario:'A rogue wave threatens Arcadia’s coast. Power the sea wall or rescue ships stranded offshore?', opts:[{k:'A',label:'Power the Sea Wall',outcome:'Harbor intact! +50 Iso-8.',loyalty:6,split:49},{k:'B',label:'Rescue the Ships',outcome:'Crews cheer A-Force! +50 Iso-8.',loyalty:-6,split:51}] },
+  { id:'d13', title:'Molecule Man’s Burger', scenario:'A mysterious hermit asks for your last ration burger in exchange for a glowing secret. Trade or keep it?', opts:[{k:'A',label:'Share the Burger',outcome:'He winks and gives cosmic dust! +50 Iso-8.',loyalty:-4,split:78},{k:'B',label:'Keep Your Ration',outcome:'Full stamina preserved! +50 Iso-8.',loyalty:4,split:22}] },
+  { id:'d14', title:'Warzone Truce', scenario:'Both Stark and Rogers call a 1-hour ceasefire to clear rubble. Join Stark’s engineers or Cap’s medics?', opts:[{k:'A',label:'Stark’s Engineers',outcome:'Power grid online! +50 Iso-8.',loyalty:8,split:47},{k:'B',label:'Cap’s Medics',outcome:'Dozens saved! +50 Iso-8.',loyalty:-8,split:53}] },
+  { id:'d15', title:'Bar Sinister Invitation', scenario:'Mister Sinister invites you to a gala promising rare DNA boosts. Accept or tip off A-Force?', opts:[{k:'A',label:'Attend in Disguise',outcome:'Stole his cipher notes! +50 Iso-8.',loyalty:-6,split:62},{k:'B',label:'Alert A-Force',outcome:'Ambush thwarted! +50 Iso-8.',loyalty:10,split:38}] },
+  { id:'d16', title:'The Void Lighthouse', scenario:'Alioth’s shadow sweeps overhead in The Void. Hide inside an old bunker or distract it with a flare?', opts:[{k:'A',label:'Use the Flare',outcome:'Squad escaped cleanly! +50 Iso-8.',loyalty:-6,split:55},{k:'B',label:'Hold Still in Bunker',outcome:'Unseen and safe! +50 Iso-8.',loyalty:6,split:45}] },
+  { id:'d17', title:'K’un-Lun Scroll', scenario:'A torn scroll reveals a forgotten counter-strike technique. Share with your faction or sell to Chronopolis?', opts:[{k:'A',label:'Share with Faction',outcome:'Team morale soared! +50 Iso-8.',loyalty:10,split:69},{k:'B',label:'Trade to Chronopolis',outcome:'Bonus intel secured! +50 Iso-8.',loyalty:-8,split:31}] },
+  { id:'d18', title:'Chronopolis Loop', scenario:'Kang’s clock slips back 10 minutes. Fix the anchor for stability or grab duplicate supply crates?', opts:[{k:'A',label:'Fix the Anchor',outcome:'Timeline stabilized! +50 Iso-8.',loyalty:12,split:42},{k:'B',label:'Grab the Crates',outcome:'Extra Iso-8 pocketed! +50 Iso-8.',loyalty:-10,split:58}] },
+  { id:'d19', title:'New Xandar Signal', scenario:'Nova Prime requests shields to deflect an asteroid shower. Lend your energy core or fortify your home?', opts:[{k:'A',label:'Help New Xandar',outcome:'Nova Corps owes you! +50 Iso-8.',loyalty:10,split:63},{k:'B',label:'Fortify Home Base',outcome:'Walls held spotless! +50 Iso-8.',loyalty:-4,split:37}] },
+  { id:'d20', title:'King James’ Witchbreed', scenario:'A young sorcerer hides from Witch Hunters in York. Shelter them or redirect the patrol?', opts:[{k:'A',label:'Shelter Them',outcome:'A new mystic ally joins! +50 Iso-8.',loyalty:-8,split:60},{k:'B',label:'Redirect Patrol',outcome:'Quiet escape achieved! +50 Iso-8.',loyalty:8,split:40}] },
+  { id:'d21', title:'Savage Land Stampede', scenario:'Startled raptors thunder toward a research camp. Fire warning flares or open the canyon gate?', opts:[{k:'A',label:'Fire Warning Flares',outcome:'Herd turned safely! +50 Iso-8.',loyalty:6,split:54},{k:'B',label:'Open Canyon Gate',outcome:'Camp completely clear! +50 Iso-8.',loyalty:-4,split:46}] }
 ];
 
 export const CONNECTIONS_PUZZLES = [
@@ -1609,6 +1762,42 @@ export const CONNECTIONS_PUZZLES = [
           "Kamar-Taj"
         ]
       }
+    ]
+  },
+  {
+    "name": "Battleworld Biomes #9",
+    "groups": [
+      { "cat": "Wasteland Realms", "color": "#facc15", "emoji": "🟨", "items": ["Dystopia", "Perfection", "Deadlands", "Wastelands"] },
+      { "cat": "Mystic Domains", "color": "#34d399", "emoji": "🟩", "items": ["Weirdworld", "Limbo", "Agamotto", "Kun-Lun"] },
+      { "cat": "High-Tech Cities", "color": "#38bdf8", "emoji": "🟦", "items": ["Technopolis", "2099", "The City", "Utopolis"] },
+      { "cat": "Spider Realms", "color": "#c084fc", "emoji": "🟪", "items": ["Arachnia", "Regency", "Spider-Isl", "Manhattan"] }
+    ]
+  },
+  {
+    "name": "Avengers: Doomsday #10",
+    "groups": [
+      { "cat": "Fantastic Four", "color": "#facc15", "emoji": "🟨", "items": ["Reed", "Sue", "Johnny", "Ben"] },
+      { "cat": "Doomstadt Court", "color": "#34d399", "emoji": "🟩", "items": ["Doom", "Valeria", "Strange", "Owen"] },
+      { "cat": "New Avengers", "color": "#38bdf8", "emoji": "🟦", "items": ["Sam", "Carol", "Shang-Chi", "Shuri"] },
+      { "cat": "Multiverse Villains", "color": "#c084fc", "emoji": "🟪", "items": ["Kang", "Alioth", "Cassandra", "Ultron"] }
+    ]
+  },
+  {
+    "name": "Cosmic Powerhouses #11",
+    "groups": [
+      { "cat": "Heralds & Riders", "color": "#facc15", "emoji": "🟨", "items": ["Surfer", "Terrax", "Firelord", "Nova"] },
+      { "cat": "Guardians", "color": "#34d399", "emoji": "🟩", "items": ["Quill", "Gamora", "Rocket", "Groot"] },
+      { "cat": "Godlike Entities", "color": "#38bdf8", "emoji": "🟦", "items": ["Beyonder", "Galactus", "Eternity", "Watcher"] },
+      { "cat": "Alien Empires", "color": "#c084fc", "emoji": "🟪", "items": ["Kree", "Skrull", "Shi’ar", "Xandar"] }
+    ]
+  },
+  {
+    "name": "Secret Identities #12",
+    "groups": [
+      { "cat": "Named Peter/Miles/Miguel", "color": "#facc15", "emoji": "🟨", "items": ["Classic", "Ultimate", "2099", "Noir"] },
+      { "cat": "Hulk Variants", "color": "#34d399", "emoji": "🟩", "items": ["Maestro", "Doc Green", "Red King", "She-Hulk"] },
+      { "cat": "Captain Titles", "color": "#38bdf8", "emoji": "🟦", "items": ["America", "Marvel", "Britain", "Carter"] },
+      { "cat": "Doctor Titles", "color": "#c084fc", "emoji": "🟪", "items": ["Doom", "Strange", "Octopus", "Voodoo"] }
     ]
   }
 ];

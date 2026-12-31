@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "2.2.0",
+      "date": "2026-12-31",
+      "title": "5-Round Tactical Siege, Timing Parry Bar & Zero-Repeat Quizzes",
+      "bullets": [
+        "NEW Battleworld Siege: 5-round tactical battles vs Canon #1 Barons (Easy / Normal / Boss) with telegraphed enemy intents, 1.5x Affinity Breaks that STUN heavy attacks, and a live 1.2s Timing Parry Bar (no more self-intercept bug!)",
+        "Multi-player safe: Every citizen plays their own Siege simultaneously & wins stack into one Shared City Liberation bar (100% captures the sector for the week!)",
+        "Personal 3-Slot Armory (Weapon / Shield / Special) with identical costs in every city — plus a 1-tap Refund Partial Blueprints button to reclaim stuck Iso-8 immediately!",
+        "Always-fresh Zero-Repeat Quizzes: 122 Lore Qs, 294 Atlas Qs (416 total), 42 shuffled Overcharge Qs, 21 Daily Dilemmas & 12 Connections grids with cross-device seen tracking!"
+      ],
+      "ctaLabel": "Open Siege Arena",
+      "ctaDeepLink": "/?war=live",
+      "sendPush": true
+    },
+    {
       "version": "2.1.0",
       "date": "2026-12-31",
       "title": "Live 1v1 War Arena, Minimal City Card & Rift Click-Lock",

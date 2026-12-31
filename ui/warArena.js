@@ -177,7 +177,7 @@ export function createWarArena({
       const bps = (getBlueprints?.() || []).filter(b => b.category === 'offense');
       const armed = bps.filter(b => b.status === 'armed');
       const strikes = liveSnapshot?.strikes || [];
-      const incoming = strikes.find(s => !s.resolved && !s.intercepted && Date.now() < s.impact_at);
+      const incoming = strikes.find(s => !s.resolved && !s.intercepted && Date.now() < s.impact_at && s.from_id !== homeId && s.actor_key !== (getCitizenKey?.() || ''));
       const isAttacker = homeId === w.attacker_id;
       const onCooldown = Date.now() < strikeCooldownUntil;
 

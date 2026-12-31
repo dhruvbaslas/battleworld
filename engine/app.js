@@ -5,7 +5,7 @@ import { DOMAINS, DOMAIN_BY_ID, FACTIONS, FACTION_BY_ID, CANON_SEED, CITIZEN_QS,
 import { CHRONICLE_CHAPTERS } from '../data/story.js';
 import { GUIDE_ITEMS, GUIDE_BY_ID, collectPrereqChain } from '../data/guide.js';
 import { RELICS as EASTER_EGGS, RELIC_BY_ID, SUBTERRANEAN_MARKERS, SIGNAL_BANDS, classifySignalBand, getDailyRelicHunt, measureSignalToStop } from '../data/relics.js';
-import { INTEL_MARVEL_BANK, INTEL_WORLD_BANK, OVERCHARGE_POOL, DAILY_DILEMMAS, CONNECTIONS_PUZZLES, shuffleArray, shuffleOptions, computeFiftyFifty, drawNextQuestions } from '../data/quizzes.js';
+import { INTEL_MARVEL_BANK, INTEL_WORLD_BANK, OVERCHARGE_POOL, DAILY_DILEMMAS, CONNECTIONS_PUZZLES, shuffleArray, shuffleOptions, computeFiftyFifty, drawNextQuestions, exportSeenQuizIds, mergeSeenQuizIds, getSeenProgress } from '../data/quizzes.js';
 import { createAudioEngine } from './audio.js';
 import { createFxPool } from './fxPool.js';
 import { getSafeAnisotropy, applyMobileViewOffset, createSignalRings } from './globe.js';
@@ -13,6 +13,7 @@ import { createInvestigationSheet } from '../ui/investigationSheet.js';
 import { createUpdatesInbox, getPushStatus, subscribeToWebPush, updatePushPrefs, unsubscribeWebPush, sendTestPush } from '../ui/updates.js';
 import { renderWarRoomView } from '../ui/warRoom.js';
 import { createWarArena } from '../ui/warArena.js';
+import { createSiegeArena } from '../ui/siegeArena.js';
 import { renderPlayPillarView, openRelicDecodePuzzle } from '../ui/play.js';
 import { renderRelicVaultMarkup, renderBinderMarkup } from '../ui/passport.js';
 import { buildCompareMarkup, findShortestDomainPath } from '../ui/explore.js';
@@ -31,6 +32,7 @@ function getShuffledQuizView(qObj) {
   }
   return _qShuffleCache.get(qObj.id);
 }
+function resetQuizShuffleCache() { _qShuffleCache.clear(); }
 const SFX = createAudioEngine();
 
     import * as THREE from 'three';
@@ -289,7 +291,8 @@ const Registry = (() => {
     const tok = getToken();
     if (tok) headers['Authorization'] = `Bearer ${tok}`;
     try {
-      const res = await fetch(path, { ...opts, headers });
+      const body = opts.body === undefined ? undefined : (typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body));
+      const res = await fetch(path, { ...opts, body, headers });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return { ok: false, status: res.status, ...data, error: data.error || `HTTP ${res.status}` };
       return { ok: true, status: res.status, ...data };
@@ -500,10 +503,11 @@ const Registry = (() => {
         lifelines: { fifty: false, hint: false },
         spotDone: false, spotCorrect: false, spotDomainId: spot.domainId,
         mystery: { targetId: mystTarget.id, guesses: [], won: false },
-        intel: { status:'not_started', qIds:pickDailyIds(INTEL_MARVEL_BANK, day, 13), currentIdx:0, answers:[], score:0, combo:0, maxCombo:0, awaitingNext:false, hiddenOpts:[] },
-        world: { status:'not_started', qIds:pickDailyIds(INTEL_WORLD_BANK, day, 29), currentIdx:0, answers:[], score:0, combo:0, maxCombo:0, awaitingNext:false, hiddenOpts:[] }
+        intel: { status:'not_started', qIds:drawNextQuestions('intel', 5).map(q => q.id), currentIdx:0, answers:[], score:0, combo:0, maxCombo:0, awaitingNext:false, hiddenOpts:[] },
+        world: { status:'not_started', qIds:drawNextQuestions('world', 5).map(q => q.id), currentIdx:0, answers:[], score:0, combo:0, maxCombo:0, awaitingNext:false, hiddenOpts:[] }
       };
       save();
+      if (getAuthToken()) apiFetch('/api/quiz/seen', { method: 'POST', body: { seen: exportSeenQuizIds() } }).catch(() => {});
     } else {
       // Defensive hydration so older/partial day records NEVER crash Relics & Tasks or Quiz!
       const d = state.daily[day];
@@ -517,8 +521,8 @@ const Registry = (() => {
       if (typeof d.spotCorrect !== 'boolean') d.spotCorrect = false;
       if (!d.spotDomainId) d.spotDomainId = spot.domainId;
       if (!d.mystery || !Array.isArray(d.mystery.guesses)) d.mystery = { targetId: mystTarget.id, guesses: [], won: false };
-      if (!d.intel || !Array.isArray(d.intel.qIds)) d.intel = { status:'not_started', qIds:pickDailyIds(INTEL_MARVEL_BANK, day, 13), currentIdx:0, answers:[], score:0, combo:0, maxCombo:0, awaitingNext:false, hiddenOpts:[] };
-      if (!d.world || !Array.isArray(d.world.qIds)) d.world = { status:'not_started', qIds:pickDailyIds(INTEL_WORLD_BANK, day, 29), currentIdx:0, answers:[], score:0, combo:0, maxCombo:0, awaitingNext:false, hiddenOpts:[] };
+      if (!d.intel || !Array.isArray(d.intel.qIds)) d.intel = { status:'not_started', qIds:drawNextQuestions('intel', 5).map(q => q.id), currentIdx:0, answers:[], score:0, combo:0, maxCombo:0, awaitingNext:false, hiddenOpts:[] };
+      if (!d.world || !Array.isArray(d.world.qIds)) d.world = { status:'not_started', qIds:drawNextQuestions('world', 5).map(q => q.id), currentIdx:0, answers:[], score:0, combo:0, maxCombo:0, awaitingNext:false, hiddenOpts:[] };
     }
     return state.daily[day];
   }
@@ -840,6 +844,18 @@ const Registry = (() => {
     return { a, b, da, db, fa, fb, status:'UNEASY TRUCE', color:'#facc15', msg:`Different banners across ${da.name} and ${db.name}.` };
   }
 
+  function startNewQuizRound(track, day = utcDayKey()) {
+    const d = ensureDay(day);
+    const key = track === 'world' ? 'world' : 'intel';
+    const fresh = drawNextQuestions(key, 5);
+    resetQuizShuffleCache();
+    d[key] = { status:'not_started', qIds:fresh.map(q => q.id), currentIdx:0, answers:[], score:0, combo:0, maxCombo:0, awaitingNext:false, hiddenOpts:[] };
+    d.lifelines = { fifty: false, hint: false };
+    save();
+    if (getAuthToken()) apiFetch('/api/quiz/seen', { method: 'POST', body: { seen: exportSeenQuizIds() } }).catch(() => {});
+    return d[key];
+  }
+
   return {
     get state() { return state; }, utcDayKey, ensureDay, resetAllData, getLevel, getRarityTier, checkAvailability,
     checkAvailabilityRemote, registerRemote, loginRemote, logoutRemote, changePinRemote, renameRemote,
@@ -847,7 +863,7 @@ const Registry = (() => {
     createHandle, renameOnce, finalizeOnboarding,
     recordRealmVisit, recordLoreRead, claimArtifact,
     recordChronicleChoice, answerDilemma, getAlignmentLabel, addFactionSupport,
-    submitQuiz, advanceQuiz, useLifeline, submitSpotGuess, submitMysteryGuess, getDailyMysteryTarget,
+    submitQuiz, advanceQuiz, startNewQuizRound, useLifeline, submitSpotGuess, submitMysteryGuess, getDailyMysteryTarget,
     setHometown, setRealmNote,
     stampDomain, toggleRead, getAllCitizens, getCitizen, searchCitizens, getCensus, compareCitizens, save
   };
@@ -3228,7 +3244,10 @@ function renderQuizBody() {
         </div>
       </div>
       ${!d.spotDone ? `<button id="btn-launch-spot" class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500/25 to-emerald-500/25 border border-sky-400/55 hover:border-sky-300 text-sky-100 font-bold text-xs shadow-lg">🎯 Bonus Round: Spot It on the Globe (+120 XP) →</button>` : `<div class="ge-card rounded-xl p-2.5 text-[11px] ${d.spotCorrect?'text-emerald-300':'text-slate-400'}">Globe Spot Bonus: ${d.spotCorrect?'✓ Nailed it (+120 XP)!':'Attempted today.'}</div>`}
+      <button id="btn-new-quiz-round" class="btn-primary w-full min-h-[44px] py-2.5 rounded-2xl text-white font-bold text-xs shadow-lg">↻ Play 5 Brand-New Questions (${(() => { const p = getSeenProgress(qTrack==='world'?'world':'intel'); return `${p.seenCount}/${p.total} explored`; })()})</button>
       <div class="space-y-1.5">${slot.qIds.map((qId,i)=>{const qo=bank.find(x=>x.id===qId), ans=slot.answers.find(a=>a.qId===qId), ok=!!ans?.correct; return `<div class="rounded-xl p-2.5 border ${ok?'bg-emerald-500/10 border-emerald-400/35':'bg-rose-500/10 border-rose-400/35'}"><div class="flex justify-between text-[10px] font-mono-tech"><span class="${ok?'text-emerald-300':'text-rose-300'} font-bold">Q${i+1} · ${ok?`✓ +${ans.pts}`:'✗ 0'}</span><span class="text-slate-300 truncate ml-2">${escapeHTML(qo?.opts[qo.ans]||'')}</span></div><div class="text-[11px] text-white mt-0.5">${escapeHTML(qo?.q||'')}</div></div>`;}).join('')}</div>`;
+    const newRndBtn = document.getElementById('btn-new-quiz-round');
+    if (newRndBtn) newRndBtn.onclick = () => { Registry.startNewQuizRound(qTrack==='world'?'world':'intel'); renderQuizBody(); };
     const spBtn = document.getElementById('btn-launch-spot');
     if (spBtn) spBtn.onclick = () => { document.getElementById('quiz-modal').classList.add('hidden'); spotModeActive=true; document.getElementById('spot-prompt').textContent=spotObj.prompt; document.getElementById('spot-banner').classList.remove('hidden'); };
     return;
@@ -3807,7 +3826,7 @@ function bindUI() {
   const mExp=document.getElementById('btn-vc-mini-expand'); if(mExp) mExp.onclick=()=>{ const vc=document.getElementById('voyager-card'); vc.classList.remove('compact'); const sb=document.getElementById('btn-toggle-card-size'); if(sb) sb.textContent='⤡ Compact'; };
   const mTap=document.getElementById('vc-mini-tap'); if(mTap) mTap.onclick=()=>{ const vc=document.getElementById('voyager-card'); vc.classList.remove('compact'); const sb=document.getElementById('btn-toggle-card-size'); if(sb) sb.textContent='⤡ Compact'; };
   const mCls=document.getElementById('btn-vc-mini-close'); if(mCls) mCls.onclick=()=>document.getElementById('voyager-card').classList.replace('open','closed');
-  const mAtk=document.getElementById('btn-vc-attack'); if(mAtk) mAtk.onclick=()=>{ const tid=selectedDomain?.id; document.getElementById('voyager-card').classList.replace('open','closed'); warArena?.open(tid); };
+  const mAtk=document.getElementById('btn-vc-attack'); if(mAtk) mAtk.onclick=()=>{ const tid=selectedDomain?.id; document.getElementById('voyager-card').classList.replace('open','closed'); siegeArena?.open(tid, 'attack'); };
   document.getElementById('tab-twin').onclick=()=>{if(selectedDomain)updateCardHero(selectedDomain,'twin');};
   document.getElementById('tab-lore').onclick=()=>{if(selectedDomain)updateCardHero(selectedDomain,'lore');};
   document.getElementById('btn-card-sub').onclick=()=>setSubterranean(!showSubterranean);
@@ -3909,7 +3928,7 @@ let liveWarData = null;
 let liveIncursionData = null;
 let gTrack = 'fast', gSelectedId = null, gShowSpoiler = false;
 let currentAppView = 'globe';
-let homeBeaconGroup = null, incursionRingGroup = null, fxPool = null, signalRings = null, invSheet = null, updatesInbox = null, warArena = null;
+let homeBeaconGroup = null, incursionRingGroup = null, fxPool = null, signalRings = null, invSheet = null, updatesInbox = null, warArena = null, siegeArena = null;
 
 async function fetchLiveWar() {
   try {
@@ -4368,17 +4387,29 @@ function openDailyMysterySheet() {
   }, 50);
 }
 
-let _p2Blueprints = [], _p2TerritoryState = null, _p2Rankings = null, _p2Loading = false;
+let _p2Blueprints = [], _p2TerritoryState = null, _p2Rankings = null, _p2Armory = null, _p2SiegeMap = null, _p2Loading = false;
 async function loadPhase2WarData() {
   if (_p2Loading) return; _p2Loading = true;
   try {
     const tid = Registry.state.homeDomain || 'manhattan';
-    const [bpRes, rkRes] = await Promise.all([
+    const [bpRes, rkRes, armRes, sgRes] = await Promise.all([
       apiFetch(`/api/territory/blueprints?territoryId=${encodeURIComponent(tid)}`),
-      apiFetch('/api/rankings')
+      apiFetch('/api/rankings'),
+      apiFetch('/api/armory'),
+      apiFetch('/api/siege/map'),
     ]);
     if (bpRes.ok && bpRes.data) { _p2Blueprints = bpRes.data.blueprints || []; _p2TerritoryState = bpRes.data.territoryState || null; }
     if (rkRes.ok && rkRes.data) { _p2Rankings = rkRes.data; }
+    if (armRes.ok && armRes.data) {
+      _p2Armory = armRes.data;
+      if (getAuthToken() && typeof armRes.data.iso8Balance === 'number') {
+        Registry.state.iso8Balance = armRes.data.iso8Balance;
+        Registry.state.xp = Math.max(Registry.state.xp || 0, armRes.data.xp || 0);
+        Registry.state.mvpScore = armRes.data.mvpScore ?? Registry.state.mvpScore ?? 0;
+        Registry.save();
+      }
+    }
+    if (sgRes.ok && sgRes.data) { _p2SiegeMap = sgRes.data; }
   } catch {} finally { _p2Loading = false; }
 }
 async function claimIso8Server(activity, extra = {}) {
@@ -4400,6 +4431,8 @@ function renderWarHub() {
     mvpScore: Registry.state.mvpScore || 0,
     iso8Balance: iso8Bal,
     homeDomainId: Registry.state.homeDomain || 'manhattan',
+    armory: _p2Armory,
+    siegeMap: _p2SiegeMap,
     blueprints: _p2Blueprints,
     territoryState: _p2TerritoryState,
     rankings: _p2Rankings,
@@ -4407,6 +4440,31 @@ function renderWarHub() {
     onSolveIncursion: () => solveDailyIncursion(),
     onOpenCensus: () => openCensusModal('overview'),
     onOpenPlay: () => setAppView('play'),
+    onOpenSiege: (targetId, mode) => siegeArena?.open(targetId, mode),
+    onBuyArmoryItem: async (itemKey) => {
+      if (!getAuthToken()) { showToast('Sign in with your Citizen ID first.'); return; }
+      const r = await apiFetch('/api/armory/buy', { method: 'POST', body: { itemKey } });
+      if (!r.ok) { showToast(r.error || 'Could not unlock item'); return; }
+      Registry.state.iso8Balance = r.data.iso8Balance;
+      Registry.state.mvpScore = r.data.mvpScore ?? Registry.state.mvpScore ?? 0;
+      Registry.save();
+      showToast(`★ Unlocked & Equipped ${r.data.item?.label || 'item'}!`, true);
+      await loadPhase2WarData(); renderWarHub();
+    },
+    onEquipArmoryItem: async (itemKey) => {
+      const r = await apiFetch('/api/armory/equip', { method: 'POST', body: { itemKey } });
+      if (!r.ok) { showToast(r.error || 'Could not equip item'); return; }
+      showToast('✓ Equipped in your Siege loadout!');
+      await loadPhase2WarData(); renderWarHub();
+    },
+    onRefundPartials: async () => {
+      const r = await apiFetch('/api/armory/refund-partials', { method: 'POST' });
+      if (!r.ok) { showToast(r.error || 'Could not refund'); return; }
+      Registry.state.iso8Balance = r.data.iso8Balance;
+      Registry.save();
+      showToast(`◈ Refunded +${r.data.refunded} Iso-8 to your wallet!`, true);
+      await loadPhase2WarData(); renderWarHub();
+    },
     onFundBlueprint: async (bpKey) => {
       if (!getAuthToken() && !Registry.getToken()) { showToast('Sign in with your Citizen ID to fund blueprints.'); return; }
       const r = await apiFetch('/api/territory/fund', { method: 'POST', body: { blueprintKey: bpKey, amount: 50 } });
@@ -4415,12 +4473,11 @@ function renderWarHub() {
       Registry.state.mvpScore = r.data.mvpScore ?? Registry.state.mvpScore ?? 0;
       _p2Blueprints = r.data.blueprints || _p2Blueprints;
       Registry.save();
-      showToast(r.data.newlyArmed ? '★ Blueprint Armed to 100%!' : `Funded +${r.data.amountFunded} Iso-8!`, r.data.newlyArmed);
-      renderWarHub();
+      showToast(r.data.newlyArmed ? '★ Shared Team Dome Active!' : `Chipped in +${r.data.amountFunded} Iso-8!`, r.data.newlyArmed);
+      await loadPhase2WarData(); renderWarHub();
     },
-    onDeclareWar: () => { warArena?.open(); }
   });
-  if (!_p2Blueprints.length) loadPhase2WarData().then(() => { if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub(); });
+  if (!_p2Armory || !_p2Blueprints.length) loadPhase2WarData().then(() => { if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub(); });
 }
 
 function applyDeepLinkV2() {
@@ -4767,6 +4824,31 @@ function bindFlagshipUI() {
     onToast: (msg, gold) => showToast(msg, gold),
     onWarEndedRefresh: () => { loadPhase2WarData().then(() => { if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub(); }); },
   });
+  siegeArena = createSiegeArena({
+    getHomeDomainId: () => Registry.state.homeDomain || 'arachnia',
+    onFlyBattlefront: (aId, bId) => {
+      const dm = DOMAIN_BY_ID.get(bId) || DOMAIN_BY_ID.get(aId);
+      if (dm) { flyToDomain(dm, 2.65); }
+    },
+    onSpawnMissileArc: (s) => spawnWarMissileArc(s),
+    onToast: (msg, gold) => showToast(msg, gold),
+    onStateChanged: (cit) => {
+      if (cit) {
+        if (typeof cit.iso8_balance === 'number') Registry.state.iso8Balance = cit.iso8_balance;
+        if (typeof cit.xp === 'number') Registry.state.xp = cit.xp;
+        if (typeof cit.mvp_score === 'number') Registry.state.mvpScore = cit.mvp_score;
+        Registry.save();
+      }
+      loadPhase2WarData().then(() => { if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub(); });
+    },
+  });
+  siegeArena.init();
+  // Cross-device zero-repeat quiz sync on boot when signed in
+  if (getAuthToken()) {
+    apiFetch('/api/quiz/seen').then(r => {
+      if (r.ok && r.data?.seen) mergeSeenQuizIds(r.data.seen);
+    }).catch(() => {});
+  }
   warArena.init();
   updatesInbox = createUpdatesInbox({
     isBusyFn: () => {
