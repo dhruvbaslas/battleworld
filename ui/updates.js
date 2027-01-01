@@ -1,6 +1,7 @@
-// Battleworld v2.0 — Phase 2 Zero-Touch Dispatch Pop-Up, Bell Inbox & Web Push Opt-In Engine
+// Battleworld v2.3 — Phase 2 Zero-Touch Dispatch Pop-Up, Bell Inbox & Web Push Opt-In Engine
 import { safeGetJSON, safeSetJSON, escapeHTML, appStore } from '../core/state.js';
 import { apiFetch, getAuthToken } from '../core/api.js';
+import { isOnboardDone } from './onboarding.js';
 
 const SEEN_LOCAL_KEY = 'bw_seen_dispatches_v2';
 const PUSH_PROMPT_DISMISSED_KEY = 'bw_push_prompt_dismissed_v2';
@@ -181,6 +182,37 @@ export function createUpdatesInbox({ onDeepLink, isBusyFn } = {}) {
   let announcements = [];
   let modal = null;
   let popupModal = null;
+  const bootTs = Date.now();
+  let userInteracted = false;
+
+  if (typeof window !== 'undefined') {
+    const markActive = () => { userInteracted = true; };
+    window.addEventListener('pointerdown', markActive, { once: true, passive: true });
+    window.addEventListener('keydown', markActive, { once: true, passive: true });
+  }
+
+  function hasBlockingOverlay() {
+    if (typeof document === 'undefined') return false;
+    return Boolean(
+      document.querySelector(
+        '.bw-sheet.open, .inv-sheet.open, ' +
+        '#welcome-modal:not(.hidden), #onboard-tour:not(.hidden), ' +
+        '#quiz-modal:not(.hidden), #siege-arena-modal:not(.hidden), ' +
+        '#dilemma-modal:not(.hidden), #herodle-modal:not(.hidden), ' +
+        '#connections-modal:not(.hidden), #hometown-modal:not(.hidden), ' +
+        '#census-modal:not(.hidden), #feedback-modal:not(.hidden), ' +
+        '#dispatch-popup-modal:not(.hidden), #push-soft-prompt'
+      )
+    );
+  }
+
+  function shouldDeferAutoPrompt() {
+    if (Date.now() - bootTs < 8000) return true;
+    if (!isOnboardDone() && !userInteracted) return true;
+    if (isBusyFn?.()) return true;
+    if (hasBlockingOverlay()) return true;
+    return false;
+  }
 
   function getSeenSet() {
     const arr = safeGetJSON(SEEN_LOCAL_KEY, []);
@@ -259,7 +291,7 @@ export function createUpdatesInbox({ onDeepLink, isBusyFn } = {}) {
 
   function maybeShowAutoPopup() {
     if (sessionStorage.getItem(SESSION_MODAL_SHOWN_KEY) === '1') return;
-    if (isBusyFn?.()) return;
+    if (shouldDeferAutoPrompt()) return;
     const seen = getSeenSet();
     const unread = getAllItems().filter(it => !it.seen && !seen.has(String(it.id)));
     if (!unread.length) return;
@@ -307,10 +339,12 @@ export function createUpdatesInbox({ onDeepLink, isBusyFn } = {}) {
     if (cta) cta.onclick = () => { dismiss(); onDeepLink?.(primary.ctaDeepLink); };
   }
 
-  function maybeShowPushOptInPrompt() {
-    if (localStorage.getItem(PUSH_PROMPT_DISMISSED_KEY) === '1') return;
-    if (isBusyFn?.()) return;
-    if (Notification?.permission === 'granted' && !isIosNonStandalone()) return;
+  function maybeShowPushOptInPrompt({ manual = false } = {}) {
+    if (!manual) {
+      if (localStorage.getItem(PUSH_PROMPT_DISMISSED_KEY) === '1') return;
+      if (shouldDeferAutoPrompt()) return;
+    }
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !isIosNonStandalone()) return;
     let card = document.getElementById('push-soft-prompt');
     if (card) return;
     card = document.createElement('div');
@@ -398,7 +432,7 @@ export function createUpdatesInbox({ onDeepLink, isBusyFn } = {}) {
     document.body.appendChild(modal);
     modal.querySelector('#btn-close-updates').onclick = () => close();
     modal.querySelector('#btn-updates-read').onclick = () => { markSeenServer(getAllItems().map(i => i.id)); render(); };
-    modal.querySelector('#btn-updates-enable-push').onclick = () => { close(); maybeShowPushOptInPrompt(); };
+    modal.querySelector('#btn-updates-enable-push').onclick = () => { close(); maybeShowPushOptInPrompt({ manual: true }); };
     modal.addEventListener('click', e => { if (e.target === modal) close(); });
     return modal;
   }

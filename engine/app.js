@@ -1,18 +1,21 @@
-// Battleworld v2.0 Phase 1 — Zero-Build Native ES Module Application Entry
+// Battleworld v2.3 — Zero-Build Native ES Module Application Entry
 import { appStore, bus, escapeHTML, safeGet, safeSet, safeGetJSON, safeSetJSON, utcDayKey } from '../core/state.js';
-import { apiFetch, getAuthToken, setAuthToken, isApiAvailable } from '../core/api.js';
+import {
+  apiFetch, getAuthToken, setAuthToken, isApiAvailable,
+  claimDailyBonus, buyStreakFreeze, claimActivityReward,
+  fetchOrders, claimOrder, fetchCityHq, postCityDirective
+} from '../core/api.js';
 import { DOMAINS, DOMAIN_BY_ID, FACTIONS, FACTION_BY_ID, CANON_SEED, CITIZEN_QS, TOUR_STOPS, SPOT_CHALLENGES, COLLECTIBLE_CARDS, REWARD_TRACK, WORLD_CITIES, REGION_BELTS, SHIELD_LAT, haversineKm, haversineDistance, bearingArrow } from '../data/domains.js';
 import { CHRONICLE_CHAPTERS } from '../data/story.js';
 import { GUIDE_ITEMS, GUIDE_BY_ID, collectPrereqChain } from '../data/guide.js';
 import { RELICS as EASTER_EGGS, RELIC_BY_ID, SUBTERRANEAN_MARKERS, SIGNAL_BANDS, classifySignalBand, getDailyRelicHunt, measureSignalToStop } from '../data/relics.js';
-import { INTEL_MARVEL_BANK, INTEL_WORLD_BANK, OVERCHARGE_POOL, DAILY_DILEMMAS, CONNECTIONS_PUZZLES, shuffleArray, shuffleOptions, computeFiftyFifty, drawNextQuestions, exportSeenQuizIds, mergeSeenQuizIds, getSeenProgress } from '../data/quizzes.js';
+import { INTEL_MARVEL_BANK, INTEL_WORLD_BANK, OVERCHARGE_POOL, DAILY_DILEMMAS, CONNECTIONS_PUZZLES, getConnectionsPuzzle, shuffleArray, shuffleOptions, computeFiftyFifty, drawNextQuestions, exportSeenQuizIds, mergeSeenQuizIds, getSeenProgress } from '../data/quizzes.js';
 import { createAudioEngine } from './audio.js';
 import { createFxPool } from './fxPool.js';
 import { getSafeAnisotropy, applyMobileViewOffset, createSignalRings } from './globe.js';
 import { createInvestigationSheet } from '../ui/investigationSheet.js';
 import { createUpdatesInbox, getPushStatus, subscribeToWebPush, updatePushPrefs, unsubscribeWebPush, sendTestPush } from '../ui/updates.js';
 import { renderWarRoomView } from '../ui/warRoom.js';
-import { createWarArena } from '../ui/warArena.js';
 import { createSiegeArena } from '../ui/siegeArena.js';
 import { renderPlayPillarView, openRelicDecodePuzzle } from '../ui/play.js';
 import { renderRelicVaultMarkup, renderBinderMarkup } from '../ui/passport.js';
@@ -67,14 +70,7 @@ const AXES = ["tech","magic","brawn","rebel","order","chaos","alp","des","jun","
 // 8 Chronological Lore Chapters (Comics + Series + Honest MCU Preview!)
 // [extracted to ES module: /^const CHRONICLE_CHAPTERS = \[/]
 
-// Daily 15-sec "Survive Battleworld" Moral/Tactical Dilemmas (Reigns style!)
-const DILEMMA_BANK = [
-  { id:'d1', q:'A Thor Corps patrol asks if your neighbor remembers "Earth-616."', a:{ label:'Shield your neighbor & lie', eff:'rebel', xp:65, res:'They vanish safely into Manhattan’s underground.' }, b:{ label:'Report them to Doomstadt', eff:'loyal', xp:65, res:'The patrol rewards your loyalty with ration seals.' } },
-  { id:'d2', q:'You recover a cracked Arc Reactor near the border of Technopolis.', a:{ label:'Sell it to Bar Sinister', eff:'rebel', xp:65, res:'Rich in coin, watched by twice as many spies.' }, b:{ label:'Deliver it to Stark’s forge', eff:'loyal', xp:65, res:'Technopolis upgrades your beacon clearance.' } },
-  { id:'d3', q:'Refugees bang on the north gate as Deadlands spores drift over -32°S.', a:{ label:'Open the gate & risk infection', eff:'rebel', xp:65, res:'Dozens survive — Thor Corps warns your banner.' }, b:{ label:'Seal the blast doors shut', eff:'loyal', xp:65, res:'The sector holds cleanly through the night.' } },
-  { id:'d4', q:'A sorcerer offers a forbidden scroll showing the world before Doom.', a:{ label:'Read every word tonight', eff:'rebel', xp:65, res:'Memory burns bright — you can never unsee it.' }, b:{ label:'Burn it before dawn', eff:'loyal', xp:65, res:'Calm returns, along with a quiet promotion.' } },
-  { id:'d5', q:'An Ultron courier drone crashes in your courtyard carrying encrypted keys.', a:{ label:'Transmit keys to the rebels', eff:'rebel', xp:65, res:'A secret supply arc flickers open in the north.' }, b:{ label:'Turn it in to the Baron’s guard', eff:'loyal', xp:65, res:'Doomstadt logs your commendable vigilance.' } }
-];
+// Daily 15-sec "Survive Battleworld" Moral/Tactical Dilemmas -> DAILY_DILEMMAS in data/quizzes.js
 
 // 12 Collectible Foil Canon Cards (Card Binder inside Passport!)
 // [extracted to ES module: /^const COLLECTIBLE_CARDS = \[/]
@@ -344,12 +340,14 @@ const Registry = (() => {
     if (r.citizen) {
       if (typeof r.citizen.iso8Balance === 'number') cloudSt.iso8Balance = r.citizen.iso8Balance;
       if (typeof r.citizen.mvpScore === 'number') cloudSt.mvpScore = r.citizen.mvpScore;
+      if (typeof r.citizen.streak === 'number') cloudSt.streak = r.citizen.streak;
       if (typeof r.citizen.xp === 'number') cloudSt.xp = Math.max(cloudSt.xp || 0, r.citizen.xp);
     }
     // Keep richer progress if local device earned XP while offline
     if (state.onboarded && state.citizenKey === cloudSt.citizenKey && (state.xp > cloudSt.xp || state.passportStamps.length > cloudSt.passportStamps.length || state.relics.length > cloudSt.relics.length)) {
       state.iso8Balance = cloudSt.iso8Balance ?? state.iso8Balance ?? 100;
       state.mvpScore = cloudSt.mvpScore ?? state.mvpScore ?? 0;
+      if (typeof cloudSt.streak === 'number') state.streak = cloudSt.streak;
       localSaveOnly(state);
       await pushStateNow();
     } else {
@@ -529,7 +527,12 @@ const Registry = (() => {
   function submitMysteryGuess(domainId, day = utcDayKey()) {
     touchStreak(day); const d = ensureDay(day);
     const m = d.mystery;
-    if (m.won) return { won: true, already: true, m };
+    const MAX_MYSTERY_GUESSES = 6;
+    if (m.won) return { won: true, lost: false, already: true, m };
+    if ((m.guesses || []).length >= MAX_MYSTERY_GUESSES) {
+      m.lost = true;
+      return { won: false, lost: true, already: true, m, targetDom: DOMAIN_BY_ID.get(m.targetId) };
+    }
     const guessDom = DOMAIN_BY_ID.get(domainId), targetDom = DOMAIN_BY_ID.get(m.targetId);
     if (!guessDom || !targetDom) return { ok: false, m };
     if (m.guesses.some(g => g.domainId === domainId)) return { duplicate: true, m };
@@ -539,12 +542,17 @@ const Registry = (() => {
     m.guesses.push({ domainId, name: guessDom.name, km, dir, emoji: col.emoji, hex: col.hex, label: col.label });
     if (km === 0) {
       m.won = true;
+      m.lost = false;
       state.mysteryWins = (state.mysteryWins || 0) + 1;
       state.mysteryStreak = (state.mysteryStreak || 0) + 1;
-      grantIdempotent(`mystery:${day}`, 140, 'Mystery Solver');
+      // Guest/offline adds local XP; signed-in uses server claimIso8Server('mystery') response
+      grantIdempotent(`mystery:${day}`, getAuthToken() ? 0 : 140, 'Mystery Solver');
+    } else if (m.guesses.length >= MAX_MYSTERY_GUESSES) {
+      m.lost = true;
+      state.mysteryStreak = 0;
     }
     save();
-    return { ok: true, won: m.won, km, dir, col, guessDom, targetDom, m };
+    return { ok: true, won: m.won, lost: !!m.lost, km, dir, col, guessDom, targetDom, m };
   }
   function setHometown(cityName, domainId) {
     state.hometownCity = cityName; state.hometownDomain = domainId; save();
@@ -564,6 +572,11 @@ const Registry = (() => {
   }
 
   function touchStreak(day = utcDayKey()) {
+    // Signed-in streak is server-authoritative via /api/economy/daily-bonus & /api/orders; never clobber locally
+    if (getAuthToken()) {
+      if (state.lastActiveDay !== day) { state.lastActiveDay = day; save(); }
+      return;
+    }
     if (state.lastActiveDay === day) return;
     state.streak = state.lastActiveDay === prevUtcDayKey(day) ? state.streak + 1 : 1;
     state.lastActiveDay = day; save();
@@ -619,12 +632,12 @@ const Registry = (() => {
     }
     save(); return first;
   }
-  function answerDilemma(dilemmaId, choiceKey, eff, xp = 65, day = utcDayKey()) {
+  function answerDilemma(dilemmaId, choiceKey, eff, xp = 50, day = utcDayKey()) {
     touchStreak(day); const d = ensureDay(day);
     if (d.dilemmaDone) return false;
     d.dilemmaDone = true; d.dilemmaChoice = choiceKey;
     state.loyaltyScore = Math.max(-100, Math.min(100, (state.loyaltyScore || 0) + (eff === 'loyal' ? 18 : -18)));
-    grantIdempotent(`dil:${day}`, xp, null);
+    grantIdempotent(`dil:${day}`, getAuthToken() ? 0 : xp, null);
     addFactionSupport(12);
     save(); return true;
   }
@@ -2217,12 +2230,9 @@ function getHit(e) {
 function onPointerMove(e) {
   const tip = document.getElementById('hover-tooltip'), hit = getHit(e);
   if (hit && hit.lat !== undefined) {
-    document.getElementById('telemetry-coords').textContent = `LAT ${Math.abs(hit.lat).toFixed(1)}°${hit.lat>=0?'N':'S'} · LON ${Math.abs(hit.lon).toFixed(1)}°${hit.lon>=0?'E':'W'}`;
-    const meters = Math.round((sampleHeightAtLatLon(hit.lat, hit.lon)-SEA_LEVEL)*14000);
-    const elEl = document.getElementById('telemetry-elev');
-    if (elEl) elEl.textContent = meters>=0?`ELEV +${meters.toLocaleString()} m`:`DEPTH ${meters.toLocaleString()} m`;
-    const tmpEl = document.getElementById('telemetry-temp');
-    if (tmpEl) tmpEl.textContent = `${getEstimatedTemp(hit.lat, hit.domain?.biome || 'alpine', meters)}°C`;
+    const coordStr = `LAT ${Math.abs(hit.lat).toFixed(1)}°${hit.lat>=0?'N':'S'} · LON ${Math.abs(hit.lon).toFixed(1)}°${hit.lon>=0?'E':'W'}`;
+    const dc = document.getElementById('desk-coords');
+    if (dc) dc.textContent = coordStr;
   }
   if (isPointerDown) { tip.style.opacity='0'; return; }
   if (hit && hit.relic) {
@@ -2334,17 +2344,44 @@ function endIncursion() {
   const fl = document.getElementById('incursion-flash'); if (fl) fl.style.opacity = '0';
   const tit = document.getElementById('incursion-title');
   if (tit) { tit.style.opacity = '0'; tit.classList.remove('reveal'); }
-  if (!Registry.state.tipsDismissed && !Registry.state.onboarded) document.getElementById('quick-chips')?.classList.remove('hidden');
-  if (typeof maybeShowWelcome === 'function') setTimeout(maybeShowWelcome, 380);
+  renderTodaysCrisisPill();
 }
 
-/* --- Artifact Decode Discovery Mini-Game --- */
+/* --- Artifact Decode Discovery Mini-Game (Unified with Relic Hunt & Vault) --- */
 function openDecodeModal(egg) {
+  if (!egg.isDaily) {
+    const rh = loadRelicHuntState();
+    const hunt = getDailyRelicHunt(Registry.utcDayKey());
+    if (hunt.relic?.id === egg.id && !rh.done) {
+      openRelicDecodePuzzle(egg, {
+        alreadyClaimed: false,
+        dayKey: Registry.utcDayKey(),
+        onSolved: (rel) => {
+          rh.done = true; rh.stopIdx = 3;
+          saveRelicHuntState(rh);
+          Registry.claimArtifact(rel);
+          if (!getAuthToken()) { Registry.state.xp += 75; Registry.save(); }
+          claimIso8Server('relic_hunt', { relicId: rel.id }).then(r => {
+            if (r?.ok) {
+              updateNavStatus();
+              loadOrdersAndHqData().then(() => renderPlayHubIfOpen());
+              if (!r.data?.alreadyClaimed && r.data?.iso8Awarded > 0) showToast(`+${r.data.iso8Awarded} Iso-8 claimed!`, true);
+            }
+          });
+          contributeWar(75, rel.domain);
+          buildEasterEggRelics(); updateNavStatus();
+          showToast(`★ ${rel.name} Vaulted! +150 Iso-8 / XP`, true);
+          if (isPassportOpen()) renderPassportHub();
+        },
+      });
+      return;
+    }
+  }
   const modal = document.getElementById('decode-modal');
   const target = egg.freqTarget || (30 + (egg.name.length * 7) % 55);
   document.getElementById('decode-badge').textContent = egg.isDaily ? 'Daily Anomaly' : 'Hidden Relic';
   document.getElementById('decode-title').textContent = egg.name;
-  document.getElementById('decode-lore').textContent = egg.hint;
+  document.getElementById('decode-lore').textContent = egg.lore || egg.hint;
   const gem = document.getElementById('decode-gem');
   gem.style.background = egg.color; gem.style.color = '#040912';
   const sl = document.getElementById('decode-slider'), out = document.getElementById('decode-freq-readout'), btn = document.getElementById('btn-decode-claim');
@@ -2362,7 +2399,21 @@ function openDecodeModal(egg) {
   sl.oninput = () => { check(); if (SFX.enabled) SFX.tone(300 + Number(sl.value)*4, 0, 0.04, 'sine', 0.015); };
   btn.onclick = () => {
     const res = Registry.claimArtifact(egg);
-    if (res.ok && typeof contributeWar==='function') contributeWar(40, egg.domain);
+    if (!egg.isDaily && res.isNew) {
+      if (getAuthToken()) {
+        const rh = loadRelicHuntState();
+        rh.done = true; rh.stopIdx = 3;
+        saveRelicHuntState(rh);
+        claimIso8Server('relic_hunt', { relicId: egg.id }).then(r => {
+          if (r?.ok) {
+            updateNavStatus();
+            loadOrdersAndHqData().then(() => renderPlayHubIfOpen());
+            if (!r.data?.alreadyClaimed && r.data?.iso8Awarded > 0) showToast(`+${r.data.iso8Awarded} Iso-8 claimed!`, true);
+          }
+        });
+      }
+    }
+    if (typeof contributeWar === 'function') contributeWar(40, egg.domain);
     modal.classList.add('hidden');
     buildEasterEggRelics(); updateNavStatus(); SFX.playChord();
     showToast(res.isNew ? `★ ${egg.name} Added to Passport (+${res.xp} XP)` : `${egg.name} already decoded!`, res.isNew);
@@ -2734,6 +2785,7 @@ function closeAllDrawers() {
   document.getElementById('voyager-card').classList.replace('open','closed');
   document.getElementById('guide-drawer')?.classList.replace('open','closed');
   document.getElementById('play-hub')?.classList.replace('open','closed');
+  document.getElementById('war-hub')?.classList.replace('open','closed');
   document.getElementById('controls-drawer').classList.add('hidden');
   document.getElementById('explore-drawer').classList.add('hidden');
   document.getElementById('expedition-card').classList.add('hidden');
@@ -3157,71 +3209,25 @@ function openExpeditionCard() {
 let qTrack='marvel', qTimerEnabled=false, qTimerInt=null, qSecLeft=15;
 function stopQTimer(){ if(qTimerInt){clearInterval(qTimerInt);qTimerInt=null;} }
 function openQuizModal(track='marvel') {
+  if (track === 'mystery') {
+    stopQTimer();
+    document.getElementById('quiz-modal')?.classList.add('hidden');
+    openDailyMysterySheet();
+    return;
+  }
   qTrack=track; document.getElementById('quiz-modal').classList.remove('hidden');
   document.querySelectorAll('[data-qtrack]').forEach(x=>x.classList.toggle('active',x.dataset.qtrack===track));
   renderQuizBody();
 }
 function renderQuizBody() {
   stopQTimer();
-  document.querySelectorAll('[data-qtrack]').forEach(x=>x.classList.toggle('active',x.dataset.qtrack===qTrack));
-  const body=document.getElementById('quiz-body'), day=Registry.utcDayKey(), d=Registry.ensureDay(day);
   if (qTrack === 'mystery') {
-    const m = d.mystery, target = DOMAIN_BY_ID.get(m.targetId) || DOMAINS[0];
-    const guesses = [...(m.guesses || [])].reverse();
-    const emojiGrid = (m.guesses || []).map(g => g.emoji).join('');
-    body.innerHTML = `
-      <div class="rounded-2xl p-4 border border-rose-400/35 bg-gradient-to-br from-rose-500/15 via-slate-900/60 to-sky-500/12 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <div class="text-[9.5px] font-mono-tech uppercase text-rose-300 font-bold">Battleworld Globle · ${day} UTC</div>
-            <div class="font-display text-base font-bold text-white">Daily Mystery Realm</div>
-          </div>
-          <div class="text-right font-mono-tech text-[10px]">
-            <div class="text-amber-300 font-bold">${Registry.state.mysteryStreak||0}d Streak</div>
-            <div class="text-slate-400">${Registry.state.mysteryWins||0} Wins</div>
-          </div>
-        </div>
-        <p class="text-[11px] text-slate-300">Guess today's hidden realm! Every guess lights up a hot/cold ring on the 3D globe and shows exact distance + compass arrow.</p>
-      </div>
-      ${m.won ? `
-        <div class="rounded-2xl p-4 border border-emerald-400/55 bg-emerald-500/15 text-center space-y-2">
-          <div class="text-2xl">🎉</div>
-          <div class="font-display text-lg font-bold text-white">${escapeHTML(target.name)}</div>
-          <div class="text-xs text-emerald-200">Solved in <strong>${m.guesses.length}</strong> guess${m.guesses.length===1?'':'es'} (+140 XP · Mystery Solver)</div>
-          <div class="text-xl tracking-widest py-1">${emojiGrid}</div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-myst-share" class="btn-primary py-2 rounded-xl text-white font-bold text-[11px]">Copy Spoiler-Free Grid</button>
-            <button id="btn-myst-fly" class="py-2 rounded-xl bg-white/10 border border-white/15 text-white font-semibold text-[11px]">Fly to Realm →</button>
-          </div>
-        </div>` : `
-        <div class="flex gap-2">
-          <select id="myst-select" class="flex-1 min-w-0 bg-black/55 border border-white/15 focus:border-emerald-400 rounded-xl px-3 py-2.5 text-xs text-white outline-none">
-            <option value="">Choose a realm to guess...</option>
-            ${DOMAINS.filter(dm=>!m.guesses.some(g=>g.domainId===dm.id)).sort((a,b)=>a.name.localeCompare(b.name)).map(dm=>`<option value="${dm.id}">#${dm.num} ${escapeHTML(dm.name)} (${dm.zone})</option>`).join('')}
-          </select>
-          <button id="btn-myst-guess" class="btn-primary px-4 py-2.5 rounded-xl text-white font-bold text-xs shrink-0">Guess</button>
-        </div>`}
-      <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-        ${guesses.length ? guesses.map(g => `<div class="rounded-xl px-3 py-2 border flex items-center justify-between gap-2 text-[11px]" style="border-color:${g.hex}66;background:${g.hex}18"><div class="flex items-center gap-2 min-w-0"><span class="text-sm">${g.emoji}</span><span class="font-semibold text-white truncate">${escapeHTML(g.name)}</span></div><div class="flex items-center gap-2 font-mono-tech text-[10px] shrink-0"><span style="color:${g.hex}" class="font-bold">${g.label}</span><span class="text-slate-300">${g.km.toLocaleString()} km</span><span class="text-white font-bold">${g.dir}</span></div></div>`).join('') : '<div class="text-center text-[11px] text-slate-500 py-4">No guesses yet — try Doomstadt, Manhattan, or Deadlands!</div>'}
-      </div>`;
-    if (m.won) {
-      document.getElementById('btn-myst-share').onclick = async () => {
-        const txt = `Battleworld Mystery (${day}) — ${m.guesses.length} guess${m.guesses.length===1?'':'es'}\n${emojiGrid}`;
-        try { await navigator.clipboard.writeText(txt); showToast('Spoiler-free grid copied!'); } catch (e) { showToast(txt); }
-      };
-      document.getElementById('btn-myst-fly').onclick = () => { document.getElementById('quiz-modal').classList.add('hidden'); selectDomain(target, true); };
-    } else {
-      document.getElementById('btn-myst-guess').onclick = () => {
-        const val = document.getElementById('myst-select').value; if (!val) return;
-        const r = Registry.submitMysteryGuess(val);
-        renderMysteryRingsOnGlobe();
-        if (r.won) { SFX.playChord(); showToast(`★ Mystery Solved! +140 XP`, true); }
-        else { SFX.playSelect(); const gd = DOMAIN_BY_ID.get(val); if (gd) flyToDomain(gd, 2.35); }
-        updateNavStatus(); renderQuizBody();
-      };
-    }
+    document.getElementById('quiz-modal')?.classList.add('hidden');
+    openDailyMysterySheet();
     return;
   }
+  document.querySelectorAll('[data-qtrack]').forEach(x=>x.classList.toggle('active',x.dataset.qtrack===qTrack));
+  const body=document.getElementById('quiz-body'), day=Registry.utcDayKey(), d=Registry.ensureDay(day);
   const slot=qTrack==='world'?d.world:d.intel, bank=qTrack==='world'?INTEL_WORLD_BANK:INTEL_MARVEL_BANK;
   const spotObj = SPOT_CHALLENGES.find(s => s.domainId === d.spotDomainId) || SPOT_CHALLENGES[0];
 
@@ -3326,7 +3332,28 @@ function renderQuizBody() {
   } else {
     document.getElementById('btn-quiz-next').onclick=()=>{
       const u=Registry.advanceQuiz(qTrack);
-      if(u.status==='completed'){ showToast(u.answers.every(a=>a.correct)?'★ Perfect Quiz! Seal unlocked!':'★ Quiz Complete!', true); SFX.playChord(); }
+      if(u.status==='completed'){
+        const rightCnt = u.answers.filter(a=>a.correct).length;
+        if (getAuthToken()) {
+          if (rightCnt >= 3) {
+            claimIso8Server('trivia_cap', { correctCount: rightCnt }).then(res => {
+              if (res?.ok && res.data) {
+                const parts = [];
+                if (res.data.iso8Awarded > 0) parts.push(`+${res.data.iso8Awarded} Iso-8`);
+                if (rightCnt >= 4) parts.push('💡 +15% Intel Siege Buff');
+                showToast(parts.length ? `★ Quiz Complete! ${parts.join(' · ')}` : '★ Quiz Complete!', true);
+                updateNavStatus();
+                loadOrdersAndHqData().then(() => renderPlayHubIfOpen());
+              }
+            });
+          } else {
+            showToast(`Quiz Complete (${rightCnt}/5) — Score 3/5+ for Iso-8!`, false);
+          }
+        } else {
+          showToast(u.answers.every(a=>a.correct)?'★ Perfect Quiz! Seal unlocked!':'★ Quiz Complete!', true);
+        }
+        SFX.playChord();
+      }
       updateNavStatus(); renderQuizBody();
     };
   }
@@ -3497,26 +3524,38 @@ function stopChronicle() {
   clearChronicleFX();
 }
 
-/* --- Daily 15-Sec "Survive Battleworld" Dilemma Card --- */
+/* --- Daily 15-Sec "Survive Battleworld" Dilemma Card (21-item DAILY_DILEMMAS + Siege Buff) --- */
 function openDilemmaModal() {
   const modal = document.getElementById('dilemma-modal'), body = document.getElementById('dilemma-body');
   const day = Registry.utcDayKey(), d = Registry.ensureDay(day);
   const seed = day.split('-').reduce((a, b) => (a * 73 + parseInt(b, 10)) >>> 0, 9);
-  const item = DILEMMA_BANK[seed % DILEMMA_BANK.length];
+  const item = DAILY_DILEMMAS[seed % DAILY_DILEMMAS.length];
   const aln = Registry.getAlignmentLabel();
   if (d.dilemmaDone) {
-    const picked = d.dilemmaChoice === 'a' ? item.a : item.b;
-    body.innerHTML = `<div class="rounded-2xl p-4 bg-emerald-500/12 border border-emerald-400/45 space-y-2 text-center"><div class="text-2xl">⚖</div><div class="font-display font-bold text-white text-base">Decision Logged</div><p class="text-slate-200 text-xs">${escapeHTML(picked.res)}</p><div class="text-[10.5px] font-mono-tech" style="color:${aln.color}">Alignment: ${aln.label}</div></div>`;
+    const picked = (d.dilemmaChoice === 'B' || d.dilemmaChoice === 'b') ? item.opts[1] : item.opts[0];
+    const buffDesc = (picked.loyalty || 0) >= 0 ? '🛡 Today’s Siege Buff: +20 Starting Aegis Block' : '⚔ Today’s Siege Buff: +15% Strike Damage';
+    body.innerHTML = `<div class="rounded-2xl p-4 bg-emerald-500/12 border border-emerald-400/45 space-y-2 text-center"><div class="text-2xl">⚖</div><div class="font-display font-bold text-white text-base">${escapeHTML(item.title)}</div><p class="text-slate-200 text-xs">${escapeHTML(picked.outcome)}</p><div class="text-[10.5px] font-mono-tech text-amber-300 font-bold">${buffDesc}</div><div class="text-[10.5px] font-mono-tech" style="color:${aln.color}">Alignment: ${aln.label}</div></div>`;
   } else {
-    body.innerHTML = `<div class="ge-card rounded-2xl p-4 font-display font-bold text-white text-[15px] leading-snug">${escapeHTML(item.q)}</div>
-      <button data-dil="a" class="quiz-opt-card w-full text-left p-3.5 rounded-2xl border border-rose-400/35 bg-rose-500/10 text-rose-100 text-xs font-semibold">A. ${escapeHTML(item.a.label)}</button>
-      <button data-dil="b" class="quiz-opt-card w-full text-left p-3.5 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 text-emerald-100 text-xs font-semibold">B. ${escapeHTML(item.b.label)}</button>
-      <div class="text-[10px] font-mono-tech text-slate-400 text-center">Current Alignment: <strong style="color:${aln.color}">${aln.label}</strong> · +65 XP daily</div>`;
-    body.querySelectorAll('[data-dil]').forEach(b => b.onclick = () => {
-      const k = b.dataset.dil, op = k === 'a' ? item.a : item.b;
-      Registry.answerDilemma(item.id, k, op.eff, op.xp, day);
-      SFX.playChord(); updateNavStatus();
-      showToast(`★ Dilemma Complete (+${op.xp} XP)`, true);
+    const optA = item.opts[0], optB = item.opts[1];
+    body.innerHTML = `<div class="ge-card rounded-2xl p-4 space-y-1.5"><div class="text-[9.5px] font-mono-tech uppercase text-amber-300 font-bold">${escapeHTML(item.title)}</div><div class="font-display font-bold text-white text-[14.5px] leading-snug">${escapeHTML(item.scenario)}</div></div>
+      <button data-dil="A" class="quiz-opt-card w-full text-left p-3.5 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 text-emerald-100 text-xs font-semibold"><div>A. ${escapeHTML(optA.label)}</div><div class="text-[10px] text-emerald-300/90 mt-0.5">${(optA.loyalty || 0) >= 0 ? 'Grants 🛡 +20 Starting Siege Block today' : 'Grants ⚔ +15% Strike Damage today'}</div></button>
+      <button data-dil="B" class="quiz-opt-card w-full text-left p-3.5 rounded-2xl border border-rose-400/35 bg-rose-500/10 text-rose-100 text-xs font-semibold"><div>B. ${escapeHTML(optB.label)}</div><div class="text-[10px] text-rose-300/90 mt-0.5">${(optB.loyalty || 0) >= 0 ? 'Grants 🛡 +20 Starting Siege Block today' : 'Grants ⚔ +15% Strike Damage today'}</div></button>
+      <div class="text-[10px] font-mono-tech text-slate-400 text-center">Current Alignment: <strong style="color:${aln.color}">${aln.label}</strong> · +50 Iso-8 &amp; Siege Buff</div>`;
+    body.querySelectorAll('[data-dil]').forEach(b => b.onclick = async () => {
+      const k = b.dataset.dil;
+      const op = k === 'B' ? optB : optA;
+      const eff = (op.loyalty || 0) >= 0 ? 'loyal' : 'rebel';
+      const serverChoice = eff === 'loyal' ? 'loyal_shield' : 'rebel_strike';
+      Registry.answerDilemma(item.id, k, eff, 50, day);
+      if (getAuthToken()) {
+        const res = await claimIso8Server('dilemma', { choice: serverChoice });
+        if (res?.ok && res.data) {
+          showToast(`★ Dilemma Logged! +${res.data.iso8Awarded || 50} Iso-8 & Today's Siege Buff`, true);
+        }
+      } else {
+        showToast(`★ Dilemma Complete (+50 XP)`, true);
+      }
+      SFX.playChord(); updateNavStatus(); renderPlayHubIfOpen();
       openDilemmaModal();
     });
   }
@@ -3750,112 +3789,90 @@ function updateCountdown() { const diff=Math.max(0,Date.parse('2027-12-17T00:00:
 function applyFilters() { DOMAINS.forEach(d=>{const ok=(activeFilter==='ALL'||d.source===activeFilter)&&(activeEra==='ALL'||d.eras.includes(activeEra)); const p=pinMap.get(d.id); if(p){p.group.scale.setScalar(ok?1:0.35);p.haloMat.opacity=ok?0.55:0.1;} labelMap.get(d.id)?.classList.toggle('dimmed',!ok);}); }
 
 function bindUI() {
-  updateNavStatus(); updateCountdown(); setInterval(updateCountdown, 60000);
-  document.getElementById('nav-explore').onclick=()=>{const dr=document.getElementById('explore-drawer'), open=dr.classList.contains('hidden'); closeAllDrawers(); if(open){dr.classList.remove('hidden');document.getElementById('domain-search').focus();}};
-  document.getElementById('btn-close-explore').onclick=()=>document.getElementById('explore-drawer').classList.add('hidden');
-  document.getElementById('nav-hometown').onclick=()=>{ closeAllDrawers(); openHometownModal(); };
-  document.getElementById('btn-close-hometown').onclick=()=>document.getElementById('hometown-modal').classList.add('hidden');
-  document.getElementById('btn-hometown-search').onclick=()=>resolveHometown(document.getElementById('hometown-input').value);
-  document.getElementById('hometown-input').addEventListener('keydown', e=>{ if(e.key==='Enter') resolveHometown(e.currentTarget.value); });
-  const hideQC=()=>{ Registry.state.tipsDismissed=true; Registry.save(); document.getElementById('quick-chips')?.classList.add('hidden'); };
-  document.getElementById('qc-hometown').onclick=()=>{ hideQC(); openHometownModal(); };
-  document.getElementById('qc-story').onclick=()=>{ hideQC(); openChronicle(); };
-  document.getElementById('qc-mystery').onclick=()=>{ hideQC(); openQuizModal('mystery'); };
-  document.getElementById('qc-dilemma').onclick=()=>{ hideQC(); openDilemmaModal(); };
-  document.getElementById('qc-tour').onclick=()=>{ hideQC(); startTour(); };
-  document.getElementById('qc-close').onclick=hideQC;
-  document.getElementById('nav-story').onclick=openChronicle;
-  document.getElementById('btn-chr-close').onclick=stopChronicle;
-  document.getElementById('btn-chr-prev').onclick=()=>showChronicleChapter(chrIdx-1);
-  document.getElementById('btn-chr-next').onclick=()=>showChronicleChapter(chrIdx+1);
-  document.getElementById('btn-chr-play').onclick=e=>{ chrPlaying=!chrPlaying; e.currentTarget.textContent=chrPlaying?'Pause':'Play'; };
-  document.getElementById('btn-chr-speed').onclick=e=>{ chrSpeed=chrSpeed===1?2:1; e.currentTarget.textContent=chrSpeed+'×'; clearInterval(chrTimer); chrTimer=setInterval(()=>{ if(!document.hidden&&chrActive&&chrPlaying) showChronicleChapter(chrIdx+1); }, Math.round(7500/chrSpeed)); };
-  document.getElementById('btn-close-dilemma').onclick=()=>document.getElementById('dilemma-modal').classList.add('hidden');
-  document.getElementById('btn-toggle-card-size').onclick=()=>{
-    const vc=document.getElementById('voyager-card');
-    const isCmp=vc.classList.toggle('compact');
-    document.getElementById('btn-toggle-card-size').textContent=isCmp?'⤢ Expand':'⤡ Compact';
-  };
-  document.querySelectorAll('.theme-btn').forEach(b=>b.onclick=()=>applyTheme(b.dataset.theme));
-  document.getElementById('nav-tour').onclick=startTour;
-  document.getElementById('btn-tour-exit').onclick=stopTour;
-  document.getElementById('btn-tour-prev').onclick=()=>showTourStop(tourIdx-1);
-  document.getElementById('btn-tour-next').onclick=()=>showTourStop(tourIdx+1);
-  document.getElementById('btn-tour-play').onclick=e=>{tourPlaying=!tourPlaying;e.currentTarget.textContent=tourPlaying?'Pause Auto-Flight':'Resume Auto-Flight';};
-  document.getElementById('nav-expedition').onclick=openExpeditionCard;
-  document.getElementById('btn-exp-close').onclick=()=>{document.getElementById('expedition-card').classList.add('hidden');if(expArcGroup)expArcGroup.visible=false;};
-  document.getElementById('nav-quiz').onclick=()=>openQuizModal('marvel');
-  document.getElementById('btn-close-quiz').onclick=()=>{stopQTimer();document.getElementById('quiz-modal').classList.add('hidden');};
-  document.querySelectorAll('[data-qtrack]').forEach(b=>b.onclick=()=>{qTrack=b.dataset.qtrack;document.querySelectorAll('[data-qtrack]').forEach(x=>x.classList.toggle('active',x===b));renderQuizBody();});
-  document.getElementById('btn-quiz-timer-toggle').onclick=e=>{qTimerEnabled=!qTimerEnabled;e.currentTarget.textContent=`Timer: ${qTimerEnabled?'15s':'OFF'}`;renderQuizBody();};
-  document.getElementById('btn-spot-cancel').onclick=()=>{spotModeActive=false;document.getElementById('spot-banner').classList.add('hidden');openQuizModal(qTrack);};
-  document.getElementById('nav-passport').onclick=()=>openPassportHub('card');
-  document.getElementById('btn-phub-close').onclick=()=>{document.getElementById('passport-hub').classList.replace('open','closed');if(typeof setAppView==='function')setAppView('globe');};
-  document.querySelectorAll('[data-ptab]').forEach(b=>b.onclick=()=>{pTab=b.dataset.ptab;renderPassportHub();});
-  document.getElementById('btn-census-to-passport').onclick=()=>{document.getElementById('census-modal').classList.add('hidden');if(typeof setAppView==='function')setAppView('passport');else openPassportHub('card');};
-  document.getElementById('btn-radar-toggle').onclick=()=>{radarActive=!radarActive;document.getElementById('radar-bar').classList.toggle('hidden',!radarActive);if(radarActive){const list=getAllActiveArtifacts(), i=list.findIndex(e=>e.isDaily?!Registry.state.dailyAnomalies.includes(e.id):!Registry.state.relics.includes(e.id));radarTargetIdx=i>=0?i:0;updateRadarUI();}};
-  document.getElementById('btn-radar-fly').onclick=()=>{const eg=getAllActiveArtifacts()[radarTargetIdx%getAllActiveArtifacts().length]; if(eg.sub)setSubterranean(true); const dm=DOMAIN_BY_ID.get(eg.domain); if(dm)flyToDomain(dm,1.85);};
-  document.getElementById('btn-radar-next').onclick=()=>{radarTargetIdx=(radarTargetIdx+1)%getAllActiveArtifacts().length;updateRadarUI();};
-  document.getElementById('btn-radar-close').onclick=()=>{radarActive=false;document.getElementById('radar-bar').classList.add('hidden');};
+  updateNavStatus();
+  document.getElementById('btn-close-explore')?.addEventListener('click', () => document.getElementById('explore-drawer').classList.add('hidden'));
+  document.getElementById('btn-close-hometown')?.addEventListener('click', () => document.getElementById('hometown-modal').classList.add('hidden'));
+  document.getElementById('btn-hometown-search')?.addEventListener('click', () => resolveHometown(document.getElementById('hometown-input').value));
+  document.getElementById('hometown-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') resolveHometown(e.currentTarget.value); });
+  document.getElementById('btn-chr-close')?.addEventListener('click', stopChronicle);
+  document.getElementById('btn-chr-prev')?.addEventListener('click', () => showChronicleChapter(chrIdx - 1));
+  document.getElementById('btn-chr-next')?.addEventListener('click', () => showChronicleChapter(chrIdx + 1));
+  document.getElementById('btn-chr-play')?.addEventListener('click', e => { chrPlaying = !chrPlaying; e.currentTarget.textContent = chrPlaying ? 'Pause' : 'Play'; });
+  document.getElementById('btn-chr-speed')?.addEventListener('click', e => { chrSpeed = chrSpeed === 1 ? 2 : 1; e.currentTarget.textContent = chrSpeed + '×'; clearInterval(chrTimer); chrTimer = setInterval(() => { if (!document.hidden && chrActive && chrPlaying) showChronicleChapter(chrIdx + 1); }, Math.round(7500 / chrSpeed)); });
+  document.getElementById('btn-close-dilemma')?.addEventListener('click', () => document.getElementById('dilemma-modal').classList.add('hidden'));
+  document.getElementById('btn-toggle-card-size')?.addEventListener('click', () => {
+    const vc = document.getElementById('voyager-card');
+    const isCmp = vc.classList.toggle('compact');
+    document.getElementById('btn-toggle-card-size').textContent = isCmp ? '⤢ Expand' : '⤡ Compact';
+  });
+  document.querySelectorAll('.theme-btn').forEach(b => b.onclick = () => applyTheme(b.dataset.theme));
+  document.getElementById('btn-tour-exit')?.addEventListener('click', stopTour);
+  document.getElementById('btn-tour-prev')?.addEventListener('click', () => showTourStop(tourIdx - 1));
+  document.getElementById('btn-tour-next')?.addEventListener('click', () => showTourStop(tourIdx + 1));
+  document.getElementById('btn-tour-play')?.addEventListener('click', e => { tourPlaying = !tourPlaying; e.currentTarget.textContent = tourPlaying ? 'Pause Auto-Flight' : 'Resume Auto-Flight'; });
+  document.getElementById('btn-exp-close')?.addEventListener('click', () => { document.getElementById('expedition-card').classList.add('hidden'); if (expArcGroup) expArcGroup.visible = false; });
+  document.getElementById('btn-close-quiz')?.addEventListener('click', () => { stopQTimer(); document.getElementById('quiz-modal').classList.add('hidden'); });
+  document.querySelectorAll('[data-qtrack]').forEach(b => b.onclick = () => {
+    const tr = b.dataset.qtrack;
+    if (tr === 'mystery') { openQuizModal('mystery'); return; }
+    qTrack = tr;
+    document.querySelectorAll('[data-qtrack]').forEach(x => x.classList.toggle('active', x === b));
+    renderQuizBody();
+  });
+  document.getElementById('btn-quiz-timer-toggle')?.addEventListener('click', e => { qTimerEnabled = !qTimerEnabled; e.currentTarget.textContent = `Timer: ${qTimerEnabled ? '15s' : 'OFF'}`; renderQuizBody(); });
+  document.getElementById('btn-spot-cancel')?.addEventListener('click', () => { spotModeActive = false; document.getElementById('spot-banner').classList.add('hidden'); openQuizModal(qTrack); });
+  document.getElementById('btn-phub-close')?.addEventListener('click', () => { document.getElementById('passport-hub').classList.replace('open', 'closed'); if (typeof setAppView === 'function') setAppView('globe'); });
+  document.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { pTab = b.dataset.ptab; renderPassportHub(); });
+  document.getElementById('btn-census-to-passport')?.addEventListener('click', () => { document.getElementById('census-modal').classList.add('hidden'); if (typeof setAppView === 'function') setAppView('passport'); else openPassportHub('card'); });
+  document.getElementById('btn-radar-fly')?.addEventListener('click', () => { const eg = getAllActiveArtifacts()[radarTargetIdx % getAllActiveArtifacts().length]; if (eg.sub) setSubterranean(true); const dm = DOMAIN_BY_ID.get(eg.domain); if (dm) flyToDomain(dm, 1.85); });
+  document.getElementById('btn-radar-next')?.addEventListener('click', () => { radarTargetIdx = (radarTargetIdx + 1) % getAllActiveArtifacts().length; updateRadarUI(); });
+  document.getElementById('btn-radar-close')?.addEventListener('click', () => { radarActive = false; document.getElementById('radar-bar').classList.add('hidden'); });
 
-  document.querySelectorAll('.qual-btn').forEach(b=>{b.classList.toggle('active',b.dataset.quality===currentQuality);b.onclick=async()=>{const qn=b.dataset.quality;if(qn===currentQuality)return;currentQuality=qn;document.querySelectorAll('.qual-btn').forEach(x=>x.classList.toggle('active',x===b));showToast(`Loading ${qn}...`);const fresh=await buildBattleworldMaps(qn,()=>{});textures=fresh;paintFactionHeatmap(textures);const cfg=QUALITY_PROFILES[qn];terrainMesh.geometry.dispose();terrainMesh.geometry=new THREE.SphereGeometry(GLOBE_RADIUS,cfg.segW,cfg.segH);terrainUniforms.uDataTex.value=textures.bw.data;terrainUniforms.uFactionTex.value=textures.bw.factionTex;terrainUniforms.uCloudTex.value=textures.bw.cloud;buildWeatherParticles(cfg.weatherScale);buildCurrents(cfg.weatherScale);applySurfaceMode(surfaceMode);};});
-  document.querySelectorAll('.filter-chip').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;document.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active',x===b));applyFilters();});
-  const eraDesc={'1984':"1984 Secret Wars",'2015':'2015 Secret Wars — 41 Baronies','2026':'2026 Avengers: Doomsday','ALL':'Full Atlas (44 Realms)'};
+  document.querySelectorAll('.qual-btn').forEach(b => { b.classList.toggle('active', b.dataset.quality === currentQuality); b.onclick = async () => { const qn = b.dataset.quality; if (qn === currentQuality) return; currentQuality = qn; document.querySelectorAll('.qual-btn').forEach(x => x.classList.toggle('active', x === b)); showToast(`Loading ${qn}...`); const fresh = await buildBattleworldMaps(qn, () => {}); textures = fresh; paintFactionHeatmap(textures); const cfg = QUALITY_PROFILES[qn]; terrainMesh.geometry.dispose(); terrainMesh.geometry = new THREE.SphereGeometry(GLOBE_RADIUS, cfg.segW, cfg.segH); terrainUniforms.uDataTex.value = textures.bw.data; terrainUniforms.uFactionTex.value = textures.bw.factionTex; terrainUniforms.uCloudTex.value = textures.bw.cloud; buildWeatherParticles(cfg.weatherScale); buildCurrents(cfg.weatherScale); applySurfaceMode(surfaceMode); }; });
+  document.querySelectorAll('.filter-chip').forEach(b => b.onclick = () => { activeFilter = b.dataset.filter; document.querySelectorAll('.filter-chip').forEach(x => x.classList.toggle('active', x === b)); applyFilters(); });
+  const eraDesc = { '1984': '1984 Secret Wars', '2015': '2015 Secret Wars — 41 Baronies', '2026': '2026 Avengers: Doomsday', 'ALL': 'Full Atlas (44 Realms)' };
   const setEra = (er) => {
     activeEra = er;
     document.querySelectorAll('.era-btn').forEach(x => x.classList.toggle('active', x.dataset.era === er));
-    document.querySelectorAll('[data-scrub]').forEach(x => {
-      const on = x.dataset.scrub === er;
-      x.classList.toggle('active', on);
-      x.classList.toggle('bg-emerald-500/25', on);
-      x.classList.toggle('text-emerald-200', on);
-      x.classList.toggle('border', on);
-      x.classList.toggle('border-emerald-400/45', on);
-      x.classList.toggle('font-bold', on);
-    });
-    document.getElementById('era-subtitle').textContent = eraDesc[er] || 'Full Atlas';
+    const es = document.getElementById('era-subtitle');
+    if (es) es.textContent = eraDesc[er] || 'Full Atlas';
     applyFilters();
   };
-  document.querySelectorAll('.era-btn').forEach(b=>b.onclick=()=>setEra(b.dataset.era));
-  document.querySelectorAll('[data-scrub]').forEach(b=>b.onclick=()=>setEra(b.dataset.scrub));
-  document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>applySurfaceMode(b.dataset.surface));
-  document.querySelectorAll('.light-btn').forEach(b=>b.onclick=()=>{lightingMode=Number(b.dataset.light);document.querySelectorAll('.light-btn').forEach(x=>x.classList.toggle('active',x===b));terrainUniforms.uLightMode.value=cloudUniforms.uLightMode.value=lightingMode;});
-  document.getElementById('btn-controls-toggle').onclick=()=>{const dr=document.getElementById('controls-drawer'),open=dr.classList.contains('hidden');closeAllDrawers();if(open)dr.classList.remove('hidden');};
-  document.getElementById('btn-close-controls').onclick=()=>{document.getElementById('controls-drawer').classList.add('hidden');document.getElementById('fab-layers')?.classList.remove('active');};
-  document.getElementById('btn-close-card').onclick=()=>document.getElementById('voyager-card').classList.replace('open','closed');
-  const mExp=document.getElementById('btn-vc-mini-expand'); if(mExp) mExp.onclick=()=>{ const vc=document.getElementById('voyager-card'); vc.classList.remove('compact'); const sb=document.getElementById('btn-toggle-card-size'); if(sb) sb.textContent='⤡ Compact'; };
-  const mTap=document.getElementById('vc-mini-tap'); if(mTap) mTap.onclick=()=>{ const vc=document.getElementById('voyager-card'); vc.classList.remove('compact'); const sb=document.getElementById('btn-toggle-card-size'); if(sb) sb.textContent='⤡ Compact'; };
-  const mCls=document.getElementById('btn-vc-mini-close'); if(mCls) mCls.onclick=()=>document.getElementById('voyager-card').classList.replace('open','closed');
-  const mAtk=document.getElementById('btn-vc-attack'); if(mAtk) mAtk.onclick=()=>{ const tid=selectedDomain?.id; document.getElementById('voyager-card').classList.replace('open','closed'); siegeArena?.open(tid, 'attack'); };
-  document.getElementById('tab-twin').onclick=()=>{if(selectedDomain)updateCardHero(selectedDomain,'twin');};
-  document.getElementById('tab-lore').onclick=()=>{if(selectedDomain)updateCardHero(selectedDomain,'lore');};
-  document.getElementById('btn-card-sub').onclick=()=>setSubterranean(!showSubterranean);
-  document.getElementById('btn-exit-flyover').onclick=stopFlyover;
-  document.getElementById('btn-dismiss-breach').onclick=()=>toggleShieldBreach(false);
-  document.getElementById('btn-toggle-read').onclick=()=>{if(!selectedDomain)return;Registry.toggleRead(selectedDomain.id);updateCardButtons(selectedDomain);SFX.playSelect();};
-  document.getElementById('btn-stamp-passport').onclick=()=>{if(!selectedDomain)return;const n=Registry.stampDomain(selectedDomain.id);if(typeof contributeWar==='function')contributeWar(15,selectedDomain.id);updateCardButtons(selectedDomain);updateNavStatus();SFX.playChord();showToast(`★ Stamped: ${selectedDomain.name} (${n}/44)`,true);};
-  document.getElementById('relief-slider').oninput=e=>{reliefScale=Number(e.target.value);document.getElementById('relief-val').textContent=`${reliefScale.toFixed(1)}×`;terrainUniforms.uReliefScale.value=reliefScale;updatePinVisuals();};
-  document.getElementById('cloud-slider').oninput=e=>{cloudCover=Number(e.target.value);document.getElementById('cloud-val').textContent=`${Math.round(cloudCover*100)}%`;terrainUniforms.uCloudCover.value=cloudUniforms.uCloudCover.value=cloudCover;};
-  document.getElementById('sun-slider').oninput=e=>{sunAngleDeg=Number(e.target.value);updateSun();};
-  document.getElementById('btn-clouds').onclick=e=>{showClouds=!showClouds;cloudMesh.visible=showClouds;e.currentTarget.classList.toggle('active',showClouds);};
-  document.getElementById('btn-borders').onclick=e=>{showBorders=!showBorders;terrainUniforms.uBorderGlow.value=showBorders?1:0;e.currentTarget.classList.toggle('active',showBorders);};
-  document.getElementById('btn-landmarks').onclick=e=>{showLandmarks=!showLandmarks;landmarkGroup.visible=showLandmarks&&surfaceMode==='battleworld';e.currentTarget.classList.toggle('active',showLandmarks);};
-  document.getElementById('btn-currents').onclick=e=>{showCurrents=!showCurrents;if(currentsGroup)currentsGroup.visible=showCurrents&&surfaceMode!=='earth';e.currentTarget.classList.toggle('active',showCurrents);};
-  document.getElementById('btn-bloom').onclick=e=>{showBloom=!showBloom;e.currentTarget.classList.toggle('active',showBloom);showToast(showBloom?'Selective Bloom ON':'Selective Bloom OFF');};
-  document.getElementById('btn-patrols').onclick=e=>{showPatrols=!showPatrols;if(patrolGroup)patrolGroup.visible=showPatrols&&surfaceMode!=='earth';e.currentTarget.classList.toggle('active',showPatrols);};
-  document.getElementById('btn-pop-rings').onclick=e=>{showPopRings=!showPopRings;updatePinVisuals();e.currentTarget.classList.toggle('active',showPopRings);};
-  document.getElementById('btn-faction-heat').onclick=e=>{showFactionHeatmap=!showFactionHeatmap;if(showFactionHeatmap)paintFactionHeatmap(textures);terrainUniforms.uFactionHeat.value=showFactionHeatmap?1:0;updatePinVisuals();e.currentTarget.classList.toggle('active',showFactionHeatmap);};
-  document.getElementById('btn-subterranean').onclick=()=>setSubterranean(!showSubterranean);
-  document.getElementById('btn-weather').onclick=e=>{showWeather=!showWeather;weatherGroup.visible=auroraGroup.visible=showWeather&&surfaceMode!=='earth';e.currentTarget.classList.toggle('active',showWeather);};
-  document.getElementById('btn-breach').onclick=()=>toggleShieldBreach();
-  document.getElementById('btn-autorotate').onclick=e=>{autoRotate=!autoRotate;e.currentTarget.classList.toggle('active',autoRotate);};
-  document.getElementById('btn-sound').onclick=e=>{const on=SFX.toggle();e.currentTarget.classList.toggle('active',on);if(on)SFX.playAmbientBiome(selectedDomain?.biome||'alpine');else SFX.stopAmbient();};
-  document.getElementById('btn-photo').onclick=togglePhotoMode;
-  document.getElementById('btn-reset').onclick=()=>{stopFlyover();stopTour();SFX.playWhoosh();flyAnim={startDir:camera.position.clone().normalize(),endDir:new THREE.Vector3(0.32,1.05,3.30).normalize(),startDist:camera.position.length(),endDist:3.38,peakBoost:0.25,startTime:performance.now(),duration:750};};
-  document.getElementById('btn-skip-intro').onclick=endIncursion;
-  document.getElementById('btn-zoom-in').onclick=()=>camera.position.setLength(Math.max(1.24,camera.position.length()*0.82));
-  document.getElementById('btn-zoom-out').onclick=()=>camera.position.setLength(Math.min(5.2,camera.position.length()*1.22));
-  document.getElementById('btn-compass').onclick=()=>{flyAnim={startDir:camera.position.clone().normalize(),endDir:new THREE.Vector3(0,0.42,0.9).normalize(),startDist:camera.position.length(),endDist:2.85,peakBoost:0.22,startTime:performance.now(),duration:680};};
+  document.querySelectorAll('.era-btn').forEach(b => b.onclick = () => setEra(b.dataset.era));
+  document.querySelectorAll('.mode-btn').forEach(b => b.onclick = () => applySurfaceMode(b.dataset.surface));
+  document.querySelectorAll('.light-btn').forEach(b => b.onclick = () => { lightingMode = Number(b.dataset.light); document.querySelectorAll('.light-btn').forEach(x => x.classList.toggle('active', x === b)); terrainUniforms.uLightMode.value = cloudUniforms.uLightMode.value = lightingMode; });
+  document.getElementById('btn-close-controls')?.addEventListener('click', () => { document.getElementById('controls-drawer').classList.add('hidden'); document.getElementById('fab-layers')?.classList.remove('active'); });
+  document.getElementById('btn-close-card')?.addEventListener('click', () => document.getElementById('voyager-card').classList.replace('open', 'closed'));
+  const mExp = document.getElementById('btn-vc-mini-expand'); if (mExp) mExp.onclick = () => { const vc = document.getElementById('voyager-card'); vc.classList.remove('compact'); const sb = document.getElementById('btn-toggle-card-size'); if (sb) sb.textContent = '⤡ Compact'; };
+  const mTap = document.getElementById('vc-mini-tap'); if (mTap) mTap.onclick = () => { const vc = document.getElementById('voyager-card'); vc.classList.remove('compact'); const sb = document.getElementById('btn-toggle-card-size'); if (sb) sb.textContent = '⤡ Compact'; };
+  const mCls = document.getElementById('btn-vc-mini-close'); if (mCls) mCls.onclick = () => document.getElementById('voyager-card').classList.replace('open', 'closed');
+  const mAtk = document.getElementById('btn-vc-attack'); if (mAtk) mAtk.onclick = () => { const tid = selectedDomain?.id; document.getElementById('voyager-card').classList.replace('open', 'closed'); siegeArena?.open(tid, 'attack'); };
+  document.getElementById('tab-twin')?.addEventListener('click', () => { if (selectedDomain) updateCardHero(selectedDomain, 'twin'); });
+  document.getElementById('tab-lore')?.addEventListener('click', () => { if (selectedDomain) updateCardHero(selectedDomain, 'lore'); });
+  document.getElementById('btn-card-sub')?.addEventListener('click', () => setSubterranean(!showSubterranean));
+  document.getElementById('btn-exit-flyover')?.addEventListener('click', stopFlyover);
+  document.getElementById('btn-dismiss-breach')?.addEventListener('click', () => toggleShieldBreach(false));
+  document.getElementById('btn-toggle-read')?.addEventListener('click', () => { if (!selectedDomain) return; Registry.toggleRead(selectedDomain.id); updateCardButtons(selectedDomain); SFX.playSelect(); });
+  document.getElementById('btn-stamp-passport')?.addEventListener('click', () => { if (!selectedDomain) return; const n = Registry.stampDomain(selectedDomain.id); if (typeof contributeWar === 'function') contributeWar(15, selectedDomain.id); updateCardButtons(selectedDomain); updateNavStatus(); SFX.playChord(); showToast(`★ Stamped: ${selectedDomain.name} (${n}/44)`, true); });
+  document.getElementById('relief-slider')?.addEventListener('input', e => { reliefScale = Number(e.target.value); document.getElementById('relief-val').textContent = `${reliefScale.toFixed(1)}×`; terrainUniforms.uReliefScale.value = reliefScale; updatePinVisuals(); });
+  document.getElementById('cloud-slider')?.addEventListener('input', e => { cloudCover = Number(e.target.value); document.getElementById('cloud-val').textContent = `${Math.round(cloudCover * 100)}%`; terrainUniforms.uCloudCover.value = cloudUniforms.uCloudCover.value = cloudCover; });
+  document.getElementById('sun-slider')?.addEventListener('input', e => { sunAngleDeg = Number(e.target.value); updateSun(); });
+  document.getElementById('btn-clouds')?.addEventListener('click', e => { showClouds = !showClouds; cloudMesh.visible = showClouds; e.currentTarget.classList.toggle('active', showClouds); });
+  document.getElementById('btn-borders')?.addEventListener('click', e => { showBorders = !showBorders; terrainUniforms.uBorderGlow.value = showBorders ? 1 : 0; e.currentTarget.classList.toggle('active', showBorders); });
+  document.getElementById('btn-landmarks')?.addEventListener('click', e => { showLandmarks = !showLandmarks; landmarkGroup.visible = showLandmarks && surfaceMode === 'battleworld'; e.currentTarget.classList.toggle('active', showLandmarks); });
+  document.getElementById('btn-currents')?.addEventListener('click', e => { showCurrents = !showCurrents; if (currentsGroup) currentsGroup.visible = showCurrents && surfaceMode !== 'earth'; e.currentTarget.classList.toggle('active', showCurrents); });
+  document.getElementById('btn-bloom')?.addEventListener('click', e => { showBloom = !showBloom; e.currentTarget.classList.toggle('active', showBloom); showToast(showBloom ? 'Selective Bloom ON' : 'Selective Bloom OFF'); });
+  document.getElementById('btn-patrols')?.addEventListener('click', e => { showPatrols = !showPatrols; if (patrolGroup) patrolGroup.visible = showPatrols && surfaceMode !== 'earth'; e.currentTarget.classList.toggle('active', showPatrols); });
+  document.getElementById('btn-pop-rings')?.addEventListener('click', e => { showPopRings = !showPopRings; updatePinVisuals(); e.currentTarget.classList.toggle('active', showPopRings); });
+  document.getElementById('btn-faction-heat')?.addEventListener('click', e => { showFactionHeatmap = !showFactionHeatmap; if (showFactionHeatmap) paintFactionHeatmap(textures); terrainUniforms.uFactionHeat.value = showFactionHeatmap ? 1 : 0; updatePinVisuals(); e.currentTarget.classList.toggle('active', showFactionHeatmap); });
+  document.getElementById('btn-subterranean')?.addEventListener('click', () => setSubterranean(!showSubterranean));
+  document.getElementById('btn-weather')?.addEventListener('click', e => { showWeather = !showWeather; weatherGroup.visible = auroraGroup.visible = showWeather && surfaceMode !== 'earth'; e.currentTarget.classList.toggle('active', showWeather); });
+  document.getElementById('btn-breach')?.addEventListener('click', () => toggleShieldBreach());
+  document.getElementById('btn-autorotate')?.addEventListener('click', e => { autoRotate = !autoRotate; e.currentTarget.classList.toggle('active', autoRotate); });
+  document.getElementById('btn-sound')?.addEventListener('click', e => { const on = SFX.toggle(); e.currentTarget.classList.toggle('active', on); if (on) SFX.playAmbientBiome(selectedDomain?.biome || 'alpine'); else SFX.stopAmbient(); });
+  document.getElementById('btn-photo')?.addEventListener('click', togglePhotoMode);
+  document.getElementById('btn-reset')?.addEventListener('click', () => { stopFlyover(); stopTour(); SFX.playWhoosh(); flyAnim = { startDir: camera.position.clone().normalize(), endDir: new THREE.Vector3(0.32, 1.05, 3.30).normalize(), startDist: camera.position.length(), endDist: 3.38, peakBoost: 0.25, startTime: performance.now(), duration: 750 }; });
+  document.getElementById('btn-skip-intro')?.addEventListener('click', endIncursion);
 
   const sIn=document.getElementById('domain-search'), sRes=document.getElementById('search-results');
   const runSearch=q=>{
@@ -3871,15 +3888,14 @@ function bindUI() {
     sRes.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.fid){const f=FACTION_BY_ID.get(b.dataset.fid), dm=DOMAIN_BY_ID.get(f?.homes?.[0]); if(dm)selectDomain(dm,true);}else{const dm=DOMAIN_BY_ID.get(b.dataset.sid); if(dm)selectDomain(dm,true);} sIn.value='';sRes.classList.add('hidden');});
     sRes.classList.remove('hidden');
   };
-  sIn.onfocus=()=>runSearch(sIn.value); sIn.oninput=()=>runSearch(sIn.value);
+  if (sIn) { sIn.onfocus=()=>runSearch(sIn.value); sIn.oninput=()=>runSearch(sIn.value); }
 
-  document.getElementById('btn-census-toggle').onclick=()=>openCensusModal('overview');
-  document.getElementById('btn-close-census').onclick=()=>{document.getElementById('census-modal').classList.add('hidden');if(currentAppView==='census'&&typeof setAppView==='function')setAppView('globe');};
-  document.getElementById('census-scope-all').onclick=()=>{censusScope='all';document.getElementById('census-scope-all').classList.add('active');document.getElementById('census-scope-live').classList.remove('active');renderCensusBody();};
-  document.getElementById('census-scope-live').onclick=()=>{censusScope='live';document.getElementById('census-scope-live').classList.add('active');document.getElementById('census-scope-all').classList.remove('active');renderCensusBody();};
+  document.getElementById('btn-close-census')?.addEventListener('click', ()=>{document.getElementById('census-modal').classList.add('hidden');if(currentAppView==='census'&&typeof setAppView==='function')setAppView('globe');});
+  document.getElementById('census-scope-all')?.addEventListener('click', ()=>{censusScope='all';document.getElementById('census-scope-all').classList.add('active');document.getElementById('census-scope-live').classList.remove('active');renderCensusBody();});
+  document.getElementById('census-scope-live')?.addEventListener('click', ()=>{censusScope='live';document.getElementById('census-scope-live').classList.add('active');document.getElementById('census-scope-all').classList.remove('active');renderCensusBody();});
   document.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{censusTab=b.dataset.ctab;document.querySelectorAll('[data-ctab]').forEach(x=>x.classList.toggle('active',x===b));renderCensusBody();});
-  document.getElementById('cmd-input').oninput=e=>renderCmdResults(e.target.value);
-  document.getElementById('cmd-modal').onclick=e=>{if(e.target.id==='cmd-modal')closeCmdPalette();};
+  document.getElementById('cmd-input')?.addEventListener('input', e=>renderCmdResults(e.target.value));
+  document.getElementById('cmd-modal')?.addEventListener('click', e=>{if(e.target.id==='cmd-modal')closeCmdPalette();});
   document.addEventListener('keydown', e => {
     const typing=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmdPalette();return;}
@@ -3906,7 +3922,7 @@ function applyDeepLinks() {
 function dismissLoading(runIntro=true) {
   const ov=document.getElementById('loading-overlay'); if(!ov||ov.dataset.done)return;
   ov.dataset.done='1'; ov.style.opacity='0';
-  setTimeout(()=>{ov.remove(); if(runIntro){const hasDL=/[?&](domain|citizen|view)=/.test(location.search); if(hasDL)applyDeepLinks(); else if(renderer&&incursionGroup)startIncursion();}},340);
+  setTimeout(()=>{ov.remove(); if(runIntro){const hasDL=/[?&](domain|citizen|view)=/.test(location.search); if(hasDL){applyDeepLinks(); renderTodaysCrisisPill();} else if(renderer&&incursionGroup)startIncursion(); else renderTodaysCrisisPill();} else {renderTodaysCrisisPill();}},340);
 }
 
 /* ============================================================================
@@ -3928,7 +3944,7 @@ let liveWarData = null;
 let liveIncursionData = null;
 let gTrack = 'fast', gSelectedId = null, gShowSpoiler = false;
 let currentAppView = 'globe';
-let homeBeaconGroup = null, incursionRingGroup = null, fxPool = null, signalRings = null, invSheet = null, updatesInbox = null, warArena = null, siegeArena = null;
+let homeBeaconGroup = null, incursionRingGroup = null, fxPool = null, signalRings = null, invSheet = null, updatesInbox = null, siegeArena = null;
 
 async function fetchLiveWar() {
   try {
@@ -3990,18 +4006,18 @@ async function solveDailyIncursion() {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { showToast(j.error || 'Could not record defense.'); return; }
   if (!j.alreadySolved) {
-    Registry.state.xp += 120;
+    Registry.state.iso8Balance = Number(Registry.state.iso8Balance ?? 100) + 75;
+    Registry.state.xp = Number(Registry.state.xp || 0) + 120;
     Registry.save();
     SFX.playChord();
-    showToast('★ Global Incursion Stabilized! +120 XP & +100 War Pts', true);
+    showToast('★ Global Incursion Stabilized! +75 Iso-8 · +120 XP · +100 War Pts', true);
   } else {
     showToast('Already stabilized today — return tomorrow UTC!');
   }
-  await fetchLiveIncursion();
-  await fetchLiveWar();
+  await Promise.all([fetchLiveIncursion(), fetchLiveWar(), loadOrdersAndHqData()]);
   updateAvatarUI();
-  if (document.getElementById('play-hub')?.classList.contains('open')) renderPlayHub();
-  if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub();
+  renderPlayHubIfOpen();
+  renderWarHubIfOpen();
 }
 
 function buildLiveGlobeBeacons() {
@@ -4074,10 +4090,12 @@ function setAppView(view) {
   } else if (view === 'play') {
     document.getElementById('play-hub').classList.replace('closed','open');
     renderPlayHub();
+    loadOrdersAndHqData().then(() => renderPlayHubIfOpen());
   } else if (view === 'war') {
     document.getElementById('war-hub').classList.replace('closed','open');
     renderWarHub();
     fetchLiveWar(); fetchLiveIncursion();
+    Promise.all([loadPhase2WarData(), loadOrdersAndHqData()]).then(() => renderWarHubIfOpen());
   } else if (view === 'census') {
     openCensusModal('overview');
   } else if (view === 'passport') {
@@ -4255,7 +4273,9 @@ function openUnifiedRelicHunt(practice = false) {
 
   // Show concentric 3D signal rings on the globe
   signalRings?.setTarget(activeStop.lat, activeStop.lon, st.stopIdx === 0 ? 'warm' : 'hot');
-  flyToDomain(activeStop, 2.35);
+  if (st.stopIdx > 0 || st.scannedIds.length > 0) {
+    flyToDomain(activeStop, 2.35);
+  }
 
   const steps = [
     { label: 'Stop 1/3', state: st.stopIdx > 0 ? 'done' : 'active' },
@@ -4263,12 +4283,14 @@ function openUnifiedRelicHunt(practice = false) {
     { label: 'Stop 3/3', state: st.stopIdx > 2 ? 'done' : (st.stopIdx === 2 ? 'active' : 'pending') },
     { label: st.done && !practice ? 'Decoded' : 'Decode', state: st.done && !practice ? 'done' : 'pending' }
   ];
-  const inRing = DOMAINS.filter(d => haversineDistance(activeStop, d) <= band.radiusKm + 1400).map(d => d.id);
+  const inRing = (st.stopIdx === 0 && st.scannedIds.length === 0)
+    ? []
+    : DOMAINS.filter(d => haversineDistance(activeStop, d) <= band.radiusKm + 1400).map(d => d.id);
   const isFinalStop = st.stopIdx >= 2;
   const objTxt = isFinalStop
     ? `Final signal in ${activeStop.name}! Tap the green "Open Decode Puzzle" button below to solve 3 clues and win +150 Iso-8.`
     : (st.stopIdx === 0
-      ? `Tap any realm below (or inside the Amber ring on the globe), then press Scan to check how close you are.`
+      ? `Tap any realm below (or spin the globe inside the Amber ring), then press Scan to triangulate the signal.`
       : `Signal is HOT! Tap a nearby realm chip below, then press Scan to close in on ${hunt.relic.name}.`);
 
   invSheet?.open({
@@ -4277,9 +4299,10 @@ function openUnifiedRelicHunt(practice = false) {
     objective: st.done && !practice ? 'Replay for lore — daily +150 Iso-8 already claimed.' : objTxt,
     progressSteps: steps,
     sortMode: 'nearest',
+    // Anti-spoiler: NEVER read activeStop before first scan; use lastScanned or camera center!
     anchorProvider: () => {
       const lastId = st.scannedIds[st.scannedIds.length - 1];
-      return lastId ? (DOMAIN_BY_ID.get(lastId) || activeStop) : activeStop;
+      return (lastId && DOMAIN_BY_ID.get(lastId)) || getCameraAnchorDomain();
     },
     inRingIds: inRing,
     guessedIds: st.scannedIds,
@@ -4322,15 +4345,17 @@ function handleRelicHuntScan(domain) {
       invSheet?.close();
       openRelicDecodePuzzle(hunt.relic, {
         alreadyClaimed: st.done && !st.practice,
-        onSolved: (rel) => {
+        dayKey: day,
+        onSolved: async (rel) => {
           const already = st.done;
           st.done = true; st.practice = false; st.stopIdx = 3;
           saveRelicHuntState(st);
           if (!already) {
             Registry.claimArtifact(rel);
-            Registry.state.xp += 75; Registry.save(); updateNavStatus();
-            claimIso8Server('relic_hunt', { relicId: rel.id });
+            if (!getAuthToken()) { Registry.state.xp += 75; Registry.save(); }
+            await claimIso8Server('relic_hunt', { relicId: rel.id });
             contributeWar(75, rel.domain);
+            updateNavStatus(); renderPlayHubIfOpen();
             showToast(`★ ${rel.name} Vaulted! +150 Iso-8 / XP`, true);
             setTimeout(() => updatesInbox?.maybeShowPushOptInPrompt?.(), 2600);
           }
@@ -4355,39 +4380,71 @@ function openDailyMysterySheet() {
   closeAllSheets();
   const day = Registry.utcDayKey(), d = Registry.ensureDay(day), m = d.mystery;
   const target = DOMAIN_BY_ID.get(m.targetId) || DOMAINS[0];
+  const guesses = m.guesses || [];
+  const isLost = !m.won && (m.lost || guesses.length >= 6);
   const tagMap = new Map();
-  (m.guesses || []).forEach(g => tagMap.set(g.domainId, { label: `${g.label} · ${g.km.toLocaleString()} km ${g.dir}`, color: g.hex, icon: g.emoji }));
+  guesses.forEach(g => tagMap.set(g.domainId, { label: `${g.label} · ${g.km.toLocaleString()} km ${g.dir}`, color: g.hex, icon: g.emoji }));
 
   // ANTI-SPOILER RULE: Nearest sorts strictly from USER'S LAST GUESS (or camera center before guess #1) — NEVER hidden target!
   invSheet?.open({
     mode: 'mystery',
-    title: m.won ? `✓ Solved: ${target.name}` : 'Daily Mystery Realm',
-    objective: m.won ? `Solved in ${m.guesses.length} guess${m.guesses.length===1?'':'es'}! Share your spoiler-free grid.` : 'Guess today’s hidden realm in 6 tries. Nearest sorts from your last guess.',
+    title: m.won ? `✓ Solved: ${target.name}` : (isLost ? `✕ Out of Guesses: ${target.name}` : 'Daily Mystery Realm'),
+    objective: m.won
+      ? `Solved in ${guesses.length}/6 guess${guesses.length === 1 ? '' : 'es'}! Share your spoiler-free grid.`
+      : (isLost
+        ? `6/6 guesses used — today’s realm was #${target.num} ${target.name}. Try again tomorrow UTC!`
+        : `Guess today’s hidden realm in 6 tries (${guesses.length}/6 used). Nearest sorts from your last guess.`),
     sortMode: 'nearest',
     anchorProvider: () => {
-      const last = m.guesses?.[m.guesses.length - 1];
+      const last = guesses[guesses.length - 1];
       return last ? (DOMAIN_BY_ID.get(last.domainId) || getCameraAnchorDomain()) : getCameraAnchorDomain();
     },
-    guessedIds: (m.guesses || []).map(g => g.domainId),
+    guessedIds: guesses.map(g => g.domainId),
     statusTagByDomain: tagMap,
     ctaLabel: 'Guess',
     showCenterBtn: false,
     detent: 'half',
+    maxGuesses: 6,
+    guessCount: guesses.length,
+    lockedOut: m.won || isLost,
     resultBannerHtml: m.won
-      ? `<div class="rounded-xl p-2.5 bg-emerald-500/18 border border-emerald-400/50 flex items-center justify-between gap-2 text-[11px]"><span class="text-emerald-100 font-bold">🎉 ${escapeHTML(target.name)} (${m.guesses.length}/6)</span><button type="button" id="inv-myst-share" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[10px]">Copy Grid</button></div>`
-      : ''
+      ? `<div class="rounded-xl p-2.5 bg-emerald-500/18 border border-emerald-400/50 flex items-center justify-between gap-2 text-[11px]"><span class="text-emerald-100 font-bold">🎉 ${escapeHTML(target.name)} (${guesses.length}/6)</span><button type="button" id="inv-myst-share" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[10px]">Copy Grid</button></div>`
+      : (isLost
+        ? `<div class="rounded-xl p-2.5 bg-rose-500/18 border border-rose-400/50 flex items-center justify-between gap-2 text-[11px]"><span class="text-rose-100 font-bold">Answer: #${target.num} ${escapeHTML(target.name)} (6/6)</span><button type="button" id="inv-myst-fly" class="px-2.5 py-1 rounded-lg bg-white/15 text-white font-bold text-[10px]">Inspect</button></div>`
+        : '')
   });
   setTimeout(() => {
     const sh = document.getElementById('inv-myst-share');
     if (sh) sh.onclick = () => {
-      const grid = (m.guesses || []).map(g => g.emoji).join('');
-      navigator.clipboard?.writeText(`Battleworld Mystery (${day}) — ${m.guesses.length}/6\n${grid}\nhttps://battle-world.pages.dev/`);
+      const grid = guesses.map(g => g.emoji).join('');
+      navigator.clipboard?.writeText(`Battleworld Mystery (${day}) — ${guesses.length}/6\n${grid}\nhttps://battle-world.pages.dev/`);
       showToast('Spoiler-free grid copied!');
     };
+    const fl = document.getElementById('inv-myst-fly');
+    if (fl) fl.onclick = () => { invSheet?.close(); selectDomain(target, true); };
   }, 50);
 }
 
-let _p2Blueprints = [], _p2TerritoryState = null, _p2Rankings = null, _p2Armory = null, _p2SiegeMap = null, _p2Loading = false;
+let _p2Blueprints = [], _p2TerritoryState = null, _p2Rankings = null, _p2Armory = null, _p2SiegeMap = null, _p2OrdersData = null, _p2CityHq = null, _p2Loading = false, _p2WarLoaded = false, _p2OrdersLoading = false, _p2OrdersLoaded = false;
+async function loadOrdersAndHqData() {
+  if (_p2OrdersLoading) return; _p2OrdersLoading = true;
+  try {
+    const tid = Registry.state.homeDomain || 'manhattan';
+    const [ordRes, hqRes] = await Promise.all([
+      fetchOrders(),
+      fetchCityHq(tid),
+    ]);
+    if (ordRes.ok && ordRes.data) {
+      _p2OrdersData = ordRes.data;
+      if (getAuthToken() && typeof ordRes.data.streak === 'number') {
+        Registry.state.streak = ordRes.data.streak;
+        Registry.save();
+      }
+    }
+    if (hqRes.ok && hqRes.data) _p2CityHq = hqRes.data;
+  } catch {} finally { _p2OrdersLoading = false; _p2OrdersLoaded = true; }
+}
+
 async function loadPhase2WarData() {
   if (_p2Loading) return; _p2Loading = true;
   try {
@@ -4410,17 +4467,35 @@ async function loadPhase2WarData() {
       }
     }
     if (sgRes.ok && sgRes.data) { _p2SiegeMap = sgRes.data; }
-  } catch {} finally { _p2Loading = false; }
+  } catch {} finally { _p2Loading = false; _p2WarLoaded = true; }
 }
+
 async function claimIso8Server(activity, extra = {}) {
   if (!getAuthToken()) return null;
-  const r = await apiFetch('/api/economy/claim', { method: 'POST', body: { activity, ...extra } });
-  if (r.ok && r.data && typeof r.data.iso8Balance === 'number') {
-    Registry.state.iso8Balance = r.data.iso8Balance;
+  const r = await claimActivityReward(activity, extra);
+  if (r.ok && r.data) {
+    if (typeof r.data.iso8Balance === 'number') Registry.state.iso8Balance = r.data.iso8Balance;
     if (typeof r.data.xp === 'number') Registry.state.xp = Math.max(Registry.state.xp || 0, r.data.xp);
     Registry.save();
+    if (r.data.dailyOrders) {
+      _p2OrdersData = {
+        ...(_p2OrdersData || {}),
+        orders: r.data.dailyOrders.orders,
+        chestReady: r.data.dailyOrders.chestReady,
+        chestClaimed: r.data.dailyOrders.chestClaimed,
+        dailyDilemmaBuff: r.data.dailyBuff ?? _p2OrdersData?.dailyDilemmaBuff,
+        intelBuffCharges: r.data.intelBuffCharges ?? _p2OrdersData?.intelBuffCharges,
+      };
+    }
   }
   return r;
+}
+
+function renderPlayHubIfOpen() {
+  if (document.getElementById('play-hub')?.classList.contains('open')) renderPlayHub();
+}
+function renderWarHubIfOpen() {
+  if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub();
 }
 
 function renderWarHub() {
@@ -4433,14 +4508,39 @@ function renderWarHub() {
     homeDomainId: Registry.state.homeDomain || 'manhattan',
     armory: _p2Armory,
     siegeMap: _p2SiegeMap,
+    ordersData: _p2OrdersData,
+    cityHq: _p2CityHq,
     blueprints: _p2Blueprints,
     territoryState: _p2TerritoryState,
     rankings: _p2Rankings,
+    isSignedIn: Boolean(getAuthToken()),
     onFlyDomain: (dm) => { setAppView('globe'); selectDomain(dm, true); },
     onSolveIncursion: () => solveDailyIncursion(),
     onOpenCensus: () => openCensusModal('overview'),
     onOpenPlay: () => setAppView('play'),
     onOpenSiege: (targetId, mode) => siegeArena?.open(targetId, mode),
+    onClaimMajorOrder: async () => {
+      if (!getAuthToken()) { showToast('Sign in with your Citizen ID first.'); setAppView('passport'); return; }
+      const r = await claimOrder('major_order');
+      if (!r.ok) { showToast(r.error || 'Could not claim Major Order'); return; }
+      Registry.state.iso8Balance = r.data.iso8Balance;
+      Registry.state.xp = Math.max(Registry.state.xp || 0, r.data.xp || 0);
+      Registry.save();
+      SFX.playChord();
+      showToast(`🏆 Major Order Claimed! +${r.data.iso8Awarded} Iso-8 & 🏅 +${r.data.medalsAwarded || 1} Medal`, true);
+      await Promise.all([loadPhase2WarData(), loadOrdersAndHqData()]);
+      updateNavStatus(); renderWarHub(); renderPlayHubIfOpen();
+    },
+    onPostDirective: async ({ targetDomainId, directiveMode, motto }) => {
+      if (!getAuthToken()) { showToast('Sign in with your Citizen ID first.'); setAppView('passport'); return; }
+      const r = await postCityDirective({ targetDomainId, directiveMode, motto });
+      if (!r.ok) { showToast(r.error || 'Could not update City Directive'); return; }
+      if (!_p2CityHq) _p2CityHq = {};
+      _p2CityHq.directive = r.data.directive;
+      SFX.playSelect();
+      showToast('★ City Rally Directive updated!', true);
+      renderWarHub();
+    },
     onBuyArmoryItem: async (itemKey) => {
       if (!getAuthToken()) { showToast('Sign in with your Citizen ID first.'); return; }
       const r = await apiFetch('/api/armory/buy', { method: 'POST', body: { itemKey } });
@@ -4477,7 +4577,8 @@ function renderWarHub() {
       await loadPhase2WarData(); renderWarHub();
     },
   });
-  if (!_p2Armory || !_p2Blueprints.length) loadPhase2WarData().then(() => { if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub(); });
+  if (!_p2WarLoaded && !_p2Loading) loadPhase2WarData().then(() => renderWarHubIfOpen());
+  if (!_p2OrdersLoaded && !_p2OrdersLoading) loadOrdersAndHqData().then(() => renderWarHubIfOpen());
 }
 
 function applyDeepLinkV2() {
@@ -4497,12 +4598,55 @@ function renderPlayHub() {
   renderPlayPillarView(document.getElementById('play-body'), {
     xp: Registry.state.xp || 0,
     iso8Balance: Number(Registry.state.iso8Balance ?? 100),
+    streak: Registry.state.streak || 0,
+    ordersData: _p2OrdersData,
+    isSignedIn: Boolean(getAuthToken()),
     dayState: Registry.ensureDay(),
     relicHuntDone: !!rh.done,
     relicHuntStops: rh.stopIdx || 0,
     interceptorBest: typeof getInterceptorBest === 'function' ? getInterceptorBest() : 0,
     guideWatchedCount: Array.isArray(Registry.state.guideWatched) ? Registry.state.guideWatched.length : 0,
     guideTotalCount: GUIDE_ITEMS.length,
+    onClaimDailyBonus: async () => {
+      if (!getAuthToken()) { showToast('Sign in with your Citizen ID to claim Daily Supply Drop!'); setAppView('passport'); return; }
+      const r = await claimDailyBonus();
+      if (!r.ok) { showToast(r.error || 'Could not claim Daily Supply Drop'); return; }
+      const d = r.data || {};
+      if (typeof d.iso8Balance === 'number') Registry.state.iso8Balance = d.iso8Balance;
+      if (typeof d.xp === 'number') Registry.state.xp = Math.max(Registry.state.xp || 0, d.xp);
+      if (typeof d.streak === 'number') Registry.state.streak = d.streak;
+      Registry.save();
+      if (d.alreadyClaimed) { showToast('Daily Supply Drop already claimed today!'); }
+      else {
+        SFX.playChord();
+        showToast(d.freezeUsed ? `❄ Streak Saved by Freeze! +${d.iso8Awarded} Iso-8 (${d.streak}d)` : `★ Day ${d.loginBonusDay} Supply Drop: +${d.iso8Awarded} Iso-8 · +${d.xpAwarded} XP!`, true);
+      }
+      await loadOrdersAndHqData();
+      updateNavStatus(); renderPlayHub();
+    },
+    onBuyStreakFreeze: async () => {
+      if (!getAuthToken()) { showToast('Sign in first to buy a Streak Freeze.'); setAppView('passport'); return; }
+      const r = await buyStreakFreeze();
+      if (!r.ok) { showToast(r.error || 'Could not buy Streak Freeze'); return; }
+      Registry.state.iso8Balance = r.data.iso8Balance;
+      Registry.save();
+      SFX.playSelect();
+      showToast(`❄ Streak Freeze purchased (${r.data.streakFreezes}/2 held)!`, true);
+      await loadOrdersAndHqData();
+      updateNavStatus(); renderPlayHub();
+    },
+    onClaimOrder: async (orderKey) => {
+      if (!getAuthToken()) { showToast('Sign in first to claim Tactical Orders.'); setAppView('passport'); return; }
+      const r = await claimOrder(orderKey);
+      if (!r.ok) { showToast(r.error || 'Order not ready to claim'); return; }
+      Registry.state.iso8Balance = r.data.iso8Balance;
+      Registry.state.xp = Math.max(Registry.state.xp || 0, r.data.xp || 0);
+      Registry.save();
+      SFX.playChord();
+      showToast(`★ Claimed +${r.data.iso8Awarded} Iso-8 · +${r.data.xpAwarded} XP!`, true);
+      await loadOrdersAndHqData();
+      updateNavStatus(); renderPlayHub(); renderWarHubIfOpen();
+    },
     onOpenMystery: () => openDailyMysterySheet(),
     onOpenTrivia: () => openQuizModal('marvel'),
     onOpenDilemma: () => openDilemmaModal(),
@@ -4512,136 +4656,37 @@ function renderPlayHub() {
     onOpenConnections: () => openConnectionsModal(),
     onOpenInterceptor: () => startInterceptor(),
     onOpenStory: () => { setAppView('globe'); openChronicle(); },
-    onCreateDuel: () => createFriendDuel()
+    onCreateDuel: () => createFriendDuel(),
+    onOpenWarRoom: () => setAppView('war'),
   });
-  return;
+  if (!_p2OrdersLoaded && !_p2OrdersLoading) loadOrdersAndHqData().then(() => renderPlayHubIfOpen());
 }
-function _legacyRenderPlayHubUnused() {
-  const body = document.getElementById('play-body');
-  if (!body) return;
-  const incDom = liveIncursionData?.domainId ? DOMAIN_BY_ID.get(liveIncursionData.domainId) : null;
-  const incPct = liveIncursionData?.pct || 0;
-  const incSolves = liveIncursionData?.solves || 0;
-  const incTarget = liveIncursionData?.target || 25;
-  const warTop = (liveWarData?.standings || []).slice(0, 4);
-  const warMax = Math.max(1, ...(warTop.map(w => w.totalScore)));
 
-  body.innerHTML = `
-    <div class="rounded-2xl p-4 border border-rose-400/45 bg-gradient-to-br from-rose-950/55 via-slate-950/80 to-slate-900/90 space-y-2.5">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <div class="text-[9.5px] font-mono-tech uppercase text-rose-300 font-bold tracking-wider">Daily Global Incursion</div>
-          <div class="font-display text-base font-bold text-white">${incDom?'#'+incDom.num+' '+escapeHTML(incDom.name):'Scanning rift...'}</div>
-        </div>
-        <span class="font-mono-tech text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/40">${incPct}%</span>
-      </div>
-      <div class="w-full h-2 bg-black/55 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all" style="width:${incPct}%"></div></div>
-      <div class="text-[10.5px] text-slate-300">${incSolves}/${incTarget} citizens stabilized today’s rift worldwide.</div>
-      <div class="grid grid-cols-2 gap-2">
-        <button id="btn-play-inc-fly" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-semibold text-white">Fly to Rift</button>
-        <button id="btn-play-inc-solve" class="py-2 rounded-xl ${liveIncursionData?.solvedByMe?'bg-emerald-500/20 border border-emerald-400/45 text-emerald-200':'btn-primary text-white'} text-[11px] font-bold">${liveIncursionData?.solvedByMe?'✓ Stabilized':'Stabilize (+120 XP)'}</button>
-      </div>
-    </div>
-
-    <div class="ge-card rounded-2xl p-4 space-y-2.5 border border-amber-400/30">
-      <div class="flex items-center justify-between">
-        <div>
-          <div class="text-[9.5px] font-mono-tech uppercase text-amber-300 font-bold tracking-wider">Live Faction War Season</div>
-          <div class="font-display text-sm font-bold text-white">${liveWarData?.seasonKey||'Current Season'}</div>
-        </div>
-        <button id="btn-play-open-census" class="text-[10.5px] font-semibold text-emerald-300 hover:text-white">Full Census →</button>
-      </div>
-      <div class="space-y-2">
-        ${warTop.length ? warTop.map((w,i)=>{
-          const f = FACTION_BY_ID.get(w.factionId); if (!f) return '';
-          const p = Math.max(4, Math.round((w.totalScore / warMax) * 100));
-          return `<div class="space-y-0.5"><div class="flex justify-between text-[10.5px]"><span class="font-semibold text-slate-100">#${i+1} ${escapeHTML(f.short)}</span><span class="font-mono-tech text-amber-300">${w.totalScore} pts</span></div><div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${p}%;background:${f.color}"></div></div></div>`;
-        }).join('') : '<div class="text-[11px] text-slate-400">Loading live faction standings...</div>'}
-      </div>
-    </div>
-
-    <div class="space-y-1.5">
-      <div class="text-[9.5px] font-mono-tech uppercase text-emerald-300 font-bold tracking-wider px-0.5">Featured Marvel Arcade</div>
-      <div class="grid grid-cols-1 gap-2">
-        <button id="btn-ph-interceptor" class="rounded-2xl p-3.5 text-left flex items-center justify-between gap-3 border border-rose-400/50 bg-gradient-to-r from-rose-950/60 to-slate-900/80 hover:border-rose-300 transition">
-          <div class="min-w-0">
-            <div class="font-display font-bold text-white text-sm">Incursion Interceptor <span class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 ml-1">3D LIVE</span></div>
-            <div class="text-[10.5px] text-slate-300">Spin the globe &amp; tap incoming rifts for 45s</div>
-          </div>
-          <span class="font-mono-tech text-[10px] text-amber-300 font-bold shrink-0">Best ${getInterceptorBest()}</span>
-        </button>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btn-ph-herodle" class="rounded-2xl p-3 text-left space-y-0.5 border border-emerald-400/40 bg-emerald-950/35 hover:border-emerald-300 transition">
-            <div class="font-display font-bold text-white text-sm">Hero-dle <span class="text-[8.5px] font-mono-tech text-emerald-300">NEW</span></div>
-            <div class="text-[10px] text-slate-300">Guess the daily canon hero in 6 tries</div>
-          </button>
-          <button id="btn-ph-conn" class="rounded-2xl p-3 text-left space-y-0.5 border border-amber-400/40 bg-amber-950/30 hover:border-amber-300 transition">
-            <div class="font-display font-bold text-white text-sm">Connections <span class="text-[8.5px] font-mono-tech text-amber-300">4×4</span></div>
-            <div class="text-[10px] text-slate-300">Group 16 Marvel clues into 4 sets</div>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-2.5">
-      <button id="btn-ph-lore" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-sky-400/50 transition">
-        <div class="font-display font-bold text-white text-sm">Lore Quiz</div>
-        <div class="text-[10.5px] text-slate-400">5 daily Marvel Qs + XP</div>
-      </button>
-      <button id="btn-ph-world" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-emerald-400/50 transition">
-        <div class="font-display font-bold text-white text-sm">World Atlas</div>
-        <div class="text-[10.5px] text-slate-400">Real-world geography Qs</div>
-      </button>
-      <button id="btn-ph-mystery" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-rose-400/50 transition">
-        <div class="font-display font-bold text-white text-sm">Daily Mystery</div>
-        <div class="text-[10.5px] text-slate-400">Guess the hidden realm</div>
-      </button>
-      <button id="btn-ph-dilemma" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-amber-400/50 transition">
-        <div class="font-display font-bold text-white text-sm">Daily Dilemma</div>
-        <div class="text-[10.5px] text-slate-400">15-sec survival choice</div>
-      </button>
-      <button id="btn-ph-story" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-violet-400/50 transition">
-        <div class="font-display font-bold text-white text-sm">Lore Chronicle</div>
-        <div class="text-[10.5px] text-slate-400">8-chapter Secret Wars story</div>
-      </button>
-      <button id="btn-ph-exp" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-rose-400/50 transition">
-        <div class="font-display font-bold text-white text-sm">Expedition</div>
-        <div class="text-[10.5px] text-slate-400">3-stop daily relay</div>
-      </button>
-      <button id="btn-ph-tour" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-amber-400/50 transition">
-        <div class="font-display font-bold text-white text-sm">Guided Tour</div>
-        <div class="text-[10.5px] text-slate-400">Auto-fly 5 key landmarks</div>
-      </button>
-      <button id="btn-ph-radar" class="ge-card rounded-2xl p-3.5 text-left space-y-1 hover:border-purple-400/50 transition">
-        <div class="font-display font-bold text-white text-sm">Relic Radar</div>
-        <div class="text-[10.5px] text-slate-400">Track 5 relics + anomaly</div>
-      </button>
-    </div>
-
-    <div class="ge-card rounded-2xl p-3.5 flex items-center justify-between gap-3 border border-sky-400/30">
-      <div class="min-w-0">
-        <div class="font-display font-bold text-white text-sm">Challenge a Friend</div>
-        <div class="text-[10.5px] text-slate-400">Share a live 5-question duel link</div>
-      </div>
-      <button id="btn-ph-duel" class="px-3.5 py-2 rounded-xl btn-primary text-white text-[11px] font-bold shrink-0">Create Link</button>
-    </div>
-  `;
-
-  document.getElementById('btn-play-inc-fly').onclick = () => { if (incDom) { setAppView('globe'); selectDomain(incDom, true); } };
-  document.getElementById('btn-play-inc-solve').onclick = () => solveDailyIncursion();
-  document.getElementById('btn-play-open-census').onclick = () => openCensusModal('overview');
-  document.getElementById('btn-ph-interceptor').onclick = () => startInterceptor();
-  document.getElementById('btn-ph-herodle').onclick = () => openHerodleModal(false);
-  document.getElementById('btn-ph-conn').onclick = () => openConnectionsModal();
-  document.getElementById('btn-ph-lore').onclick = () => openQuizModal('marvel');
-  document.getElementById('btn-ph-world').onclick = () => openQuizModal('world');
-  document.getElementById('btn-ph-mystery').onclick = () => openQuizModal('mystery');
-  document.getElementById('btn-ph-dilemma').onclick = () => openDilemmaModal();
-  document.getElementById('btn-ph-story').onclick = () => { setAppView('globe'); openChronicle(); };
-  document.getElementById('btn-ph-exp').onclick = () => { setAppView('globe'); openExpeditionCard(); };
-  document.getElementById('btn-ph-tour').onclick = () => { setAppView('globe'); startTour(); };
-  document.getElementById('btn-ph-radar').onclick = () => { setAppView('globe'); document.getElementById('btn-radar-toggle')?.click(); };
-  document.getElementById('btn-ph-duel').onclick = () => createFriendDuel();
+function renderTodaysCrisisPill() {
+  try {
+    const day = Registry.utcDayKey();
+    if (safeGet('bw_crisis_pill_dismissed_' + day, '') === '1') return;
+  } catch {}
+  let pill = document.getElementById('todays-crisis-pill');
+  if (!pill) {
+    pill = document.createElement('div');
+    pill.id = 'todays-crisis-pill';
+    pill.className = 'hud-chrome';
+    pill.innerHTML = `
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+      <button type="button" class="tcp-launch text-left flex-1 min-w-0 font-semibold text-emerald-100">Today's Briefing · Daily Supply &amp; Siege →</button>
+      <button type="button" class="tcp-dismiss" aria-label="Dismiss today's crisis pill">✕</button>
+    `;
+    document.body.appendChild(pill);
+    pill.querySelector('.tcp-launch').onclick = () => setAppView('play');
+    pill.querySelector('.tcp-dismiss').onclick = (e) => {
+      e.stopPropagation();
+      pill.classList.add('hidden');
+      try { safeSet('bw_crisis_pill_dismissed_' + Registry.utcDayKey(), '1'); } catch {}
+    };
+  } else {
+    pill.classList.remove('hidden');
+  }
 }
 
 async function createFriendDuel() {
@@ -4750,7 +4795,11 @@ function bindFlagshipUI() {
     closeAllSheets();
     if (wasHidden) { cd.classList.remove('hidden'); document.getElementById('fab-layers').classList.add('active'); }
   };
-  document.getElementById('fab-north').onclick = () => document.getElementById('btn-compass')?.click();
+  document.getElementById('fab-north').onclick = () => {
+    stopFlyover();
+    SFX.playWhoosh();
+    flyAnim = { startDir: camera.position.clone().normalize(), endDir: new THREE.Vector3(0, 0.42, 0.9).normalize(), startDist: camera.position.length(), endDist: 2.85, peakBoost: 0.22, startTime: performance.now(), duration: 680 };
+  };
   document.getElementById('fab-mycity').onclick = () => { closeAllSheets(); openHometownModal(); };
   document.getElementById('fab-feedback').onclick = () => { closeAllSheets(); openFeedbackModal(); };
   document.getElementById('btn-ctrl-feedback')?.addEventListener('click', () => { closeAllSheets(); openFeedbackModal(); });
@@ -4769,8 +4818,23 @@ function bindFlagshipUI() {
       else if (m === 'mystery') {
         const r = Registry.submitMysteryGuess(dm.id);
         renderMysteryRingsOnGlobe();
-        if (r.won) { SFX.playChord(); claimIso8Server('mystery'); showToast('★ Mystery Solved! +100 Iso-8 / XP', true); }
-        else SFX.playSelect();
+        if (r.won) {
+          SFX.playChord();
+          if (getAuthToken()) {
+            claimIso8Server('mystery').then(res => {
+              const iso = res?.data?.iso8Awarded ?? 100;
+              showToast(`★ Mystery Solved! +${iso} Iso-8 / XP`, true);
+              updateNavStatus(); renderPlayHubIfOpen();
+            });
+          } else {
+            showToast('★ Mystery Solved! +140 XP', true);
+          }
+        } else if (r.lost) {
+          SFX.playAlert();
+          showToast(`Out of guesses (6/6)! Today's realm was ${r.targetDom?.name || ''}.`);
+        } else {
+          SFX.playSelect();
+        }
         updateNavStatus();
         openDailyMysterySheet();
       } else if (m === 'spot') {
@@ -4812,18 +4876,6 @@ function bindFlagshipUI() {
     }
     requestAnimationFrame(anim);
   }
-  warArena = createWarArena({
-    getHomeDomainId: () => Registry.state.homeDomain || 'arachnia',
-    getBlueprints: () => _p2Blueprints,
-    getCitizenKey: () => Registry.state.citizenKey || '',
-    onFlyBattlefront: (aId, bId) => {
-      const dm = DOMAIN_BY_ID.get(aId) || DOMAIN_BY_ID.get(bId);
-      if (dm) { setAppView('globe'); flyToDomain(dm, 2.75); }
-    },
-    onSpawnMissileArc: (s) => spawnWarMissileArc(s),
-    onToast: (msg, gold) => showToast(msg, gold),
-    onWarEndedRefresh: () => { loadPhase2WarData().then(() => { if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub(); }); },
-  });
   siegeArena = createSiegeArena({
     getHomeDomainId: () => Registry.state.homeDomain || 'arachnia',
     onFlyBattlefront: (aId, bId) => {
@@ -4839,7 +4891,10 @@ function bindFlagshipUI() {
         if (typeof cit.mvp_score === 'number') Registry.state.mvpScore = cit.mvp_score;
         Registry.save();
       }
-      loadPhase2WarData().then(() => { if (document.getElementById('war-hub')?.classList.contains('open')) renderWarHub(); });
+      Promise.all([loadPhase2WarData(), loadOrdersAndHqData()]).then(() => {
+        renderWarHubIfOpen();
+        renderPlayHubIfOpen();
+      });
     },
   });
   siegeArena.init();
@@ -4849,7 +4904,7 @@ function bindFlagshipUI() {
       if (r.ok && r.data?.seen) mergeSeenQuizIds(r.data.seen);
     }).catch(() => {});
   }
-  warArena.init();
+  loadOrdersAndHqData();
   updatesInbox = createUpdatesInbox({
     isBusyFn: () => {
       if (isTourOrWelcomeOpen()) return true;
@@ -4873,19 +4928,13 @@ function bindFlagshipUI() {
   document.getElementById('btn-close-herodle').onclick = () => document.getElementById('herodle-modal').classList.add('hidden');
   document.getElementById('btn-hdle-random').onclick = () => openHerodleModal(true);
   document.getElementById('btn-close-conn').onclick = () => document.getElementById('connections-modal').classList.add('hidden');
-  document.getElementById('btn-conn-next').onclick = () => { connPuzzleIdx = (connPuzzleIdx + 1) % CONNECTIONS_PUZZLES.length; startConnectionsPuzzle(connPuzzleIdx); };
+  document.getElementById('btn-conn-next').onclick = () => { connPuzzleIdx = (connPuzzleIdx + 1) % (CONNECTIONS_PUZZLES.length + 12); startConnectionsPuzzle(connPuzzleIdx); };
   document.getElementById('btn-int-stop').onclick = () => stopInterceptor(true);
   document.getElementById('btn-int-again').onclick = () => { document.getElementById('interceptor-modal').classList.add('hidden'); startInterceptor(); };
   document.getElementById('btn-int-close').onclick = () => document.getElementById('interceptor-modal').classList.add('hidden');
   document.querySelectorAll('[data-gtrack]').forEach(b => b.onclick = () => { gTrack = b.dataset.gtrack; gSelectedId = null; gShowSpoiler = false; renderGuideSheet(); });
   bindSheetDragGestures();
   updateAvatarUI();
-
-  // Mirror live coords into desktop telemetry pill
-  setInterval(() => {
-    const src = document.getElementById('telemetry-coords'), dst = document.getElementById('desk-coords');
-    if (src && dst) dst.textContent = src.textContent;
-  }, 600);
 
   // Check for ?duel=CODE deep link
   const dp = new URLSearchParams(location.search).get('duel');
@@ -5056,7 +5105,7 @@ function bindOnboardTour() {
 
 /* --- 1. HERO-DLE (Battleworld Character Wordle across all 136 Canon Citizens) --- */
 const HDLE_KEY = 'bw_herodle_v1';
-let hdleTarget = null, hdleGuesses = [], hdleRandomMode = false, hdleWon = false;
+let hdleTarget = null, hdleGuesses = [], hdleRandomMode = false, hdleWon = false, hdleFilterMode = 'all';
 
 function getHerodlePool() {
   return CANON_SEED.map(([name, domainId, factionId]) => {
@@ -5080,7 +5129,9 @@ function openHerodleModal(randomMode = false) {
   const pool = getHerodlePool();
   hdleRandomMode = randomMode;
   if (randomMode) {
-    hdleTarget = pool[Math.floor(Math.random() * pool.length)];
+    const activePool = hdleFilterMode === 'mainstream' ? pool.filter(p => /mcu/i.test(p.source || '')) : pool;
+    const pickFrom = activePool.length ? activePool : pool;
+    hdleTarget = pickFrom[Math.floor(Math.random() * pickFrom.length)];
     hdleGuesses = []; hdleWon = false;
   } else {
     const st = loadHerodleStore(), day = Registry.utcDayKey();
@@ -5100,6 +5151,8 @@ function renderHerodle() {
   const body = document.getElementById('hdle-body');
   if (!body || !hdleTarget) return;
   const pool = getHerodlePool();
+  const filteredPool = hdleFilterMode === 'mainstream' ? pool.filter(p => /mcu/i.test(p.source || '')) : pool;
+  const activePool = filteredPool.length ? filteredPool : pool;
   const store = loadHerodleStore();
   const over = hdleWon || hdleGuesses.length >= 6;
   const guessedNames = new Set(hdleGuesses.map(g => g.name));
@@ -5133,13 +5186,19 @@ function renderHerodle() {
   };
 
   body.innerHTML = `
-    <div class="flex items-center justify-between text-[10px] font-mono-tech text-slate-300">
+    <div class="flex items-center justify-between gap-2 text-[10px] font-mono-tech text-slate-300">
       <span>Guesses: <strong class="text-white">${hdleGuesses.length}/6</strong></span>
+      <button id="btn-hdle-filter" class="px-2 py-0.5 rounded-lg border border-white/15 bg-white/8 hover:bg-white/15 text-[9.5px] text-sky-300 font-semibold">${hdleFilterMode === 'mainstream' ? 'Mainstream (MCU)' : 'All 136 Heroes'}</button>
       <span>Streak: <strong class="text-amber-300">${store.streak || 0}d</strong> · Wins: <strong class="text-emerald-300">${store.wins || 0}</strong></span>
     </div>
+    ${hdleGuesses.length >= 2 && !over ? `
+      <div class="rounded-xl px-3 py-2 bg-sky-500/12 border border-sky-400/35 text-[10.5px] text-sky-200">
+        <strong>2-Guess Clue:</strong> Zone <b>${escapeHTML(hdleTarget.zone)}</b> · Source <b>${escapeHTML(hdleTarget.source)}</b> · Starts with <b>"${escapeHTML(hdleTarget.name.charAt(0))}"</b>
+      </div>
+    ` : ''}
     ${!over ? `
       <div class="relative">
-        <input id="hdle-input" type="text" placeholder="Type any canon hero (e.g. TonyStark, MilesMorales)..." class="w-full bg-black/60 border border-emerald-400/40 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-400 outline-none focus:border-emerald-300" autocomplete="off" />
+        <input id="hdle-input" type="text" placeholder="Type a hero (${hdleFilterMode === 'mainstream' ? 'Mainstream MCU' : 'All 136'})..." class="w-full bg-black/60 border border-emerald-400/40 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-400 outline-none focus:border-emerald-300" autocomplete="off" />
         <div id="hdle-suggest" class="mt-1.5 max-h-44 overflow-y-auto space-y-1"></div>
       </div>
     ` : `
@@ -5158,12 +5217,15 @@ function renderHerodle() {
     <div class="space-y-1">${hdleGuesses.length ? hdleGuesses.map(rowHtml).join('') : '<div class="text-center text-[11px] text-slate-500 py-5">Green = exact match · Amber = same zone or threat ↑/↓</div>'}</div>
   `;
 
+  const fltBtn = document.getElementById('btn-hdle-filter');
+  if (fltBtn) fltBtn.onclick = () => { hdleFilterMode = hdleFilterMode === 'all' ? 'mainstream' : 'all'; renderHerodle(); };
+
   if (!over) {
     const inp = document.getElementById('hdle-input');
     const sug = document.getElementById('hdle-suggest');
     const drawSug = () => {
       const q = (inp.value || '').trim().toLowerCase();
-      const hits = pool.filter(p => !guessedNames.has(p.name) && (!q || p.name.toLowerCase().includes(q) || p.domainName.toLowerCase().includes(q) || p.factionShort.toLowerCase().includes(q))).slice(0, q ? 8 : 6);
+      const hits = activePool.filter(p => !guessedNames.has(p.name) && (!q || p.name.toLowerCase().includes(q) || p.domainName.toLowerCase().includes(q) || p.factionShort.toLowerCase().includes(q))).slice(0, q ? 8 : 6);
       sug.innerHTML = hits.map(h => `<button data-hdleguess="${escapeHTML(h.name)}" class="w-full text-left px-3 py-2 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/8 flex justify-between items-center text-[11px]"><span class="font-semibold text-white">${escapeHTML(h.name)}</span><span class="text-[9.5px] font-mono-tech text-slate-400 truncate ml-2">${escapeHTML(h.factionShort)}</span></button>`).join('') || '<div class="text-[10.5px] text-slate-500 px-2 py-1">No matching hero</div>';
       sug.querySelectorAll('[data-hdleguess]').forEach(b => b.onclick = () => submitHerodleGuess(b.dataset.hdleguess));
     };
@@ -5191,9 +5253,19 @@ function submitHerodleGuess(name) {
         st.wins = (st.wins || 0) + 1;
         st.streak = (st.lastWinDay && st.lastWinDay !== day) ? ((st.streak || 0) + 1) : Math.max(1, st.streak || 1);
         st.lastWinDay = day;
-        Registry.state.xp += 120; Registry.save(); updateNavStatus();
+        if (getAuthToken()) {
+          claimIso8Server('herodle').then(r => {
+            if (r?.ok) {
+              updateNavStatus();
+              loadOrdersAndHqData().then(() => renderPlayHubIfOpen());
+              if (!r.data?.alreadyClaimed && r.data?.iso8Awarded > 0) showToast(`+${r.data.iso8Awarded} Iso-8 claimed!`, true);
+            }
+          });
+        } else {
+          Registry.state.xp += 120; Registry.save(); updateNavStatus();
+          showToast('★ Hero-dle Solved! +120 XP & +60 War pts', true);
+        }
         contributeWar(60, hdleTarget.domainId);
-        showToast('★ Hero-dle Solved! +120 XP & +60 War pts', true);
       }
       saveHerodleStore(st);
     } else {
@@ -5211,19 +5283,19 @@ function submitHerodleGuess(name) {
   renderHerodle();
 }
 
-/* --- 2. MULTIVERSE CONNECTIONS (8 Verified 4×4 Marvel Word Grids) --- */
-// [extracted to ES module: /^const CONNECTIONS_PUZZLES = \[/]
-let connPuzzleIdx = 0, connTiles = [], connSelected = [], connSolved = [], connMistakes = 4, connHistory = [], connDone = false, connMsg = '';
+/* --- 2. MULTIVERSE CONNECTIONS (Static + Procedural 4×4 Marvel Word Grids) --- */
+let connPuzzleIdx = 0, connPuzzle = null, connTiles = [], connSelected = [], connSolved = [], connMistakes = 4, connHistory = [], connDone = false, connMsg = '';
 
 function openConnectionsModal() {
   const day = Registry.utcDayKey();
   const seed = day.split('-').reduce((a, b) => (a * 31 + parseInt(b, 10)) >>> 0, 7);
-  connPuzzleIdx = seed % CONNECTIONS_PUZZLES.length;
+  connPuzzleIdx = seed % (CONNECTIONS_PUZZLES.length + 12);
   startConnectionsPuzzle(connPuzzleIdx);
   document.getElementById('connections-modal').classList.remove('hidden');
 }
 function startConnectionsPuzzle(idx) {
-  const pz = CONNECTIONS_PUZZLES[idx];
+  const pz = getConnectionsPuzzle(Registry.utcDayKey(), idx);
+  connPuzzle = pz;
   connTiles = pz.groups.flatMap(g => g.items.map(text => ({ text, cat: g.cat })));
   for (let i = connTiles.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [connTiles[i], connTiles[j]] = [connTiles[j], connTiles[i]]; }
   connSelected = []; connSolved = []; connMistakes = 4; connHistory = []; connDone = false; connMsg = '';
@@ -5233,7 +5305,7 @@ function startConnectionsPuzzle(idx) {
 function renderConnections() {
   const body = document.getElementById('conn-body');
   if (!body) return;
-  const pz = CONNECTIONS_PUZZLES[connPuzzleIdx];
+  const pz = connPuzzle || getConnectionsPuzzle(Registry.utcDayKey(), connPuzzleIdx);
   const shareText = () => `Battleworld Connections (${pz.name})\n${connHistory.join('\n')}\nhttps://battle-world.pages.dev/`;
 
   body.innerHTML = `
@@ -5293,9 +5365,19 @@ function renderConnections() {
       SFX.playChord();
       if (connTiles.length === 0) {
         connDone = true;
-        Registry.state.xp += 100; Registry.save(); updateNavStatus();
+        if (getAuthToken()) {
+          claimIso8Server('connections').then(r => {
+            if (r?.ok) {
+              updateNavStatus();
+              loadOrdersAndHqData().then(() => renderPlayHubIfOpen());
+              if (!r.data?.alreadyClaimed && r.data?.iso8Awarded > 0) showToast(`+${r.data.iso8Awarded} Iso-8 claimed!`, true);
+            }
+          });
+        } else {
+          Registry.state.xp += 100; Registry.save(); updateNavStatus();
+          showToast('★ Connections Solved! +100 XP & +50 War pts', true);
+        }
         contributeWar(50);
-        showToast('★ Connections Solved! +100 XP & +50 War pts', true);
       }
     } else {
       connMistakes--;
@@ -5313,7 +5395,7 @@ function renderConnections() {
   const shB = document.getElementById('btn-conn-share');
   if (shB) shB.onclick = () => { navigator.clipboard?.writeText(shareText()); showToast('Connections grid copied!'); };
   const rpB = document.getElementById('btn-conn-replay');
-  if (rpB) rpB.onclick = () => { connPuzzleIdx = (connPuzzleIdx + 1) % CONNECTIONS_PUZZLES.length; startConnectionsPuzzle(connPuzzleIdx); };
+  if (rpB) rpB.onclick = () => { connPuzzleIdx = (connPuzzleIdx + 1) % (CONNECTIONS_PUZZLES.length + 12); startConnectionsPuzzle(connPuzzleIdx); };
 }
 
 /* --- 3. INCURSION INTERCEPTOR (Live 45-Sec 3D Globe Defense Arcade Game!) --- */
@@ -5341,7 +5423,7 @@ function startInterceptor() {
   // Spawn 2 initial rifts on the hemisphere currently facing the player!
   spawnInterceptorRift(true);
   spawnInterceptorRift(true);
-  showToast('Spin the globe & tap glowing crimson rifts!', true);
+  showToast('Tap Crimson Scout (1×), Violet Armored (2×), Gold Stabilizer (+1❤ & Shockwave)!', true);
 }
 function spawnInterceptorRift(frontHemisphere = false) {
   if (!interceptorGroup || !camera) return;
@@ -5354,30 +5436,61 @@ function spawnInterceptorRift(frontHemisphere = false) {
     const dot = cand.dot(camDir);
     if (!frontHemisphere || dot > 0.25) { dir = cand; break; }
   }
+  const roll = Math.random();
+  const type = roll < 0.16 ? 'stabilizer' : (roll < 0.42 ? 'armored' : 'scout');
+  const hp = type === 'armored' ? 2 : 1;
+  const coreColor = type === 'stabilizer' ? 0xfacc15 : (type === 'armored' ? 0xa855f7 : 0xff2e63);
+  const ringColor = type === 'stabilizer' ? 0x10b981 : (type === 'armored' ? 0xf59e0b : 0xfde047);
   const pos = dir.multiplyScalar(GLOBE_RADIUS + 0.085);
   const g = new THREE.Group();
   const id = 'rift_' + (intIdSeq++);
   g.userData.riftId = id;
-  const core = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), new THREE.MeshBasicMaterial({ color: 0xff2e63 }));
+  const coreMat = new THREE.MeshBasicMaterial({ color: coreColor });
+  const core = new THREE.Mesh(new THREE.SphereGeometry(type === 'armored' ? 0.068 : 0.055, 16, 16), coreMat);
   core.userData.riftId = id;
-  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.185, 10, 10), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.195, 10, 10), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
   hit.userData.riftId = id;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.095, 24), new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.92 }));
+  const ringMat = new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.072, type === 'armored' ? 0.11 : 0.095, 24), ringMat);
   ring.userData.riftId = id;
   g.add(core, hit, ring);
   g.position.copy(pos);
   g.lookAt(pos.clone().multiplyScalar(2));
   interceptorGroup.add(g);
-  intRifts.push({ id, mesh: g, ring, core, born: performance.now(), life: 6800 - Math.min(2200, intHits * 110) });
+  intRifts.push({ id, type, hp, maxHp: hp, mesh: g, ring, core, coreMat, ringMat, born: performance.now(), life: (type === 'armored' ? 7600 : 6800) - Math.min(2200, intHits * 110) });
 }
 function hitInterceptorRift(id) {
   const idx = intRifts.findIndex(r => r.id === id);
   if (idx === -1) return;
   const r = intRifts[idx];
+  if (r.hp > 1) {
+    r.hp -= 1;
+    r.coreMat.color.setHex(0xff2e63);
+    r.ringMat.color.setHex(0xfde047);
+    r.core.scale.setScalar(0.8);
+    try { navigator.vibrate?.(16); } catch {}
+    SFX.playHover?.();
+    return;
+  }
   interceptorGroup.remove(r.mesh);
   intRifts.splice(idx, 1);
   intHits++; intCombo++; intMaxCombo = Math.max(intMaxCombo, intCombo);
-  intScore += 25 * Math.min(5, intCombo);
+  const mult = Math.min(5, intCombo);
+  if (r.type === 'armored') {
+    intScore += 50 * mult;
+  } else if (r.type === 'stabilizer') {
+    intScore += 35 * mult;
+    if (intHearts < 3) intHearts++;
+    if (intRifts.length > 0) {
+      const extra = intRifts.pop();
+      interceptorGroup.remove(extra.mesh);
+      intHits++;
+      intScore += 25 * mult;
+    }
+    showToast('⚡ Stabilizer Cleared! +1 Heart & Shockwave!');
+  } else {
+    intScore += 25 * mult;
+  }
   try { navigator.vibrate?.(22); } catch {}
   SFX.playChord();
   updateInterceptorHUD();
@@ -5422,8 +5535,20 @@ function stopInterceptor(showSummary = true) {
   if (!showSummary) return;
   const best = Math.max(getInterceptorBest(), intScore);
   try { localStorage.setItem(INT_BEST_KEY, String(best)); } catch {}
+  const qualifiedIso8 = intScore >= 250;
   const xpGain = Math.min(180, Math.round(intScore * 0.25));
-  if (xpGain > 0) {
+  if (getAuthToken()) {
+    if (qualifiedIso8) {
+      claimIso8Server('interceptor', { score: intScore }).then(r => {
+        if (r?.ok) {
+          updateNavStatus();
+          loadOrdersAndHqData().then(() => renderPlayHubIfOpen());
+          if (!r.data?.alreadyClaimed && r.data?.iso8Awarded > 0) showToast(`+${r.data.iso8Awarded} Iso-8 claimed!`, true);
+        }
+      });
+    }
+    if (xpGain > 0 || qualifiedIso8) contributeWar(Math.min(120, Math.max(40, Math.round(intScore * 0.15))));
+  } else if (xpGain > 0) {
     Registry.state.xp += xpGain; Registry.save(); updateNavStatus();
     contributeWar(Math.min(120, Math.round(xpGain * 0.6)));
   }
@@ -5432,7 +5557,8 @@ function stopInterceptor(showSummary = true) {
     <div class="ge-card rounded-xl p-3"><div class="text-[9px] font-mono-tech text-slate-400 uppercase">Score</div><div class="font-display font-bold text-amber-300 text-xl">${intScore}</div></div>
     <div class="ge-card rounded-xl p-3"><div class="text-[9px] font-mono-tech text-slate-400 uppercase">Best</div><div class="font-display font-bold text-emerald-300 text-xl">${best}</div></div>
     <div class="ge-card rounded-xl p-3"><div class="text-[9px] font-mono-tech text-slate-400 uppercase">Intercepted</div><div class="font-display font-bold text-sky-300 text-lg">${intHits} rifts</div></div>
-    <div class="ge-card rounded-xl p-3"><div class="text-[9px] font-mono-tech text-slate-400 uppercase">Reward</div><div class="font-display font-bold text-emerald-300 text-lg">+${xpGain} XP</div></div>
+    <div class="ge-card rounded-xl p-3"><div class="text-[9px] font-mono-tech text-slate-400 uppercase">Reward</div><div class="font-display font-bold ${qualifiedIso8 ? 'text-cyan-300' : 'text-emerald-300'} text-sm">${qualifiedIso8 ? '+75 Iso-8 & +100 XP' : (getAuthToken() ? 'Need 250+ for Iso-8' : `+${xpGain} XP`)}</div></div>
+    <div class="col-span-2 text-[9.5px] font-mono-tech text-slate-400 text-center pt-1">Scout (Crimson 1×) · Armored (Violet 2×) · Stabilizer (Gold +1❤ &amp; Shockwave)</div>
   `;
   document.getElementById('interceptor-modal').classList.remove('hidden');
 }
@@ -5535,7 +5661,10 @@ window.addEventListener('load', async () => {
   try {
     const tex=await buildBattleworldMaps(currentQuality, (pct,msg)=>{const b=document.getElementById('loading-bar'),s=document.getElementById('loading-status');if(b)b.style.width=`${pct}%`;if(s)s.textContent=msg;});
     initScene(tex); bindUI(); bindFlagshipUI(); clearTimeout(watchdog); dismissLoading(true); startLoop();
-    Registry.hydrateFromCloud().then(r => { if (r.ok) { updateNavStatus(); updateAvatarUI(); buildLiveGlobeBeacons(); if (isPassportOpen()) renderPassportHub(); paintFactionHeatmap(textures); updatePinVisuals(); buildEasterEggRelics(); renderMysteryRingsOnGlobe(); } }).catch(() => {});
+    Registry.hydrateFromCloud().then(r => {
+      if (r.ok) { updateNavStatus(); updateAvatarUI(); buildLiveGlobeBeacons(); if (isPassportOpen()) renderPassportHub(); paintFactionHeatmap(textures); updatePinVisuals(); buildEasterEggRelics(); renderMysteryRingsOnGlobe(); }
+      loadOrdersAndHqData().catch(() => {});
+    }).catch(() => { loadOrdersAndHqData().catch(() => {}); });
   } catch(err){ clearTimeout(watchdog); console.error('Init error:',err); try{bindUI();}catch(e2){} dismissLoading(false); showToast('Fallback active — Passport & Quizzes ready.'); }
 });
   

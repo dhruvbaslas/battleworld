@@ -240,43 +240,7 @@
     </div>
   </div>
 
-  <!-- TOP DOCK -->
-  <nav id="top-dock" class="hud-chrome fixed flex items-center gap-1 ge-glass rounded-2xl p-1 pointer-events-auto" aria-label="Primary navigation">
-    <button id="nav-explore" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-100 hover:bg-white/10 flex items-center gap-1 whitespace-nowrap">
-      <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <span>Explore</span>
-    </button>
-    <button id="nav-hometown" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-100 hover:bg-white/10 flex items-center gap-1 whitespace-nowrap" title="Find your real city on Battleworld">
-      <span class="text-cyan-300">⌖</span><span class="hidden sm:inline">My City</span>
-    </button>
-    <button id="nav-tour" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-100 hover:bg-white/10 flex items-center gap-1 whitespace-nowrap">
-      <span class="text-amber-300">✦</span><span class="hidden sm:inline">Tour</span>
-    </button>
-    <button id="nav-story" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-100 hover:bg-white/10 flex items-center gap-1 whitespace-nowrap" title="Playable Lore Chronicle Timeline">
-      <span class="text-violet-300">▶</span><span>Story</span>
-    </button>
-    <button id="nav-expedition" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-100 hover:bg-white/10 flex items-center gap-1 whitespace-nowrap">
-      <span class="text-rose-300">◈</span><span class="hidden sm:inline">Expedition</span>
-    </button>
-    <button id="nav-quiz" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-100 hover:bg-white/10 flex items-center gap-1 whitespace-nowrap">
-      <span class="text-sky-300">?</span><span>Play</span>
-    </button>
-    <button id="nav-passport" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/15 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 flex items-center gap-1.5 whitespace-nowrap">
-      <span id="nav-passport-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
-      <span id="nav-passport-label">Join</span>
-      <span id="nav-passport-xp" class="hidden sm:inline font-mono-tech text-[10px] text-amber-300 tabular-nums"></span>
-    </button>
-  </nav>
 
-  <!-- FIRST-TIME QUICK-START CHIPS (disappear on click / dismiss) -->
-  <div id="quick-chips" class="hidden hud-chrome fixed left-1/2 -translate-x-1/2 z-[28] flex flex-wrap justify-center gap-1.5 max-w-[92vw]" style="bottom: calc(var(--safe-bottom) + 64px);">
-    <button id="qc-hometown" class="ge-glass px-3 py-1.5 rounded-full text-[11px] font-semibold text-cyan-200 border border-cyan-400/45 hover:bg-cyan-500/20 flex items-center gap-1">⌖ Find My City</button>
-    <button id="qc-story" class="ge-glass px-3 py-1.5 rounded-full text-[11px] font-semibold text-violet-200 border border-violet-400/45 hover:bg-violet-500/20 flex items-center gap-1">▶ Watch Lore Story</button>
-    <button id="qc-mystery" class="ge-glass px-3 py-1.5 rounded-full text-[11px] font-semibold text-rose-200 border border-rose-400/45 hover:bg-rose-500/20 flex items-center gap-1">🎯 Daily Mystery</button>
-    <button id="qc-dilemma" class="ge-glass px-3 py-1.5 rounded-full text-[11px] font-semibold text-amber-200 border border-amber-400/45 hover:bg-amber-500/20 flex items-center gap-1">⚖ Daily Dilemma</button>
-    <button id="qc-tour" class="hidden sm:flex ge-glass px-3 py-1.5 rounded-full text-[11px] font-semibold text-emerald-200 border border-emerald-400/45 hover:bg-emerald-500/20 items-center gap-1">✦ 30s Tour</button>
-    <button id="qc-close" class="ge-glass w-7 h-7 rounded-full text-[11px] text-slate-400 hover:text-white flex items-center justify-center" aria-label="Dismiss tips">✕</button>
-  </div>
 
   <!-- EXPLORE DRAWER -->
   <div id="explore-drawer" class="hidden hud-chrome ge-glass rounded-2xl p-3 space-y-2.5 max-h-[75dvh] overflow-y-auto">
@@ -384,46 +348,8 @@
     </div>
   </div>
 
-  <!-- BOTTOM-LEFT ZOOM + COMPASS + TELEMETRY -->
-  <div id="bottom-left-hud" class="hud-chrome fixed z-20 flex flex-col gap-2 pointer-events-none" style="bottom: calc(var(--safe-bottom) + 12px); left: calc(var(--safe-left) + 10px);">
-    <div id="mini-globe" class="hidden ge-glass rounded-xl p-1.5 w-[132px] pointer-events-auto">
-      <div class="relative w-full h-[60px] rounded-md overflow-hidden bg-gradient-to-b from-[#06203a] via-[#1c4b2c] to-[#2e1e26] border border-white/10">
-        <div class="absolute left-0 right-0 border-t border-dashed border-amber-400/70" style="top:67.7%"></div>
-        <div id="mini-globe-dot" class="absolute w-2.5 h-2.5 -ml-[5px] -mt-[5px] rounded-full bg-emerald-400 border border-white shadow"></div>
-      </div>
-      <div class="text-[8px] font-mono-tech text-slate-400 text-center mt-0.5 uppercase tracking-wider">Mini-Globe · -32°S</div>
-    </div>
-    <div class="flex items-center gap-1.5 pointer-events-auto">
-      <div class="flex items-center gap-0.5 ge-glass rounded-xl p-1">
-        <button id="btn-zoom-in" class="mob-tap w-7 h-7 rounded-lg hover:bg-white/10 text-xs font-bold text-slate-200" title="Zoom In">+</button>
-        <button id="btn-zoom-out" class="mob-tap w-7 h-7 rounded-lg hover:bg-white/10 text-xs font-bold text-slate-200" title="Zoom Out">−</button>
-        <button id="btn-compass" class="mob-tap w-7 h-7 rounded-lg hover:bg-white/10 text-[10px] font-bold text-amber-300" title="Reset North">N</button>
-      </div>
-      <div id="telemetry-strip" class="ge-glass rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 text-[10px] font-mono-tech text-slate-300 tabular-nums">
-        <span id="telemetry-coords">LAT 0.0°N · LON 0.0°E</span>
-        <span class="hidden sm:inline text-white/20">|</span>
-        <span id="telemetry-elev" class="hidden sm:inline text-emerald-300">ELEV 0 m</span>
-        <span class="hidden xl:inline text-white/20">|</span>
-        <span id="telemetry-temp" class="hidden xl:inline text-amber-300">--°C</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- INTERACTIVE ERA TIMELINE SCRUBBER + COUNTDOWN -->
-  <div id="era-scrubber-bar" class="hud-chrome hidden lg:flex fixed left-1/2 -translate-x-1/2 z-20 ge-glass px-3 py-1 rounded-full items-center gap-2 border border-amber-400/25 pointer-events-auto" style="bottom: calc(var(--safe-bottom) + 12px);">
-    <div class="flex items-center gap-0.5 text-[9.5px] font-mono-tech">
-      <button data-scrub="1984" class="scrub-btn px-2 py-0.5 rounded-full text-slate-300 hover:bg-white/10">1984</button>
-      <button data-scrub="2015" class="scrub-btn px-2 py-0.5 rounded-full text-slate-300 hover:bg-white/10">2015</button>
-      <button data-scrub="2026" class="scrub-btn px-2 py-0.5 rounded-full text-slate-300 hover:bg-white/10">2026</button>
-      <button data-scrub="ALL" class="scrub-btn active px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/45 font-bold">ALL</button>
-    </div>
-    <span class="text-white/20 text-[9px]">|</span>
-    <span id="sw-countdown" class="text-[9.5px] font-mono-tech text-amber-300/90 tracking-wider whitespace-nowrap"></span>
-  </div>
-
-  <!-- BOTTOM-RIGHT RADAR + CENSUS + CONTROLS -->
-  <div id="bottom-right-hud" class="hud-chrome fixed z-20 flex flex-col items-end gap-2 pointer-events-none" style="bottom: calc(var(--safe-bottom) + 12px); right: calc(var(--safe-right) + 10px);">
-    <div id="controls-drawer" class="hidden ge-glass rounded-2xl p-3 pointer-events-auto w-[308px] sm:w-[330px] space-y-2 max-h-[calc(100dvh-136px)] overflow-y-auto">
+  <!-- ATLAS CONTROLS DRAWER (direct child of body, opened by Map Layers FAB) -->
+  <div id="controls-drawer" class="hidden hud-chrome ge-glass rounded-2xl p-3 pointer-events-auto w-[308px] sm:w-[330px] space-y-2 max-h-[calc(100dvh-136px)] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-white/10 pb-2">
         <span class="font-display text-xs font-bold uppercase tracking-wider text-white">Atlas Controls</span>
         <button id="btn-close-controls" class="text-slate-400 hover:text-white p-1">✕</button>
@@ -502,20 +428,6 @@
       </button>
       <div class="text-[8.5px] text-slate-500 text-center pt-1 border-t border-white/10 leading-snug">Unofficial fan-made atlas. Not affiliated with Marvel Entertainment or Disney.</div>
     </div>
-    <div class="flex items-center gap-1 sm:gap-1.5 pointer-events-auto">
-      <button id="btn-radar-toggle" class="mob-tap ge-glass px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-purple-200 hover:border-purple-400/60 transition flex items-center gap-1" title="Anomaly & Relic Radar">
-        <span>◎</span><span class="btn-lbl">Radar</span>
-      </button>
-      <button id="btn-census-toggle" class="mob-tap ge-glass px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-amber-200 hover:border-amber-400/60 transition flex items-center gap-1" title="Live Citizen Census">
-        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-        <span>Census</span>
-      </button>
-      <button id="btn-controls-toggle" class="mob-tap ge-glass px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-white hover:border-emerald-400/60 transition flex items-center gap-1" title="Atlas Controls">
-        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-        <span>Controls</span>
-      </button>
-    </div>
-  </div>
 
   <!-- UNIFIED PASSPORT HUB (Name#Number ID + Faction Quiz + Supremacy Card + Stamps + Relics + Sources) -->
   <aside id="passport-hub" class="bw-sheet sheet-full side-drawer closed hud-chrome ge-glass border border-emerald-400/35 shadow-2xl">
@@ -737,7 +649,6 @@
       <div class="px-5 pt-3 pb-2.5 border-b border-white/10 flex items-center gap-1.5 text-[11px] font-semibold">
         <button data-qtrack="marvel" class="qtrack-btn active flex-1 py-2 rounded-2xl border border-white/10 text-slate-200 whitespace-nowrap transition">⚡ Lore Quiz</button>
         <button data-qtrack="world" class="qtrack-btn flex-1 py-2 rounded-2xl border border-white/10 text-slate-200 whitespace-nowrap transition">🌍 World Atlas</button>
-        <button data-qtrack="mystery" class="qtrack-btn flex-1 py-2 rounded-2xl border border-white/10 text-slate-200 whitespace-nowrap transition">🎯 Mystery</button>
       </div>
       <div id="quiz-body" class="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-xs"></div>
     </div>

@@ -252,3 +252,19 @@ export function measureSignalToStop(guessDomain, targetDomain) {
   const km = haversineDistance(guessDomain, targetDomain);
   return { km, band: classifySignalBand(guessDomain.id === targetDomain.id ? 0 : km) };
 }
+
+export function shuffleDecodeChoices(choices = [], seedStr = 'bw') {
+  const arr = [...choices];
+  let h = 2166136261;
+  const s = String(seedStr || 'bw');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  for (let i = arr.length - 1; i > 0; i--) {
+    h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+    const j = h % (i + 1);
+    const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  return arr;
+}

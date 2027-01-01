@@ -1288,6 +1288,25 @@ export const INTEL_WORLD_BANK = generateProceduralAtlasBank(DOMAINS);
 export const OVERCHARGE_POOL = [...INTEL_MARVEL_BANK, ...INTEL_WORLD_BANK]
   .filter(q => q.q.length <= 90 && q.opts.length === 4);
 
+// Curated draw weighting so World Atlas rounds lead with rich landmarks & geography instead of repetitive fill-in-the-blank spam
+function prioritizeCuratedPool(track, pool, rng) {
+  if (track !== 'world') return shuffleArray(pool, rng);
+  const tier1 = []; // Hand-authored world landmarks + Earth twin/country/neighbor/shield Qs
+  const tier2 = []; // Procedural biome / belt / baron Qs
+  for (const q of pool) {
+    if (q.id.startsWith('w') || q.id.startsWith('pa-ctry-') || q.id.startsWith('pa-twin-') || q.id.startsWith('pa-nbr-') || q.id.startsWith('pa-shld-')) {
+      tier1.push(q);
+    } else {
+      tier2.push(q);
+    }
+  }
+  return [...shuffleArray(tier1, rng), ...shuffleArray(tier2, rng)];
+}
+
+export function getCuratedQuizMix(track = 'intel', count = 5, rng = Math.random) {
+  return drawNextQuestions(track, count, rng);
+}
+
 // No-Repeat Question Queue persisted in localStorage
 export function drawNextQuestions(track, count = 5, rng = Math.random) {
   const bank = track === 'world' ? INTEL_WORLD_BANK : (track === 'overcharge' ? OVERCHARGE_POOL : INTEL_MARVEL_BANK);
@@ -1303,9 +1322,9 @@ export function drawNextQuestions(track, count = 5, rng = Math.random) {
       pool = bank.filter(q => q.id !== entry.lastId && !picked.some(p => p.id === q.id));
       if (pool.length === 0) pool = [...bank];
     }
-    const shuffled = shuffleArray(pool, rng);
+    const ordered = prioritizeCuratedPool(track, pool, rng);
     const need = count - picked.length;
-    const take = shuffled.slice(0, need);
+    const take = ordered.slice(0, need);
     take.forEach(q => {
       picked.push(q);
       seenSet.add(q.id);
@@ -1801,3 +1820,95 @@ export const CONNECTIONS_PUZZLES = [
     ]
   }
 ];
+
+const PROCEDURAL_CONN_POOLS = [
+  { cat: 'Desert Realms', items: () => DOMAINS.filter(d => d.biome === 'desert').map(d => d.name.replace(/^The /, '')) },
+  { cat: 'Alpine Realms', items: () => DOMAINS.filter(d => d.biome === 'alpine').map(d => d.name.replace(/^The /, '')) },
+  { cat: 'Urban Realms', items: () => DOMAINS.filter(d => d.biome === 'urban').map(d => d.name.replace(/^The /, '')) },
+  { cat: 'Gamma / Volcanic', items: () => DOMAINS.filter(d => d.biome === 'gamma').map(d => d.name.replace(/^The /, '')) },
+  { cat: 'MCU-Featured Realms', items: () => DOMAINS.filter(d => d.source === 'MCU').map(d => d.name.replace(/^The /, '')) },
+  { cat: 'Tech Affinity Domains', items: () => DOMAINS.filter(d => d.affinity === 'tech').map(d => d.name.replace(/^The /, '')) },
+  { cat: 'Mystic Affinity Domains', items: () => DOMAINS.filter(d => d.affinity === 'mystic').map(d => d.name.replace(/^The /, '')) },
+  { cat: 'North Zone Realms', items: () => DOMAINS.filter(d => d.zone === 'North').map(d => d.name.replace(/^The /, '')) },
+  { cat: 'Island Realms', items: () => DOMAINS.filter(d => d.zone === 'Island').map(d => d.name.replace(/^The /, '')) },
+  { cat: 'Exile / Border Realms', items: () => DOMAINS.filter(d => d.zone === 'Exile' || d.zone === 'Border').map(d => d.name.replace(/^The /, '')) },
+  { cat: 'Earth Twins in USA', items: () => DOMAINS.filter(d => d.country === 'USA').map(d => d.realWorldTwin.split(',')[0].trim()) },
+  { cat: 'Real-World Landmarks', items: () => DOMAINS.map(d => d.realWorldTwin.split(',')[0].trim()) },
+];
+
+export function getConnectionsPuzzle(dayKey = '2026-12-31', idx = null) {
+  const daySeed = String(dayKey || '2026-12-31').split('-').reduce((a, b) => (a * 31 + (parseInt(b, 10) || 0)) >>> 0, 7);
+  const totalCount = CONNECTIONS_PUZZLES.length + 12;
+  const pIdx = idx === null ? (daySeed % totalCount) : (((Number(idx) || 0) % totalCount) + totalCount) % totalCount;
+  if (pIdx < CONNECTIONS_PUZZLES.length) return CONNECTIONS_PUZZLES[pIdx];
+
+  const genIdx = pIdx - CONNECTIONS_PUZZLES.length;
+  const seed = (daySeed + genIdx * 97) >>> 0;
+  const colors = [
+    { color: '#facc15', emoji: '🟨' },
+    { color: '#34d399', emoji: '🟩' },
+    { color: '#38bdf8', emoji: '🟦' },
+    { color: '#c084fc', emoji: '🟪' },
+  ];
+
+  // 6 disjoint attribute schemas (zero cross-group overlap) × 2 non-overlapping slice offsets = 12 distinct procedural grids
+  const twinName = d => String(d.realWorldTwin || '').split(',')[0].trim();
+  const presets = [
+    [
+      { cat: 'Desert Realms', pool: DOMAINS.filter(d => d.biome === 'desert').map(d => d.name) },
+      { cat: 'Alpine Realms', pool: DOMAINS.filter(d => d.biome === 'alpine').map(d => d.name) },
+      { cat: 'Urban Realms', pool: DOMAINS.filter(d => d.biome === 'urban').map(d => d.name) },
+      { cat: 'Gamma Realms', pool: DOMAINS.filter(d => d.biome === 'gamma').map(d => d.name) },
+    ],
+    [
+      { cat: 'Mystic Affinity', pool: DOMAINS.filter(d => d.affinity === 'mystic').map(d => d.name) },
+      { cat: 'Tech Affinity', pool: DOMAINS.filter(d => d.affinity === 'tech').map(d => d.name) },
+      { cat: 'Cosmic · North Zone', pool: DOMAINS.filter(d => d.affinity === 'cosmic' && d.zone === 'North').map(d => d.name) },
+      { cat: 'Cosmic · South & Islands', pool: DOMAINS.filter(d => d.affinity === 'cosmic' && d.zone !== 'North').map(d => d.name) },
+    ],
+    [
+      { cat: 'Threat 1–2 Realms', pool: DOMAINS.filter(d => d.threat <= 2).map(d => d.name) },
+      { cat: 'Threat 3 Realms', pool: DOMAINS.filter(d => d.threat === 3).map(d => d.name) },
+      { cat: 'Threat 4 Realms', pool: DOMAINS.filter(d => d.threat === 4).map(d => d.name) },
+      { cat: 'Threat 5 Realms', pool: DOMAINS.filter(d => d.threat === 5).map(d => d.name) },
+    ],
+    [
+      { cat: 'North Zone Realms', pool: DOMAINS.filter(d => d.zone === 'North').map(d => d.name) },
+      { cat: 'Central Zone Realms', pool: DOMAINS.filter(d => d.zone === 'Central').map(d => d.name) },
+      { cat: 'Island Zone Realms', pool: DOMAINS.filter(d => d.zone === 'Island').map(d => d.name) },
+      { cat: 'Exile & Border Realms', pool: DOMAINS.filter(d => d.zone === 'Exile' || d.zone === 'Border').map(d => d.name) },
+    ],
+    [
+      { cat: 'Desert Earth Twins', pool: DOMAINS.filter(d => d.biome === 'desert').map(twinName) },
+      { cat: 'Alpine Earth Twins', pool: DOMAINS.filter(d => d.biome === 'alpine').map(twinName) },
+      { cat: 'Urban Earth Twins', pool: DOMAINS.filter(d => d.biome === 'urban').map(twinName) },
+      { cat: 'Gamma Earth Twins', pool: DOMAINS.filter(d => d.biome === 'gamma').map(twinName) },
+    ],
+    [
+      { cat: 'Threat 1–2 Twins', pool: DOMAINS.filter(d => d.threat <= 2).map(twinName) },
+      { cat: 'Threat 3 Twins', pool: DOMAINS.filter(d => d.threat === 3).map(twinName) },
+      { cat: 'Threat 4 Twins', pool: DOMAINS.filter(d => d.threat === 4).map(twinName) },
+      { cat: 'Threat 5 Twins', pool: DOMAINS.filter(d => d.threat === 5).map(twinName) },
+    ],
+  ];
+
+  const baseSet = presets[genIdx % presets.length];
+  const cycleShift = Math.floor(genIdx / presets.length) * 4;
+  const used = new Set();
+  const groups = baseSet.map((g, gi) => {
+    const cleanPool = [...new Set(g.pool)].filter(it => it && !used.has(it));
+    const offset = ((seed % Math.max(1, cleanPool.length)) + cycleShift) % Math.max(1, cleanPool.length);
+    const items = [];
+    for (let k = 0; k < cleanPool.length && items.length < 4; k++) {
+      const cand = cleanPool[(offset + k) % cleanPool.length];
+      if (!used.has(cand)) { used.add(cand); items.push(cand); }
+    }
+    return { cat: g.cat, color: colors[gi].color, emoji: colors[gi].emoji, items };
+  });
+
+  // Fallback to static if any group has < 4 items
+  if (groups.some(g => g.items.length < 4) || new Set(groups.flatMap(g => g.items)).size !== 16) {
+    return CONNECTIONS_PUZZLES[pIdx % CONNECTIONS_PUZZLES.length];
+  }
+  return { name: `Atlas Grid #${pIdx + 1}`, groups };
+}

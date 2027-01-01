@@ -6,73 +6,195 @@
   <title>Battleworld Admin Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { background: #04070f; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
+    html, body { background: #04070f; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; }
     .card { background: rgba(12, 18, 32, 0.92); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; }
     .tab-btn.active { background: rgba(16,185,129,0.22); border-color: rgba(52,211,153,0.65); color: #d1fae5; }
+    .adm-input {
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 13px;
+      color: #f8fafc;
+      outline: none;
+      width: 100%;
+    }
+    .adm-input:focus { border-color: rgba(52, 211, 153, 0.8); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2); }
   </style>
 </head>
 <body class="min-h-screen p-4 sm:p-6">
   <div class="max-w-5xl mx-auto space-y-4">
     <header class="card p-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <div class="text-[10px] font-mono uppercase tracking-widest text-emerald-400 font-bold">Zero Trust Protected</div>
-        <h1 class="text-xl font-bold text-white">Battleworld v2.0 Admin Portal</h1>
+        <div id="auth-kicker" class="text-[10px] font-mono uppercase tracking-widest text-emerald-400 font-bold">Battleworld v2.3 Command</div>
+        <h1 class="text-xl font-bold text-white">Battleworld Admin Portal</h1>
       </div>
-      <div class="flex items-center gap-2">
-        <span id="auth-pill" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/35">Checking Access...</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="auth-pill" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/35">Checking Session...</span>
+        <button id="btn-signout" type="button" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-xs font-semibold">Sign Out</button>
         <a href="/" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">← Back to Globe</a>
       </div>
     </header>
 
-    <nav class="flex flex-wrap gap-2">
-      <button data-tab="citizens" class="tab-btn active px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">1. Citizens</button>
-      <button data-tab="war" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">2. War Overrides</button>
-      <button data-tab="dispatch" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">3. Updates &amp; Dispatch</button>
-      <button data-tab="config" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">4. Live Balance Tuning</button>
-      <button data-tab="telemetry" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">5. Telemetry</button>
+    <!-- Admin Passcode Sign-In Card (shown whenever unauthenticated or on 401/403) -->
+    <section id="admin-signin-card" class="hidden card p-5 sm:p-6 max-w-md mx-auto space-y-4 border border-emerald-400/30 shadow-2xl" aria-labelledby="signin-title">
+      <div>
+        <div class="text-[10px] font-mono uppercase tracking-widest text-emerald-400 font-bold">Restricted Command Access</div>
+        <h2 id="signin-title" class="text-lg font-bold text-white mt-0.5">Admin Passcode Sign-In</h2>
+        <p class="text-xs text-slate-300 mt-1 leading-relaxed">Sign in with your Battleworld admin passcode or authenticate via Cloudflare Access Zero Trust.</p>
+      </div>
+
+      <div id="admin-setup-guide" class="hidden p-3.5 rounded-xl bg-amber-500/12 border border-amber-400/40 text-xs text-amber-100 space-y-1.5">
+        <div class="font-bold text-amber-300">Admin Authentication Not Configured Yet</div>
+        <p class="text-[11.5px] text-amber-100/90 leading-relaxed">
+          To enable admin login, configure either:
+        </p>
+        <ul class="list-disc pl-4 space-y-1 text-[11px] text-slate-200">
+          <li><strong>Passcode Auth:</strong> Set <code class="px-1 py-0.5 rounded bg-black/50 text-emerald-300">ADMIN_PASSCODE</code> in Cloudflare Pages environment secrets (or <code class="px-1 py-0.5 rounded bg-black/50 text-emerald-300">.dev.vars</code> locally).</li>
+          <li><strong>Cloudflare Access:</strong> Enable Zero Trust Access on <code class="px-1 py-0.5 rounded bg-black/50 text-sky-300">/admin*</code> and <code class="px-1 py-0.5 rounded bg-black/50 text-sky-300">/api/admin/*</code>.</li>
+        </ul>
+      </div>
+
+      <form id="admin-login-form" class="space-y-3" novalidate>
+        <div class="space-y-1.5">
+          <label for="admin-passcode" class="block text-xs font-semibold text-slate-200">Admin Passcode</label>
+          <input id="admin-passcode" name="passcode" type="password" required autocomplete="current-password" placeholder="Enter ADMIN_PASSCODE..." class="adm-input" />
+        </div>
+        <div id="admin-login-err" role="alert" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-400/45 text-rose-200 text-xs font-medium"></div>
+        <button id="admin-login-btn" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">Sign In to Admin Portal</button>
+      </form>
+    </section>
+
+    <nav id="admin-nav" class="hidden flex flex-wrap gap-2" aria-label="Admin sections">
+      <button type="button" data-tab="citizens" class="tab-btn active px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">1. Citizens</button>
+      <button type="button" data-tab="war" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">2. War Overrides</button>
+      <button type="button" data-tab="dispatch" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">3. Updates &amp; Dispatch</button>
+      <button type="button" data-tab="config" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">4. Live Balance Tuning</button>
+      <button type="button" data-tab="telemetry" class="tab-btn px-3.5 py-2 rounded-xl border border-white/10 text-xs font-semibold">5. Telemetry</button>
     </nav>
 
-    <div id="status-bar" class="hidden card p-3 text-xs"></div>
-    <main id="panel" class="card p-5 text-sm"></main>
+    <div id="status-bar" class="hidden card p-3 text-xs" role="status"></div>
+    <main id="panel" class="hidden card p-5 text-sm"></main>
   </div>
 
   <script type="module">
     const panel = document.getElementById('panel');
+    const adminNav = document.getElementById('admin-nav');
+    const signinCard = document.getElementById('admin-signin-card');
+    const setupGuide = document.getElementById('admin-setup-guide');
+    const loginForm = document.getElementById('admin-login-form');
+    const passcodeInput = document.getElementById('admin-passcode');
+    const loginErr = document.getElementById('admin-login-err');
+    const loginBtn = document.getElementById('admin-login-btn');
+    const signOutBtn = document.getElementById('btn-signout');
     const authPill = document.getElementById('auth-pill');
+    const authKicker = document.getElementById('auth-kicker');
     const statusBar = document.getElementById('status-bar');
+
     let activeTab = 'citizens';
+    let sessionState = {
+      authenticated: false,
+      mode: 'none',
+      passcodeConfigured: false,
+      accessConfigured: false,
+    };
 
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
     function notify(msg, ok = true) {
       statusBar.textContent = msg;
       statusBar.className = `card p-3 text-xs font-semibold ${ok ? 'text-emerald-300 border-emerald-400/40' : 'text-rose-300 border-rose-400/40'}`;
+      statusBar.classList.remove('hidden');
       setTimeout(() => statusBar.classList.add('hidden'), 5000);
+    }
+
+    function showLoginError(msg) {
+      if (!msg) {
+        loginErr.classList.add('hidden');
+        loginErr.textContent = '';
+        return;
+      }
+      loginErr.textContent = msg;
+      loginErr.classList.remove('hidden');
+    }
+
+    function applyAuthView(auth, errMessage = '') {
+      if (auth) {
+        signinCard.classList.add('hidden');
+        adminNav.classList.remove('hidden');
+        panel.classList.remove('hidden');
+        signOutBtn.classList.remove('hidden');
+        const modeLabel = sessionState.mode === 'cf-access'
+          ? 'CF Access Verified'
+          : (sessionState.mode === 'dev' ? 'Local Dev Verified' : 'Passcode Verified');
+        authPill.textContent = modeLabel;
+        authPill.className = 'text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        authKicker.textContent = sessionState.mode === 'cf-access' ? 'Zero Trust Protected' : 'Session Authenticated';
+      } else {
+        adminNav.classList.add('hidden');
+        panel.classList.add('hidden');
+        statusBar.classList.add('hidden');
+        signOutBtn.classList.add('hidden');
+        signinCard.classList.remove('hidden');
+        const unconfigured = !sessionState.passcodeConfigured && !sessionState.accessConfigured;
+        setupGuide.classList.toggle('hidden', !unconfigured);
+        authPill.textContent = unconfigured ? 'Setup Required' : 'Sign-In Required';
+        authPill.className = 'text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/35';
+        authKicker.textContent = 'Battleworld v2.3 Command';
+        if (errMessage) showLoginError(errMessage);
+      }
+    }
+
+    function fallbackToSignIn(reason = 'Session expired or unauthorized. Please sign in.') {
+      sessionState.authenticated = false;
+      applyAuthView(false, reason);
     }
 
     async function api(path, opts = {}) {
       const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-      const r = await fetch(path, { ...opts, headers });
+      const r = await fetch(path, { credentials: 'same-origin', ...opts, headers });
       const data = await r.json().catch(() => ({}));
+      if (path.startsWith('/api/admin/') && path !== '/api/admin/session' && path !== '/api/admin/login' && path !== '/api/admin/logout') {
+        if (r.status === 401 || r.status === 403) {
+          fallbackToSignIn(data?.error || `Unauthorized (${r.status}). Please sign in.`);
+        }
+      }
       return { ok: r.ok, status: r.status, data };
     }
 
+    async function checkSession() {
+      const r = await api('/api/admin/session');
+      if (r.ok && r.data) {
+        sessionState = {
+          authenticated: Boolean(r.data.authenticated),
+          mode: r.data.mode || 'none',
+          passcodeConfigured: Boolean(r.data.passcodeConfigured),
+          accessConfigured: Boolean(r.data.accessConfigured),
+        };
+      } else {
+        sessionState.authenticated = false;
+      }
+      applyAuthView(sessionState.authenticated);
+      if (sessionState.authenticated) {
+        await render();
+      }
+    }
+
     async function render() {
+      if (!sessionState.authenticated) return;
       panel.innerHTML = '<div class="text-slate-400 text-xs py-6 text-center">Loading...</div>';
+
       if (activeTab === 'citizens') {
         const r = await api('/api/admin/citizens');
         if (!r.ok) {
-          authPill.textContent = `Denied (${r.status})`;
-          authPill.className = 'text-[11px] font-mono px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40';
-          panel.innerHTML = `<div class="p-6 text-center space-y-2"><div class="text-rose-300 font-bold">Unauthorized (${r.status})</div><div class="text-xs text-slate-400">This portal requires Cloudflare Access (Zero Trust) email OTP authentication.</div></div>`;
+          if (r.status !== 401 && r.status !== 403) notify(r.data?.error || `Error (${r.status})`, false);
           return;
         }
-        authPill.textContent = 'Access Verified';
-        authPill.className = 'text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
         const rows = r.data.citizens || [];
         panel.innerHTML = `
-          <div class="flex justify-between items-center mb-3">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
             <h2 class="font-bold text-white">Citizen Moderation (${rows.length})</h2>
-            <input id="cit-filter" placeholder="Search Name#Number..." class="bg-black/50 border border-white/15 rounded-xl px-3 py-1.5 text-xs" />
+            <input id="cit-filter" aria-label="Filter citizens" placeholder="Search Name#Number..." class="bg-black/50 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white" />
           </div>
           <div class="overflow-x-auto"><table class="w-full text-xs text-left">
             <thead class="text-slate-400 border-b border-white/10"><tr><th class="py-2">Citizen ID</th><th>Realm</th><th>XP</th><th>Iso-8</th><th>Status</th><th class="text-right">Action</th></tr></thead>
@@ -81,7 +203,7 @@
               <td>${esc(c.home_domain)}</td><td>${c.xp}</td><td class="text-amber-300">${c.iso8_balance ?? 100}</td>
               <td>${c.is_banned ? '<span class="text-rose-300">BANNED</span>' : '<span class="text-emerald-300">Active</span>'}</td>
               <td class="text-right space-x-1">
-                <button data-ban="${esc(c.citizen_key)}" data-next="${c.is_banned ? 0 : 1}" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20">${c.is_banned ? 'Unban' : 'Ban'}</button>
+                <button type="button" data-ban="${esc(c.citizen_key)}" data-next="${c.is_banned ? 0 : 1}" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20">${c.is_banned ? 'Unban' : 'Ban'}</button>
               </td>
             </tr>`).join('')}</tbody>
           </table></div>`;
@@ -91,41 +213,126 @@
         };
         panel.querySelectorAll('[data-ban]').forEach(btn => btn.onclick = async () => {
           const res = await api('/api/admin/citizen/ban', { method: 'POST', body: JSON.stringify({ citizenKey: btn.dataset.ban, banned: btn.dataset.next === '1' }) });
+          if (res.status === 401 || res.status === 403) return;
           notify(res.ok ? 'Updated citizen status.' : (res.data?.error || 'Failed'), res.ok);
           render();
         });
       } else if (activeTab === 'war') {
-        panel.innerHTML = `<div class="space-y-4">
-          <h2 class="font-bold text-white">War Room Overrides &amp; Global Events</h2>
-          <div class="grid sm:grid-cols-3 gap-2">
-            <button data-ev="none" class="p-3 rounded-xl bg-white/10 hover:bg-white/18 border border-white/15 text-xs font-bold">Clear Global Event</button>
-            <button data-ev="shield_breach" class="p-3 rounded-xl bg-amber-500/20 border border-amber-400/45 text-amber-200 text-xs font-bold">Trigger Shield Breach</button>
-            <button data-ev="incursion" class="p-3 rounded-xl bg-rose-500/20 border border-rose-400/45 text-rose-200 text-xs font-bold">Trigger Incursion Surge</button>
+        const [cfgRes, ordRes] = await Promise.all([api('/api/admin/config'), api('/api/orders')]);
+        if (!cfgRes.ok) {
+          if (cfgRes.status !== 401 && cfgRes.status !== 403) notify(cfgRes.data?.error || `Error (${cfgRes.status})`, false);
+          return;
+        }
+        const activeOrder = ordRes.ok ? ordRes.data?.majorOrder : null;
+        panel.innerHTML = `<div class="space-y-5">
+          <div>
+            <h2 class="font-bold text-white">War Room Overrides &amp; Global Events</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Trigger global events, clear city peace shields, or issue a new Global Major Order.</p>
           </div>
-          <div class="pt-2 border-t border-white/10 flex flex-wrap gap-2">
-            <input id="ov-territory" placeholder="Territory ID (e.g. doomstadt)" class="bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs" />
-            <button id="ov-clear-shield" class="px-4 py-2 rounded-xl bg-sky-500/20 border border-sky-400/45 text-sky-200 text-xs font-bold">Clear Peace Shield &amp; Cooldown</button>
+          <div class="grid sm:grid-cols-3 gap-2">
+            <button type="button" data-ev="none" class="p-3 rounded-xl bg-white/10 hover:bg-white/18 border border-white/15 text-xs font-bold">Clear Global Event</button>
+            <button type="button" data-ev="shield_breach" class="p-3 rounded-xl bg-amber-500/20 border border-amber-400/45 text-amber-200 text-xs font-bold">Trigger Shield Breach</button>
+            <button type="button" data-ev="incursion" class="p-3 rounded-xl bg-rose-500/20 border border-rose-400/45 text-rose-200 text-xs font-bold">Trigger Incursion Surge</button>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex flex-wrap gap-2">
+            <input id="ov-territory" aria-label="Territory ID" placeholder="Territory ID (e.g. doomstadt)" class="bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs text-white flex-1 min-w-[180px]" />
+            <button type="button" id="ov-clear-shield" class="px-4 py-2 rounded-xl bg-sky-500/20 border border-sky-400/45 text-sky-200 text-xs font-bold">Clear Peace Shield &amp; Cooldown</button>
+          </div>
+
+          <div class="pt-4 border-t border-white/10 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-emerald-300 text-sm">Create / Override Global Major Order</h3>
+              ${activeOrder ? `<span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200">Active: ${esc(activeOrder.title)} (${activeOrder.progress_count ?? 0}/${activeOrder.goal_count ?? 25})</span>` : '<span class="text-[11px] font-mono text-slate-400">No active order</span>'}
+            </div>
+            <form id="major-order-form" class="grid sm:grid-cols-2 gap-3 p-4 rounded-xl bg-black/35 border border-white/10 text-xs">
+              <div class="space-y-1">
+                <label for="mo-title" class="block text-slate-300 font-semibold">Order Title *</label>
+                <input id="mo-title" name="title" required placeholder="e.g. Hold Doomstadt Perimeter" class="adm-input" />
+              </div>
+              <div class="space-y-1">
+                <label for="mo-type" class="block text-slate-300 font-semibold">Order Type</label>
+                <select id="mo-type" name="orderType" class="adm-input">
+                  <option value="siege_wins">Siege Wins (siege_wins)</option>
+                  <option value="incursion_clears">Incursion Clears (incursion_clears)</option>
+                  <option value="sector_hold">Sector Hold (sector_hold)</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2 space-y-1">
+                <label for="mo-desc" class="block text-slate-300 font-semibold">Description *</label>
+                <textarea id="mo-desc" name="description" required placeholder="Brief tactical objective for all citizens..." class="adm-input h-16"></textarea>
+              </div>
+              <div class="space-y-1">
+                <label for="mo-target" class="block text-slate-300 font-semibold">Target Domain ID (optional)</label>
+                <input id="mo-target" name="targetDomainId" placeholder="e.g. doomstadt (or leave blank)" class="adm-input" />
+              </div>
+              <div class="space-y-1">
+                <label for="mo-goal" class="block text-slate-300 font-semibold">Goal Count</label>
+                <input id="mo-goal" name="goalCount" type="number" min="1" max="5000" value="25" required class="adm-input" />
+              </div>
+              <div class="space-y-1">
+                <label for="mo-iso8" class="block text-slate-300 font-semibold">Reward Iso-8</label>
+                <input id="mo-iso8" name="rewardIso8" type="number" min="10" max="5000" value="250" class="adm-input" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label for="mo-medals" class="block text-slate-300 font-semibold">Medals</label>
+                  <input id="mo-medals" name="rewardMedals" type="number" min="0" max="20" value="1" class="adm-input" />
+                </div>
+                <div class="space-y-1">
+                  <label for="mo-hours" class="block text-slate-300 font-semibold">Hours</label>
+                  <input id="mo-hours" name="durationHours" type="number" min="1" max="720" value="72" class="adm-input" />
+                </div>
+              </div>
+              <div class="sm:col-span-2 flex justify-end">
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">Publish Major Order</button>
+              </div>
+            </form>
           </div>
         </div>`;
+
         panel.querySelectorAll('[data-ev]').forEach(b => b.onclick = async () => {
           const res = await api('/api/admin/config', { method: 'POST', body: JSON.stringify({ key: 'global_event', value: b.dataset.ev }) });
-          notify(res.ok ? `Global event set: ${b.dataset.ev}` : 'Failed', res.ok);
+          if (res.status === 401 || res.status === 403) return;
+          notify(res.ok ? `Global event set: ${b.dataset.ev}` : (res.data?.error || 'Failed'), res.ok);
         });
         panel.querySelector('#ov-clear-shield').onclick = async () => {
           const tid = panel.querySelector('#ov-territory').value.trim();
           const res = await api('/api/admin/war/clear-shield', { method: 'POST', body: JSON.stringify({ territoryId: tid }) });
+          if (res.status === 401 || res.status === 403) return;
           notify(res.ok ? `Cleared shields for ${tid || 'all'}.` : (res.data?.error || 'Failed'), res.ok);
+        };
+        panel.querySelector('#major-order-form').onsubmit = async e => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const payload = {
+            title: String(fd.get('title') || '').trim(),
+            description: String(fd.get('description') || '').trim(),
+            orderType: String(fd.get('orderType') || 'siege_wins'),
+            targetDomainId: String(fd.get('targetDomainId') || '').trim() || undefined,
+            goalCount: Number(fd.get('goalCount') || 25),
+            rewardIso8: Number(fd.get('rewardIso8') || 250),
+            rewardMedals: Number(fd.get('rewardMedals') || 1),
+            durationHours: Number(fd.get('durationHours') || 72),
+          };
+          const res = await api('/api/admin/major-order', { method: 'POST', body: JSON.stringify(payload) });
+          if (res.status === 401 || res.status === 403) return;
+          notify(res.ok ? `Major Order "${payload.title}" published!` : (res.data?.error || 'Failed to publish Major Order'), res.ok);
+          if (res.ok) render();
         };
       } else if (activeTab === 'dispatch') {
         const r = await api('/api/admin/announcements');
+        if (!r.ok) {
+          if (r.status !== 401 && r.status !== 403) notify(r.data?.error || `Error (${r.status})`, false);
+          return;
+        }
         const list = r.data?.announcements || [];
         panel.innerHTML = `<div class="space-y-4">
           <h2 class="font-bold text-white">Updates &amp; Dispatch (Auto Log + Custom Override)</h2>
           <form id="ann-form" class="grid sm:grid-cols-2 gap-2 p-3 rounded-xl bg-black/35 border border-white/10">
-            <input name="title" required placeholder="Dispatch Title" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs" />
-            <input name="ctaDeepLink" placeholder="Deep link (e.g. /?play=daily)" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs" />
-            <textarea name="body" required placeholder="Plain-text message (HTML is stripped for safety)" class="sm:col-span-2 bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs h-20"></textarea>
-            <input name="ctaLabel" placeholder="CTA label (optional)" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs" />
+            <input name="title" aria-label="Dispatch title" required placeholder="Dispatch Title" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+            <input name="ctaDeepLink" aria-label="Deep link" placeholder="Deep link (e.g. /?play=daily)" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+            <textarea name="body" aria-label="Dispatch message" required placeholder="Plain-text message (HTML is stripped for safety)" class="sm:col-span-2 bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs text-white h-20"></textarea>
+            <input name="ctaLabel" aria-label="CTA label" placeholder="CTA label (optional)" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">Publish Dispatch</button>
           </form>
           <div class="space-y-2">${list.map(a => `<div class="p-3 rounded-xl bg-black/35 border border-white/10 flex justify-between gap-2 text-xs">
@@ -137,27 +344,37 @@
           e.preventDefault();
           const fd = new FormData(e.target);
           const res = await api('/api/admin/announcements', { method: 'POST', body: JSON.stringify(Object.fromEntries(fd)) });
+          if (res.status === 401 || res.status === 403) return;
           notify(res.ok ? 'Dispatch published!' : (res.data?.error || 'Failed'), res.ok);
           render();
         };
       } else if (activeTab === 'config') {
         const r = await api('/api/admin/config');
+        if (!r.ok) {
+          if (r.status !== 401 && r.status !== 403) notify(r.data?.error || `Error (${r.status})`, false);
+          return;
+        }
         const cfg = r.data?.config || [];
         panel.innerHTML = `<div class="space-y-3"><h2 class="font-bold text-white">Live Balance Tuning (game_config)</h2>
           <div class="space-y-2">${cfg.map(c => `<div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-black/35 border border-white/10 text-xs">
             <div class="flex-1 min-w-[200px]"><div class="font-mono text-emerald-300 font-bold">${esc(c.config_key)}</div><div class="text-slate-400 text-[10.5px]">${esc(c.description)}</div></div>
-            <input data-cfg="${esc(c.config_key)}" value="${esc(c.config_value)}" class="w-32 bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
-            <button data-savecfg="${esc(c.config_key)}" class="px-3 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white font-semibold">Save</button>
+            <input data-cfg="${esc(c.config_key)}" aria-label="${esc(c.config_key)}" value="${esc(c.config_value)}" class="w-32 bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white" />
+            <button type="button" data-savecfg="${esc(c.config_key)}" class="px-3 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white font-semibold">Save</button>
           </div>`).join('')}</div>
         </div>`;
         panel.querySelectorAll('[data-savecfg]').forEach(btn => btn.onclick = async () => {
           const k = btn.dataset.savecfg;
           const v = panel.querySelector(`[data-cfg="${k}"]`).value;
           const res = await api('/api/admin/config', { method: 'POST', body: JSON.stringify({ key: k, value: v }) });
-          notify(res.ok ? `Saved ${k} = ${v}` : 'Failed', res.ok);
+          if (res.status === 401 || res.status === 403) return;
+          notify(res.ok ? `Saved ${k} = ${v}` : (res.data?.error || 'Failed'), res.ok);
         });
       } else if (activeTab === 'telemetry') {
         const r = await api('/api/admin/telemetry');
+        if (!r.ok) {
+          if (r.status !== 401 && r.status !== 403) notify(r.data?.error || `Error (${r.status})`, false);
+          return;
+        }
         const t = r.data || {};
         panel.innerHTML = `<div class="grid sm:grid-cols-3 gap-3 text-xs">
           <div class="p-4 rounded-xl bg-black/40 border border-white/10"><div class="text-slate-400">Live Citizens</div><div class="text-2xl font-bold text-emerald-300 mt-1">${t.citizens ?? '-'}</div></div>
@@ -173,13 +390,46 @@
       }
     }
 
+    loginForm.onsubmit = async e => {
+      e.preventDefault();
+      showLoginError('');
+      const passcode = passcodeInput.value;
+      if (!passcode.trim()) {
+        showLoginError('Please enter your admin passcode.');
+        return;
+      }
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Signing In...';
+      const r = await api('/api/admin/login', {
+        method: 'POST',
+        body: JSON.stringify({ passcode }),
+      });
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Sign In to Admin Portal';
+      if (!r.ok) {
+        showLoginError(r.data?.error || `Sign-in failed (${r.status}).`);
+        return;
+      }
+      passcodeInput.value = '';
+      await checkSession();
+    };
+
+    signOutBtn.onclick = async () => {
+      await api('/api/admin/logout', { method: 'POST', body: '{}' });
+      await checkSession();
+      if (sessionState.authenticated && sessionState.mode === 'cf-access') {
+        notify('Signed out of passcode cookie; Cloudflare Access session remains active.', true);
+      }
+    };
+
     document.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       activeTab = btn.dataset.tab;
       render();
     });
-    render();
+
+    checkSession();
   </script>
 </body>
 </html>

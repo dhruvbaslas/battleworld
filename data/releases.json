@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "2.3.0",
+      "date": "2026-12-31",
+      "title": "3-AP Tactical Siege, Daily Briefing & Global Major Orders",
+      "bullets": [
+        "NEW 3-AP Tactical Command Siege: Read Baron Archetypes & Telegraphed Intents, spend 3 AP across Strike (triggers ⚡ BREAK! +4 AP), Aegis Brace (absorbs & reflects 50%), Tactical Focus, Armory Weapons & Allied Assist — plus Tactical Hold rewards at ≥50% damage!",
+        "Today's Briefing & Retention Loop: Claim escalating 7-day Daily Supply Drops (40–200 Iso-8 + Freeze), protect Streaks with Streak Freezes, and finish 3 Daily Tactical Orders + Commander Chest!",
+        "Multi-Player Coordination: Shared Global Major Orders (+250 Iso-8 & Medal), City HQ Resident Roster + editable Rally Directives, and Live Battleworld Activity Feed in War Room.",
+        "Fixed Every Mini-Game: Hard 6-guess Daily Mystery cap, anti-spoiler Relic Hunt Stop 1 & fair Decode Hints, 21-item Daily Dilemmas with Siege buffs, 3-rift Incursion Interceptor, Hero-dle Clues & Mainstream filter, and 24+ Connections grids!"
+      ],
+      "ctaLabel": "Open Play Briefing",
+      "ctaDeepLink": "/?play=daily",
+      "sendPush": true
+    },
+    {
       "version": "2.2.0",
       "date": "2026-12-31",
       "title": "5-Round Tactical Siege, Timing Parry Bar & Zero-Repeat Quizzes",

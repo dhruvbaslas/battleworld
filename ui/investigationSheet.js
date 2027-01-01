@@ -31,6 +31,9 @@ export function createInvestigationSheet({
   let showCenterBtn = false;
   let extraHeaderHtml = '';
   let resultBannerHtml = '';
+  let maxGuesses = null;
+  let guessCount = 0;
+  let lockedOut = false;
 
   function ensureDom() {
     if (root) return root;
@@ -171,7 +174,10 @@ export function createInvestigationSheet({
 
   function renderHeader() {
     if (!root) return;
-    root.querySelector('#inv-kicker').textContent = mode === 'relic' ? 'UNIFIED RELIC HUNT' : (mode === 'mystery' ? 'DAILY MYSTERY REALM' : 'SPOT IT ON THE GLOBE');
+    const guessBadge = (mode === 'mystery' && maxGuesses)
+      ? ` · Guesses: ${Math.min(maxGuesses, guessCount)} / ${maxGuesses}`
+      : '';
+    root.querySelector('#inv-kicker').textContent = (mode === 'relic' ? 'UNIFIED RELIC HUNT' : (mode === 'mystery' ? 'DAILY MYSTERY REALM' : 'SPOT IT ON THE GLOBE')) + guessBadge;
     root.querySelector('#inv-title').textContent = title || 'Investigate Battleworld';
     root.querySelector('#inv-objective').innerHTML = extraHeaderHtml || escapeHTML(objective || '');
 
@@ -226,7 +232,7 @@ export function createInvestigationSheet({
               </div>
               <div class="text-[10px] font-mono-tech text-slate-400 truncate">${escapeHTML(distTxt)}${tag ? ` · <span style="color:${tag.color}">${escapeHTML(tag.icon || '')} ${escapeHTML(tag.label)}</span>` : ''}</div>
             </div>
-            ${isSel && !isGuessed ? `<button type="button" class="inv-commit-btn" data-invcommit="${d.id}">${escapeHTML(ctaLabel)}</button>` : (isGuessed ? '<span class="text-[10px] font-mono-tech text-slate-400 shrink-0">✓</span>' : '<span class="text-[10px] text-slate-500 shrink-0">→</span>')}
+            ${isSel && !isGuessed && !lockedOut ? `<button type="button" class="inv-commit-btn" data-invcommit="${d.id}">${escapeHTML(ctaLabel)}</button>` : (isGuessed ? '<span class="text-[10px] font-mono-tech text-slate-400 shrink-0">✓</span>' : '<span class="text-[10px] text-slate-500 shrink-0">→</span>')}
           </div>
           ${nbrs.length ? `
             <div class="inv-nbr-row">
@@ -289,6 +295,9 @@ export function createInvestigationSheet({
     showCenterBtn = !!config.showCenterBtn;
     extraHeaderHtml = config.extraHeaderHtml || '';
     resultBannerHtml = config.resultBannerHtml || '';
+    maxGuesses = config.maxGuesses ?? null;
+    guessCount = Number(config.guessCount ?? guessedIds.size ?? 0);
+    lockedOut = !!config.lockedOut;
     selectedId = config.selectedId || null;
     query = '';
     root.querySelector('#inv-search').value = '';
@@ -313,6 +322,9 @@ export function createInvestigationSheet({
     if (patch.extraHeaderHtml !== undefined) extraHeaderHtml = patch.extraHeaderHtml;
     if (patch.resultBannerHtml !== undefined) resultBannerHtml = patch.resultBannerHtml;
     if (patch.showCenterBtn !== undefined) showCenterBtn = !!patch.showCenterBtn;
+    if (patch.maxGuesses !== undefined) maxGuesses = patch.maxGuesses;
+    if (patch.guessCount !== undefined) guessCount = Number(patch.guessCount);
+    if (patch.lockedOut !== undefined) lockedOut = !!patch.lockedOut;
     if (patch.selectedId !== undefined) selectedId = patch.selectedId;
     renderHeader();
     renderList();

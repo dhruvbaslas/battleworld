@@ -94,3 +94,56 @@ export async function apiFetch(path, opts = {}) {
   }
   return { ok: false, offline: true, status: 0, error: String(lastErr?.message || 'Network error.') };
 }
+
+// --- v2.3 Retention, Orders, City HQ & Tactical Siege Helpers ---
+export function claimDailyBonus() {
+  return apiFetch('/api/economy/daily-bonus', { method: 'POST', body: {} });
+}
+
+export function buyStreakFreeze() {
+  return apiFetch('/api/economy/streak-freeze/buy', { method: 'POST', body: {} });
+}
+
+export function claimActivityReward(activity, opts = {}) {
+  return apiFetch('/api/economy/claim', { method: 'POST', body: { activity, ...opts } });
+}
+
+export function fetchOrders() {
+  return apiFetch('/api/orders');
+}
+
+export function claimOrder(orderKey) {
+  return apiFetch('/api/orders/claim', { method: 'POST', body: { orderKey } });
+}
+
+export function fetchCityHq(territoryId = '') {
+  const qs = territoryId ? `?territoryId=${encodeURIComponent(territoryId)}` : '';
+  return apiFetch(`/api/city/hq${qs}`);
+}
+
+export function postCityDirective({ targetDomainId, directiveMode = 'attack', motto = '' }) {
+  return apiFetch('/api/city/directive', {
+    method: 'POST',
+    body: { targetDomainId, directiveMode, motto },
+  });
+}
+
+export function fetchSiegeMap() {
+  return apiFetch('/api/siege/map');
+}
+
+export function startSiege({ targetDomainId, mode = 'attack' }) {
+  return apiFetch('/api/siege/start', { method: 'POST', body: { targetDomainId, mode } });
+}
+
+export function sendSiegeAction({ siegeId, action }) {
+  return apiFetch('/api/siege/action', { method: 'POST', body: { siegeId, action } });
+}
+
+export function requestSiegeOvercharge(siegeId) {
+  return apiFetch('/api/siege/overcharge', { method: 'POST', body: { siegeId } });
+}
+
+export function answerSiegeOvercharge(siegeId, choiceIdx) {
+  return apiFetch('/api/siege/overcharge/answer', { method: 'POST', body: { siegeId, choiceIdx } });
+}

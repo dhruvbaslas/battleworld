@@ -1,4 +1,4 @@
-const CACHE = 'battleworld-v2.2.0';
+const CACHE = 'battleworld-v2.3.0';
 const ASSETS = [
   './',
   './index.html',

@@ -101,3 +101,13 @@
 - **ES Module Syntax Check:** **25/25 files, 0 failed**.
 - **Mobile E2E (`tests/e2e/v22-full.spec.mjs`, `390×844`):** **11/11 PASSED, 0 FAILED** (Refund Partial Blueprints `+250 Iso-8`, Personal Armory unlock/equip `Iron Patrol Drone`, Siege Target Picker + Bounty + `★ Easy`, Rules pill, Timing Parry Bar only on enemy turn, `1200×700` Victory PNG + `+20%` Shared Liberation, zero-repeat Quiz Round 1 vs Round 2 `10/10` unique, zero `pageerror`, zero horizontal overflow).
 - **Root-Cause Fixes:** Fixed self-intercept bug (attackers can never intercept own missiles), aligned `_worker.js` `DOMAIN_AFFINITY` 1-to-1 with `deploy/data/domains.js` across all 44 realms, fixed shadowed `Registry.apiFetch` sending `[object Object]` on `/api/quiz/seen`, replaced `pickDailyIds` with `drawNextQuestions()` + in-memory fallback + cross-device D1 sync, and auto-hid Siege rules box on Victory screen.
+
+
+## v2.3.0 — Daily Retention Loop, 3-AP Tactical Command Siege, City HQ & `/admin` Passcode Fix (2027-01-01)
+- **Full Audit & Re-Plan:** `DEEP_DIVE_AUDIT_AND_REPLAN.md`
+- **Local Gate 1 & Gate 2 Verification:** **191 / 191 automated checks PASSED, 0 Gate 2 defects**:
+  - **ES Module Syntax (`deploy/` + `war-worker/`):** **26 / 26 PASSED**
+  - **Unit & Worker Integration (`tests/unit/`):** **7 / 7 suites PASSED (42 / 42 checks)** — `phase1`, `phase2`, `webpush`, `phase3-war`, `v22-siege-quiz`, `v23-retention-tactical`, `v23-challenger`
+  - **Local Playwright E2E (`tests/e2e/`):** **5 / 5 specs PASSED (123 / 123 checks)** — `v23-full` (39/39), `phase1-local` (54/54), `verify-v21` (9/9), `verify-4-fixes` (10/10), `v22-full` (11/11), `0` `pageerror`s, `0` local `console.error`s, `0` local `404`s.
+  - **Independent Reviewers:** Backend Reviewer, Frontend Reviewer, and Empirical Challenger signed off with **0 defects**.
+- **Additive D1 Migration:** `migrations/004_v23_retention_tactical.sql` (zero data loss — all **14 live citizens** including `blank#1` preserved).
